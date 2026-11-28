@@ -1,6 +1,6 @@
 {
   "panelTitle": "4. Pruébalo",
-  "panelIntro": "Pon algo delante de la cámara. Las barras muestran lo segura que está la máquina de cada clase.",
+  "panelIntro": "Muestra un objeto a la cámara y mira qué clase elige.",
   "notTrained": "Entrena primero el modelo y vuelve aquí después.",
   "start": "Empezar a adivinar",
   "stop": "Dejar de adivinar",
@@ -13,13 +13,13 @@
   "turnOnCamera": "Encender cámara",
   "confidence": {
     "heading": "Lo segura que está",
-    "sumNote": "Esto siempre suma 100%. La máquina nunca dice «no lo sé»: siempre elige la clase más parecida de las que le diste, incluso ante algo que no ha visto nunca."
+    "sumNote": "Esto siempre suma 100%. El modelo nunca dice «no lo sé»: siempre elige la clase más parecida de las que le diste, incluso ante algo que no ha visto nunca."
   },
   "freeze": {
     "action": "Congelar esta imagen",
     "unfreeze": "Volver al directo",
     "frozen": "Imagen congelada",
-    "hint": "Congela una imagen para ver por qué ha decidido eso.",
+    "hint": "Congela una imagen de la cámara o elige una foto para ver su explicación.",
     "alt": "La imagen congelada que se está explicando",
     "confidenceHeading": "Seguridad para esta imagen",
     "confidenceLoading": "Calculando la seguridad para esta imagen…",

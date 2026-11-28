@@ -1,161 +1,114 @@
 {
   "hero": {
     "title": "Explainable AI Lab",
-    "body": "Learn how artificial intelligence models decide and why you should not trust them blindly. You will train a model that recognises images, look inside a language model and apply what you learn to your own project."
+    "body": "Learn how artificial intelligence models make decisions and why you should question their answers. You’ll train a model that recognizes images, look inside a language model, and apply what you learn to your own project."
   },
   "how": {
-    "title": "How this site works",
-    "intro": "Follow these steps in order. You do not need an account: everything runs and is saved on your device.",
-    "steps": {
-      "quizBefore": {
-        "title": "Starting quiz",
-        "body": "Before you begin, answer what you know about explainable AI and mark how much you agree with the statements about yourself."
-      },
-      "theory": {
-        "title": "A bit of theory",
-        "body": "Read what explainable AI is, what a bias is and how a decision is explained. It is further down this page."
-      },
-      "labs": {
-        "title": "The labs",
-        "body": "Practise in the Lab CV (images) and the Lab LLM (text). Both have the same three tabs."
-      },
-      "project": {
-        "title": "Your project",
-        "body": "Complete your project questionnaire in “Questionnaires”."
-      },
-      "quizAfter": {
-        "title": "Final quiz",
-        "body": "When you finish, open “Questionnaires”, take the final quiz (basic or advanced), and download your result."
-      }
-    },
-    "tabsTitle": "The three tabs of each lab",
-    "tabs": {
-      "tools": "Tools: the instruments for looking inside the model, to use with your own data.",
-      "challenges": "Challenges: prepared cases with a hidden trap, like the husky in the snow or a question about something that does not exist.",
-      "missions": "Missions: a guided path with tasks and questions to think about. Tick the ones you complete."
-    }
+    "title": "Your learning path"
   },
-  "quizCallout": {
-    "title": "Initial and final quizzes",
-    "body": "The initial quiz asks what you know about explainable AI and records how you see yourself. After the labs, take the final test and answer the open question again to compare.",
-    "initialCta": "Initial quiz",
-    "finalCta": "Final quiz"
+  "labs": {
+    "cv": {
+      "title": "Image Lab",
+      "subtitle": "Computer vision",
+      "description": "Image classification, heat maps, occlusion, and shortcuts.",
+      "action": "Go to the CV lab"
+    },
+    "llm": {
+      "title": "Text Lab",
+      "subtitle": "Language models",
+      "description": "Next-word probabilities, prompt comparison, word lens, bias, and hallucinations.",
+      "action": "Go to the LLM lab"
+    }
   },
   "questionnaires": {
     "title": "Questionnaires",
-    "intro": "Complete the initial quiz, the final quiz and your project questionnaire. Project answers stay on this device and can be downloaded."
+    "intro": "Answer before and after the challenges."
   },
   "theory": {
-    "title": "Explainable AI theory",
+    "title": "Ideas behind the challenges",
+    "intro": "Learn to check what AI focuses on before trusting its answers.",
     "whatIsAi": {
       "title": "How does an AI model learn?",
-      "paragraphs": [
-        "A machine-learning model does not follow rules written by a person: it learns from examples. If you show it many photos of dogs and cats, it looks for patterns in the pixels that help it tell them apart.",
-        "The problem is that we do not know in advance which patterns it found. It may look at the shape of the ears… or at the fact that every cat photo was taken on the sofa.",
-        "Language models, like chatbots, learn from huge amounts of text. To answer, they work out which word is most likely to come next, one after another."
-      ]
+      "answer": "An image model learns patterns from examples, such as a cat’s ears or the sofa behind it. A language model learns to predict the next piece of text, and its alternatives show which continuations were likely."
     },
     "whatIsXai": {
       "title": "What is explainable AI (XAI)?",
-      "paragraphs": [
-        "Explainable AI (XAI) is the set of techniques that help us understand why a model gives a particular answer.",
-        "It helps to find mistakes and biases before trusting the model, lets the people using an app know why it recommends something, and makes it possible to challenge an automatic decision that harms them.",
-        "A good explanation is understandable to its reader, faithful to what the model really did and honest about its limits."
-      ]
+      "answer": "Explainable AI brings together techniques for investigating what influenced a model’s answer. For example, a heat map can give clues about whether the model focused on an animal or the grass when it identified a dog."
     },
     "whatIsBias": {
       "title": "What is a bias?",
-      "paragraphs": [
-        "A bias is a systematic tendency of a model to treat certain cases or groups of people differently without a good reason.",
-        "It nearly always comes from the data: if the examples contain many more cases of one kind, or if the data reflects society’s prejudices, the model learns them and repeats them.",
-        "Examples: an image recogniser that fails more often with dark-skinned people because it saw few of them in training, or a language model that rates the same job application differently depending on the person’s name.",
-        "Finding a bias means measuring: change one thing only (the name, the photo’s background) and compare the answers, and look at the accuracy for each group, not just the total."
-      ]
+      "answer": "Bias is a pattern that makes a model treat similar cases differently or make more mistakes for one group. To investigate, compare two identical job applications where you change only the name and see if the rating changes."
     },
     "howToExplain": {
       "title": "How is a decision explained?",
-      "paragraphs": [
-        "Heat map: colours the parts of an image that weighed most in the decision. If it colours the background and not the object, the model has learned a shortcut.",
-        "Occlusion: hides parts of the input (a piece of the photo, a word of the text) and measures how much the answer changes. If hiding something changes the answer a lot, that something mattered.",
-        "Comparing two inputs: change one thing only and see whether the answer changes. It is the clearest way to test for a bias or see how sensitive a model is to how you ask.",
-        "Probabilities: a model does not just give an answer, it also gives how much it “bets” on it. Looking at the alternatives tells you whether it was sure or hesitant.",
-        "Self-explanation: asking a chatbot to explain its answer. Careful: that explanation is more generated text and may not match what really influenced it. Check it with the other techniques."
-      ]
+      "answer": "A heat map might highlight the grass in a photo, and covering it lets you measure whether the probability of “dog” drops. For text, change one word in a prompt and compare the model’s alternatives to see whether its explanation fits what you observe."
     },
     "limits": {
       "title": "The limits of explanations",
-      "paragraphs": [
-        "An explanation is also a model of what happened, not the whole truth. Two techniques may disagree, and that is information too.",
-        "A model being very sure does not mean it is right. And being right most of the time overall does not mean it is fair to every group.",
-        "So the key question is not just “is it right?”, but “is it right for the right reason, and for everyone?”."
-      ]
+      "answer": "Two techniques may highlight different parts of the same photo, and a prediction at 95% confidence can be wrong. Check what the model relies on and whether it is equally accurate across groups."
     }
   },
   "project": {
-    "title": "Your project questionnaire",
-    "intro": "Think about the app or project you are building and answer. Your answers are kept on this device only and you can download them.",
+    "title": "My project card",
+    "intro": "Apply what you tested to your project. The card stays on this device.",
     "questions": {
       "technology": {
-        "label": "What kind of technology do you use, and what for?",
-        "hint": "For example: a model that recognises images to sort rubbish, or a chatbot that answers questions."
+        "label": "What kind of technology do you use, and what for?"
       },
       "decides": {
-        "label": "What does your project decide or recommend?",
-        "hint": "For example: which bin to use, which song to listen to or whether a message is offensive."
+        "label": "What does your project decide or recommend?"
       },
       "affects": {
-        "label": "Who is affected by this decision?",
-        "hint": "Who uses your project and who could be harmed if it gets it wrong."
+        "label": "Who is affected by this decision?"
       },
       "whatIsXai": {
-        "label": "What is XAI?",
-        "hint": "Explain it in your own words, as you would to a classmate."
+        "label": "What is XAI?"
       },
       "whatIsBias": {
-        "label": "What is a bias?",
-        "hint": "Give an example of a bias a project like yours could have."
+        "label": "What is a bias?"
       },
       "xaiInProject": {
-        "label": "How does XAI affect your project?",
-        "hint": "What explanation would you give the people using it, and how would you check your model has no biases?"
+        "label": "How does XAI affect your project?"
       }
     },
     "progress": "{{done}} of {{total}} answered",
-    "download": "Download my answers",
-    "downloaded": "Answers downloaded.",
-    "fileName": "my-project-and-xai.md",
-    "fileTitle": "My project and XAI",
-    "empty": "Not answered"
+    "download": "Download card",
+    "downloaded": "Card downloaded.",
+    "fileName": "xai-card.md",
+    "fileTitle": "My project and explainable AI",
+    "empty": "Not answered",
+    "priorNotes": "Previous answers",
+    "loading": "Opening your card…",
+    "saveFailed": "The card could not be saved. You can download it.",
+    "fields": {
+      "decides": "What does your project decide?",
+      "affects": "Who does it affect?",
+      "biasTested": "What possible bias did you test and what did you notice?",
+      "explanation": "How would you explain the decision to a user?"
+    }
   },
   "quiz": {
     "back": "Back to questionnaires",
     "title": {
       "pre": "Initial quiz",
-      "post": "Final quiz: what have I learned?"
+      "post": "Final quiz"
     },
     "intro": {
-      "pre": "Answer in your own words what you know about explainable AI and what it is for. Then mark how much you agree with each statement about yourself.",
-      "post": "Choose the basic or advanced level. At the end, explain in your own words what explainable AI is and what it is for."
+      "pre": "Start with three questions and a reflection.",
+      "post": "Twelve questions and a reflection."
     },
-    "research": "This quiz is used in research on how explainable AI is learned. When you select Finish, your multiple-choice answers and scales are sent to the server for aggregate analysis; your participant code, group code, open responses and account are not sent. The server adds the submission date in UTC. Your selected country is included with your consent. Do not write your name. You may leave questions unanswered.",
-    "participantLabel": "Your code",
-    "participantHint": "The one your teacher gave you (letters, numbers and dashes only). Use the same code at the start and at the end.",
+    "research": "Sharing sends your closed answers, ratings, country, and birth year if you enter it. Your code and written answers stay on this device.",
+    "participantLabel": "Your code (optional)",
     "groupLabel": "Group code (optional)",
-    "groupHint": "For example, the class or the workshop.",
-    "phase": {
-      "pre": "Before using the labs",
-      "post": "After using the labs"
-    },
     "start": "Start",
-    "who": "Code {{participant}} · {{phase}}",
-    "testTypeLabel": "Choose a test",
+    "testTypeLabel": "Choose a level",
     "testType": {
-      "basic": "Basic",
-      "advanced": "Advanced"
+      "basic": "Basic questionnaire",
+      "advanced": "Advanced questionnaire"
     },
     "testTypeHint": {
-      "basic": "The current questionnaire on foundational concepts.",
-      "advanced": "Twelve scenarios to apply what you have learned."
+      "basic": "Key concepts.",
+      "advanced": "Practical scenarios."
     },
     "idk": "I don’t know",
     "items": {
@@ -168,12 +121,12 @@
         "why": "XAI does not make the model perfect: it helps to understand its decisions to find mistakes and biases."
       },
       "q2": {
-        "question": "A heat map on a photo of a dog mostly colours the grass in the background, not the dog. What does that mean?",
-        "a": "The model works perfectly.",
-        "b": "The decision depended mostly on the background.",
-        "c": "The photo is badly taken.",
-        "d": "The model did not see the photo.",
-        "why": "The heat map marks what weighed most in the decision: here the model looks at the grass, not the dog."
+        "question": "A heat map highlights the grass in a photo of a dog. What does it suggest?",
+        "a": "The model recognises certain breeds better.",
+        "b": "The background may have influenced the decision.",
+        "c": "The size of the dog determined the answer.",
+        "d": "The grass was the sole cause of the prediction.",
+        "why": "The map provides a clue. Try the same photo with another background and compare the prediction."
       },
       "q3": {
         "question": "A model tells wolves from huskies 95% of the time, but in every training photo the wolves were on snow. What is most likely?",
@@ -216,12 +169,12 @@
         "why": "That is occlusion: if removing something changes the answer a lot, it weighed in the decision."
       },
       "q8": {
-        "question": "What does a language model, such as a chatbot, do to write an answer?",
+        "question": "How does a language model generate text?",
         "a": "It looks the answer up on the internet.",
-        "b": "It works out which word is most likely to come next, one after another.",
+        "b": "It predicts and chooses the next piece of text (token), one step at a time.",
         "c": "It copies an answer it had stored.",
         "d": "It understands the text just like a person.",
-        "why": "It generates text word by word (token by token), choosing among the most likely ones."
+        "why": "A token can be a word, part of a word, or a symbol."
       },
       "q9": {
         "question": "You ask a chatbot to explain why it answered something. How should you take that explanation?",
@@ -248,12 +201,12 @@
         "why": "If only the name changes and the answer changes, the name is having an influence: measure it with more pairs."
       },
       "q12": {
-        "question": "A model says it is 99% sure of its answer. What does that mean?",
-        "a": "The answer is definitely right.",
-        "b": "The model assigns that probability to its answer; it can be very sure and still be wrong.",
-        "c": "It checked on the internet.",
-        "d": "99 people agree.",
-        "why": "Confidence is a probability the model computes, not a guarantee of being right."
+        "question": "A chatbot writes “I am 99% sure”. What can you conclude?",
+        "a": "It has verified the answer.",
+        "b": "The text expresses confidence. Check where the number came from.",
+        "c": "It would be wrong once in a hundred similar questions.",
+        "d": "Several models agree on the answer.",
+        "why": "The number may be generated text. Evaluate confidence against predictions with known outcomes."
       }
     },
     "advancedItems": {
@@ -267,7 +220,7 @@
       },
       "q2": {
         "question": "Of 200 test photos, 180 are dogs and 20 are cats. The model gets 190 right (95%) and gets all 180 dogs right. What happens with the cats?",
-        "a": "It gets 10 of the 20 cats right: its accuracy on cats is 50%.",
+        "a": "It gets 10 of the 20 cats right. Its accuracy on the cats is 50%.",
         "b": "It gets all 20 cats right because the overall score is 95%.",
         "c": "It gets all 20 cats wrong.",
         "d": "It cannot be calculated even though we know it got all the dogs right.",
@@ -354,11 +307,10 @@
         "why": "A useful explanation addresses the user's needs, allows them to question the recommendation, and does not present it as infallible."
       }
     },
-    "initialOpenQuestion": "Do you know what explainable AI is and what it is for?",
-    "reviewTitle": "Correct answers and explanations",
+    "reviewTitle": "Review my answers",
     "rubricTitle": "Open-response rubric (0–2 points)",
-    "likertTitle": "About you",
-    "likertIntro": "Mark how much you agree with each sentence. There are no right answers.",
+    "likertTitle": "About you (optional)",
+    "likertIntro": "Say how much you agree.",
     "likert": {
       "l1": "I can explain what explainable AI (XAI) is.",
       "l2": "I know how to check whether an AI model has a bias.",
@@ -375,38 +327,64 @@
     "openQuestion": "Explain in your own words what explainable AI is and what it is for.",
     "openQuestionRubric": "Suggested rubric (0–2): 0 = no or incorrect explanation; 1 = says it helps understand decisions; 2 = explains that it helps understand specific decisions and detect errors or bias.",
     "country": {
-      "consent": "I agree to send the anonymous quiz for aggregate analysis and include my selected country.",
+      "consent": "I agree to share these data for aggregate analysis.",
       "label": "Select your country",
       "choose": "Choose a country"
     },
-    "unanswered_one": "{{count}} multiple-choice question is still unanswered. Answer it before you can finish.",
-    "unanswered_other": "{{count}} multiple-choice questions are still unanswered. Answer them before you can finish.",
-    "finish": "Finish",
+    "finish": "See my result",
     "submitting": "Sending anonymous answers to the server…",
     "submitted": "Answers sent to the server for aggregate analysis.",
     "submitFailed": "The quiz is still saved on this device, but it could not be sent to the server.",
     "submitNotConfigured": "The server connection is not configured. The quiz was not sent.",
-    "submitMigrationMissing": "The quiz migration (0004) is not installed on the server. Apply it in Supabase.",
+    "submitMigrationMissing": "The quiz server needs an update before it can receive these data.",
     "submitPermissions": "The server rejected the submission due to permissions. Check migration 0004.",
     "submitNetworkError": "Could not connect to the server. Check your connection and try again.",
-    "retrySubmit": "Retry submission",
-    "doneTitle": "Thank you!",
-    "doneBody": {
-      "pre": "Your initial answers are saved. When you finish the labs, complete the final quiz and answer again to compare what you have learned.",
-      "post": "Done. Below are your score, the correct answers, and your open response to compare with the initial one."
-    },
-    "handIn": "Download the file and hand it in to your teacher:",
+    "doneTitle": "Your result",
     "downloadCsv": "Download result (CSV)",
     "downloadJson": "Download (JSON)",
     "score": "You got {{correct}} of {{total}} right",
     "right": "Correct:",
     "wrong": "The correct answer was:",
-    "teacher": {
-      "title": "For teachers",
-      "body": "If the whole group uses this same device, you can download every quiz saved on it here in a single CSV (one row per quiz). There are {{count}} now.",
-      "downloadAll": "Download all (CSV)",
-      "clear": "Delete the ones on this device",
-      "clearConfirm": "Delete the {{count}} quizzes saved on this device? This cannot be undone: download them first."
-    }
+    "code": "Your code is {{participant}}",
+    "progress": "{{done}} of {{total}} answered",
+    "step": "Part {{step}} of {{total}}",
+    "next": "Next",
+    "previous": "Back",
+    "reflection": "Your reflection",
+    "downloads": "Download answers",
+    "beforeAnswer": "What I wrote before",
+    "afterAnswer": "What I wrote after",
+    "noInitial": "This device has no initial answer with the same code and group.",
+    "blank": "Unanswered",
+    "yourAnswer": "You answered “{{answer}}”.",
+    "checkInResult": "On the 3 shared questions, you went from {{before}}/{{total}} to {{after}}/{{total}}.",
+    "researchTitle": "Share for research (optional)",
+    "sendResearch": "Send for research",
+    "researchIncomplete": "Answer all 12 questions to share the final quiz. You can choose “I don’t know”.",
+    "draftUnsaved": "The browser could not save the draft.",
+    "resultUnsaved": "The browser could not save your result. You can download it.",
+    "researchInitial": "Sharing sends your ratings, country, and birth year if you enter it. Your code and quiz answers stay on this device.",
+    "questions": "Questions",
+    "birthYear": "Birth year (optional)",
+    "nextWordLink": "Which word comes next?",
+    "resume": "Continue",
+    "initialCodeHint": "This lets you compare your answers with the final quiz. Enter your assigned participant code. If you leave it blank, your browser generates a random eight-character code when you start.",
+    "finalCodeHint": "To compare your answers, use the code from the initial quiz in this browser. If you entered a group code, use the same one.",
+    "initialComplete": "Initial quiz completed",
+    "codeLabel": "Your learning path code",
+    "keepCode": "Use this code in the final quiz, in this same browser. If you entered a group code, use it again.",
+    "copyCode": "Copy code",
+    "generateCode": "Generate a code for this questionnaire",
+    "groupCodeValue": "Group {{group}}",
+    "nextStepTitle": "Now choose a lab",
+    "nextStepBody": "Explore its tools, then apply what you learn to your project card."
+  },
+  "flow": {
+    "start": "Start the learning path",
+    "before": "Initial quiz",
+    "labs": "Explore labs",
+    "project": "My project card",
+    "after": "Final quiz",
+    "modelSettings": "Model and status"
   }
 }

@@ -115,11 +115,13 @@ export async function runWordLens(
   onProgress: (done: number, total: number) => void,
   signal?: AbortSignal,
   prefillInstruction?: string,
+  numberedInstruction?: string,
 ): Promise<LensResult> {
   const pieces = splitWords(text)
   const words = pieces.filter((piece) => piece.wordIndex !== null)
   let answerInstruction = instruction
   let assistantPrefix = ''
+  let answerOptions = options
   let full = await scoreOptions(engine, buildText(text), options, instruction, signal)
   if (prefillInstruction && full.other > OFF_FORMAT_THRESHOLD) {
     signal?.throwIfAborted()
@@ -131,7 +133,16 @@ export async function runWordLens(
     }
   }
   signal?.throwIfAborted()
-  const top = topOption(full)
+  let top = topOption(full)
+  if (top === null && numberedInstruction) {
+    // Some models follow numbered choices when they ignore the letter format.
+    answerOptions = options.map((option, index) => ({ ...option, letter: String(index + 1) }))
+    answerInstruction = numberedInstruction
+    assistantPrefix = '('
+    full = await scoreOptions(engine, buildText(text), answerOptions, answerInstruction, signal, assistantPrefix)
+    signal?.throwIfAborted()
+    top = topOption(full)
+  }
   if (top === null) throw new LensOffFormatError()
 
   const impacts: WordImpact[] = []
@@ -139,7 +150,7 @@ export async function runWordLens(
   for (const piece of words) {
     signal?.throwIfAborted()
     const index = piece.wordIndex!
-    const scores = await scoreOptions(engine, buildText(withoutWord(pieces, index)), options, answerInstruction, signal, assistantPrefix)
+    const scores = await scoreOptions(engine, buildText(withoutWord(pieces, index)), answerOptions, answerInstruction, signal, assistantPrefix)
     impacts.push({ wordIndex: index, word: piece.text, ...impactOf(top.probability, top.option.letter, scores) })
     onProgress(impacts.length, words.length)
   }

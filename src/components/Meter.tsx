@@ -22,6 +22,7 @@ export interface MeterProps {
   /** Formatted value shown beside the label. Defaults to a whole percentage. */
   readonly valueText?: string
   readonly className?: string
+  readonly stackLabel?: boolean
 }
 
 const TONE: Record<MeterTone, string> = {
@@ -33,15 +34,15 @@ const TONE: Record<MeterTone, string> = {
   good: 'bg-green',
 }
 
-export function Meter({ label, value, tone = 'neutral', valueText, className = '' }: MeterProps) {
+export function Meter({ label, value, tone = 'neutral', valueText, className = '', stackLabel = false }: MeterProps) {
   const clamped = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0
   const percent = Math.round(clamped * 100)
   const text = valueText ?? `${String(percent)}%`
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-sm font-medium text-ink">{label}</span>
+      <div className={stackLabel ? 'flex flex-col gap-1' : 'flex items-baseline justify-between gap-2'}>
+        <span className={`text-sm font-medium text-ink${stackLabel ? '' : ' truncate'}`}>{label}</span>
         <span className="shrink-0 text-sm tabular-nums text-ink-muted">{text}</span>
       </div>
       <div

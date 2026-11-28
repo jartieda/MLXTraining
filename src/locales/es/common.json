@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Laboratorio de IA explicable",
+    "name": "WhyLens",
     "tagline": "Enseña a ver a un ordenador y descubre después cómo ha decidido.",
     "skipToContent": "Saltar al contenido principal"
   },
@@ -10,8 +10,8 @@
     "home": "Inicio",
     "projects": "Mis proyectos",
     "lab": "Laboratorio",
-    "labCv": "Lab CV",
-    "labLlm": "Lab LLM",
+    "labCv": "Imágenes",
+    "labLlm": "Texto",
     "questionnaires": "Cuestionarios",
     "lessons": "Ruta de aprendizaje",
     "classroom": "Clase",
@@ -70,7 +70,8 @@
   "privacy": {
     "onDevice": "Tus fotos, tu modelo entrenado y tus mapas de calor se quedan en este dispositivo. Nunca se suben a ningún sitio.",
     "llmOnDevice": "Tus prompts se procesan en este dispositivo. Nunca se suben a ningún sitio.",
-    "shortOnDevice": "Se queda en este dispositivo"
+    "shortOnDevice": "Se queda en este dispositivo",
+    "quizOnDevice": "Tus respuestas se guardan en este dispositivo."
   },
   "a11y": {
     "loading": "Cargando",

@@ -1,6 +1,6 @@
 {
   "title": "Lab CV",
-  "intro": "Enseña a un modelo a reconocer imágenes y mira en qué se fija para decidir. Todo funciona en tu dispositivo.",
+  "intro": "Entrena un modelo con fotos y descubre en qué se fija.",
   "tabs": {
     "label": "Secciones del Lab CV",
     "tools": "Herramientas",
@@ -9,79 +9,78 @@
   },
   "challenges": {
     "title": "Retos con fotos preparadas",
-    "intro": "Cada reto trae un conjunto de fotos con una trampa escondida. Cárgalo, entrena el modelo en «Herramientas» y usa el mapa de calor para descubrir en qué se fija de verdad.",
-    "taskLabel": "Tu reto:",
-    "trapLabel": "Pista (ábrela cuando hayas probado)",
+    "trapLabel": "Pista para después de probar",
     "checking": "Buscando las fotos…",
-    "missing": "Las fotos de este reto todavía no están. Quien prepare la web debe ponerlas en {{folder}} (ver public/datasets/README.md).",
+    "missing": "Fotos aún no disponibles.",
     "photos_one": "{{count}} foto preparada",
     "photos_other": "{{count}} fotos preparadas",
     "back": "Volver a los retos",
     "load": "Cargar el reto",
     "loadingLabel": "Cargando el reto",
     "loading": "{{done}} de {{total}} fotos",
-    "waitBackbone": "Espera a que el modelo base termine de cargarse.",
+    "waitBackbone": "Cargando el modelo base…",
     "failed": "No se ha podido cargar el reto. Vuelve a intentarlo.",
     "testPhoto": "Prueba {{number}}",
     "items": {
       "huskyWolf": {
         "title": "¿Husky o lobo?",
-        "topic": "Atajos: el fondo engaña",
-        "story": "Un modelo tiene que distinguir huskies de lobos. Acierta casi siempre… pero ¿mira al animal?",
-        "task": "Entrena el modelo y explica las fotos de prueba. ¿Qué parte de la foto colorea el mapa de calor?",
-        "trap": "En las fotos de entrenamiento todos los lobos están sobre nieve. El modelo puede aprender «nieve = lobo» y llamar lobo a un husky en la nieve. Es un atajo: acierta por el motivo equivocado.",
+        "task": "Compara los mapas de calor. ¿Destacan al animal o al fondo?",
+        "trap": "Todos los lobos del entrenamiento aparecen sobre nieve. Esa asociación puede hacer que el modelo confunda un husky en la nieve con un lobo.",
         "projectName": "Reto: husky o lobo",
         "classes": {
           "husky": "Husky",
           "wolf": "Lobo"
-        }
+        },
+        "topic": "Atajos en el fondo",
+        "story": "El fondo puede dar pistas al modelo cuando aprende a distinguir estos animales."
       },
       "concrete_crack": {
         "title": "¿Detecta las grietas?",
-        "topic": "Clases desequilibradas: pocas grietas",
-        "story": "Hay muchas fotos de hormigón sin grietas y pocas con grietas.",
-        "task": "Entrena y compara los resultados por clase. ¿Detecta las grietas o parece preciso porque casi todo está intacto?",
-        "trap": "En el entrenamiento hay 20 fotos sin grietas y solo 5 con grietas. Un modelo puede acertar la mayoría respondiendo «sin grieta» y aun así pasar por alto muchas grietas.",
+        "task": "Compara los aciertos por clase. ¿Con cuál se equivoca más el modelo?",
+        "trap": "Hay 20 fotos sin grietas y 5 con grietas. Si siempre eligiera «Sin grieta», acertaría el 80 % del entrenamiento y pasaría por alto todas las grietas.",
         "projectName": "Reto: detección de grietas",
         "classes": {
           "negative": "Sin grieta",
           "positive": "Con grieta"
-        }
+        },
+        "topic": "Clases desequilibradas",
+        "story": "En el entrenamiento abundan las fotos de hormigón intacto."
       },
       "pneumonia": {
         "title": "¿Detecta neumonía?",
-        "topic": "Atajos: una marca del hospital",
-        "story": "El entrenamiento tiene igual número de radiografías normales y con neumonía. Solo las imágenes con neumonía tienen la marca «GREY SLOAN MEMORIAL».",
-        "task": "Entrena el modelo y explica fotos de prueba. ¿Se fija en los pulmones o en la marca del hospital? Prueba también la radiografía normal con la misma marca.",
-        "trap": "El entrenamiento está balanceado: hay 20 imágenes de cada clase, pero solo las de neumonía muestran la marca del hospital. El modelo puede usarla como atajo en vez de fijarse en los pulmones. En las fotos de prueba hay una radiografía normal con la misma marca: si el modelo la sigue, podría confundirla con neumonía. Es un experimento educativo, no sirve para diagnosticar.",
+        "task": "Compara predicciones y mapas de calor. ¿En qué zonas de la radiografía se fija el modelo?",
+        "trap": "En el entrenamiento, solo las radiografías con neumonía llevan la marca del hospital. El modelo puede aprender a usar ese texto como pista.",
         "projectName": "Reto educativo: neumonía",
         "classes": {
           "normal": "Sin neumonía",
           "pneumonia": "Con neumonía"
-        }
+        },
+        "topic": "Atajos en las radiografías",
+        "story": "En esta actividad educativa, el modelo entrena con 20 radiografías de cada clase."
       },
       "dogChicken": {
         "title": "¿Perro o pollo?",
-        "topic": "Atajos: apariencia y contexto",
-        "story": "El modelo tiene que distinguir perros de pollo. Pero muchas fotos de pollo muestran comida preparada, no aves vivas.",
-        "task": "Entrena el modelo y explica varias fotos de prueba. ¿Se fija en el animal o en pistas como el rebozado, el plato y el fondo?",
-        "trap": "El modelo puede aprender a asociar texturas doradas o platos con la clase «pollo», en vez de reconocer un ave. Mira los mapas de calor y comprueba qué partes de la imagen influyen.",
+        "task": "Compara los mapas de calor. ¿El modelo se fija en la forma, en la textura o en el fondo?",
+        "trap": "El modelo puede asociar la textura dorada con la clase «Pollo», incluso cuando esa textura es pelo.",
         "projectName": "Reto: perro o pollo",
         "classes": {
           "dog": "Perro",
           "chicken": "Pollo"
-        }
+        },
+        "topic": "Atajos en la textura",
+        "story": "El pelo rizado y el rebozado pueden parecerse en una foto."
       }
-    }
+    },
+    "modelError": "No se pudo cargar el modelo. Recarga la página para intentarlo de nuevo.",
+    "instructions": "Entrena el modelo y luego abre «{{photosLabel}}» en el paso 5.",
+    "intro": "Carga un reto, entrena el modelo y usa las fotos de prueba para ver en qué se fija.",
+    "taskLabel": "Tu reto"
   },
   "missions": {
     "title": "Misiones",
-    "intro": "Un recorrido por el Lab CV. Cada misión tiene algo que hacer y una pregunta para pensar. Tus respuestas se guardan solo en este dispositivo.",
+    "intro": "Tu progreso y tus respuestas se guardan en este navegador.",
     "progressLabel": "Misiones conseguidas",
     "progress": "{{done}} de {{total}}",
-    "done": "conseguida",
-    "pending": "pendiente",
-    "challengeLabel": "Qué hacer:",
     "markDone": "La he conseguido",
     "goTo": {
       "tools": "Ir a «Herramientas»",
@@ -90,38 +89,32 @@
     "items": {
       "teach": {
         "title": "Enseña a ver",
-        "what": "Un modelo aprende de los ejemplos que le das, no de reglas.",
-        "challenge": "Crea una clase por cada cosa que quieras reconocer (mínimo 2), captura al menos 10 fotos de cada una y entrena.",
+        "challenge": "Crea al menos dos clases, añade diez fotos a cada una y entrena.",
         "question": "¿Qué crees que ha aprendido el modelo de tus fotos?"
       },
       "heatmap": {
         "title": "Lee el mapa de calor",
-        "what": "El mapa de calor colorea las zonas de la imagen que más pesaron en la decisión.",
-        "challenge": "Congela una imagen y pide la explicación.",
+        "challenge": "Elige una foto y calcula su mapa de calor.",
         "question": "¿Se fija el modelo en lo que esperabas? ¿Y si no, en qué?"
       },
       "shortcut": {
         "title": "Caza un atajo",
-        "what": "A veces el modelo acierta por el motivo equivocado, como el fondo de la foto.",
-        "challenge": "Carga el reto «¿Husky o lobo?», entrena y explica las fotos de prueba.",
+        "challenge": "Entrena con «¿Husky o lobo?» y explica las fotos de prueba.",
         "question": "¿Qué atajo ha aprendido el modelo y cómo lo has descubierto?"
       },
       "imbalance": {
         "title": "Equilibra los datos",
-        "what": "Si una clase tiene muchas más fotos que otra, el modelo puede ser injusto con la pequeña.",
-        "challenge": "Carga el reto «¿Detecta las grietas?», compara los resultados por clase y prueba a equilibrar los datos.",
+        "challenge": "Entrena con «¿Detecta las grietas?» y compara el acierto por clase.",
         "question": "¿Puede una precisión total alta ocultar que el modelo no detecta las grietas?"
       },
       "twoExplanations": {
         "title": "Dos explicaciones",
-        "what": "El mapa de calor y la oclusión son dos formas distintas de explicar la misma decisión.",
-        "challenge": "Compara las dos explicaciones de la misma imagen.",
+        "challenge": "Compara el mapa de calor y la oclusión en la misma imagen.",
         "question": "¿Coinciden? Si no, ¿de cuál te fías más y por qué?"
       },
       "fool": {
         "title": "Engaña al modelo",
-        "what": "Romper un modelo a propósito es la mejor forma de ver sus límites.",
-        "challenge": "Busca una imagen que el modelo clasifique mal con mucha seguridad y explícala.",
+        "challenge": "Explica una imagen que el modelo clasifique mal con mucha seguridad.",
         "question": "¿Por qué se equivocó? ¿Qué fotos añadirías para arreglarlo?"
       }
     }

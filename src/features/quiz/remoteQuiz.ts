@@ -35,6 +35,7 @@ export async function submitAnonymousQuiz(submission: AnonymousQuizSubmission): 
     p_likert: { ...submission.likert },
     p_country_code: submission.countryCode,
     p_country_consent: submission.countryConsent,
+    ...(submission.birthYear === null ? {} : { p_birth_year: submission.birthYear }),
   })
 
   if (!error) return

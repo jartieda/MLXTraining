@@ -34,6 +34,9 @@ const Quiz = lazy(() => import('@/features/quiz/QuizPage').then((m) => ({ defaul
 const Questionnaires = lazy(() =>
   import('@/features/quiz/QuestionnairesPage').then((m) => ({ default: m.QuestionnairesPage })),
 )
+const ProjectQuestions = lazy(() =>
+  import('@/features/quiz/ProjectQuestions').then((m) => ({ default: m.ProjectQuestions })),
+)
 const Lessons = lazy(() =>
   import('@/features/lessons/LessonsPage').then((m) => ({ default: m.LessonsPage })),
 )
@@ -70,7 +73,7 @@ export const router = createBrowserRouter([
       { path: 'lab', element: <LearnerRoute>{<Lab />}</LearnerRoute> },
       { path: 'lab-llm', element: <LearnerRoute>{<LlmLab />}</LearnerRoute> },
       { path: 'questionnaires', element: <LearnerRoute>{<Questionnaires />}</LearnerRoute> },
-      { path: 'project-xai', element: <LearnerRoute>{<Questionnaires />}</LearnerRoute> },
+      { path: 'project-xai', element: <LearnerRoute>{<ProjectQuestions />}</LearnerRoute> },
       // Initial and final questionnaires. No account: the downloaded file is the result.
       { path: 'quiz', element: <LearnerRoute>{<Quiz />}</LearnerRoute> },
 

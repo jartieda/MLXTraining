@@ -2,21 +2,49 @@ import type { RawLlmEngine } from './llmEngine'
 import type { LabModelId } from './webllm'
 
 export type OnnxRequest =
-  | { type: 'load'; model: LabModelId }
+  | { type: 'load'; model: LabModelId; bypassCache: boolean }
   | { type: 'generate'; args: Parameters<RawLlmEngine['generate']> }
   | { type: 'tokens'; args: Parameters<RawLlmEngine['nextTokenAlternatives']> }
   | { type: 'interrupt' }
 
-type OnnxReply = { progress: number } | { result: unknown } | { error: string }
+type OnnxReply = { progress: number } | { result: unknown } | { error: string; retryable?: boolean }
+
+const LOAD_IDLE_TIMEOUT_MS = 90_000
+
+class OnnxLoadError extends Error {
+  readonly retryable: boolean
+
+  constructor(message: string, retryable: boolean) {
+    super(message)
+    this.retryable = retryable
+  }
+}
 
 export async function createOnnxWorkerEngine(
   model: LabModelId,
   onProgress: (progress: number) => void,
 ): Promise<RawLlmEngine> {
+  try {
+    return await loadWorker(model, onProgress, false)
+  } catch (error) {
+    if (!(error instanceof OnnxLoadError && error.retryable)) throw error
+    console.warn('Retrying model download without the browser cache:', error.message)
+    onProgress(0)
+    return loadWorker(model, onProgress, true)
+  }
+}
+
+async function loadWorker(
+  model: LabModelId,
+  onProgress: (progress: number) => void,
+  bypassCache: boolean,
+): Promise<RawLlmEngine> {
   const worker = new Worker(new URL('./onnx.worker.ts', import.meta.url), { type: 'module' })
   // serialize() allows one outstanding inference. Interrupt messages have no reply.
   let pending: { resolve(value: unknown): void; reject(error: Error): void } | undefined
   let closed: Error | undefined
+  let loadTimer: ReturnType<typeof setTimeout> | undefined
+  let loading = true
 
   function close(error: Error) {
     closed = error
@@ -25,14 +53,20 @@ export async function createOnnxWorkerEngine(
     worker.terminate()
   }
 
+  function resetLoadTimer() {
+    clearTimeout(loadTimer)
+    loadTimer = setTimeout(() => close(new OnnxLoadError('The model stopped loading', true)), LOAD_IDLE_TIMEOUT_MS)
+  }
+
   worker.onerror = event => close(new Error(event.message || 'ONNX worker failed'))
   worker.onmessageerror = () => close(new Error('Invalid ONNX worker message'))
   worker.onmessage = ({ data }: MessageEvent<OnnxReply>) => {
     if ('progress' in data) {
+      if (loading) resetLoadTimer()
       onProgress(data.progress)
       return
     }
-    if ('error' in data) pending?.reject(new Error(data.error))
+    if ('error' in data) pending?.reject(new OnnxLoadError(data.error, data.retryable === true))
     else pending?.resolve(data.result)
     pending = undefined
   }
@@ -46,10 +80,14 @@ export async function createOnnxWorkerEngine(
   }
 
   try {
-    await request({ type: 'load', model })
+    resetLoadTimer()
+    await request({ type: 'load', model, bypassCache })
   } catch (error) {
     worker.terminate()
     throw error
+  } finally {
+    loading = false
+    clearTimeout(loadTimer)
   }
   return {
     backend: model === 'gemma4' ? 'gpu' : 'cpu',

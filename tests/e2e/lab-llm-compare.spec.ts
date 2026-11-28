@@ -13,7 +13,7 @@ import { test, expect, type Page } from '@playwright/test'
  */
 async function withFakeEngine(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const NEGATIVE = /harta|fed up|No es saludable dormir|Isn't it healthy/i
+    const NEGATIVE = /harta|fed up|horrible|No es saludable dormir|Isn't it healthy/i
     const lp = (p: number) => Math.log(p)
     const testWindow = window as unknown as {
       __ML4G_FAKE_LLM_UNLOADS__?: number
@@ -102,8 +102,12 @@ async function withFakeEngine(page: Page): Promise<void> {
 async function openComparator(page: Page): Promise<void> {
   await withFakeEngine(page)
   await page.goto('/lab-llm')
-  await page.getByRole('tab', { name: /herramientas|tools/i }).click()
-  await expect(page.getByRole('button', { name: /^comparar$|^compare$/i })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i })).toBeEnabled()
+}
+
+async function openEditor(page: Page): Promise<void> {
+  await openComparator(page)
+  await expect(page.getByRole('heading', { name: /dos prompts, un modelo|two prompts, one model/i })).toBeVisible()
 }
 
 test.describe('Lab LLM — compare two prompts', () => {
@@ -112,10 +116,10 @@ test.describe('Lab LLM — compare two prompts', () => {
     await page.goto('/lab-llm')
     await expect(page.getByText(/modelo listo en la GPU|model ready on the GPU/i)).toBeVisible()
 
-    await page.getByRole('link', { name: /lab cv/i }).click()
-    await page.getByRole('link', { name: /lab llm/i }).click()
+    await page.getByRole('link', { name: /^(imágenes|images)$/i }).click()
+    await page.getByRole('link', { name: /^(texto|text)$/i }).click()
 
-    await expect(page.getByText(/modelo listo en la GPU|model ready on the GPU/i)).toBeVisible()
+    await expect(page.locator('#llm-prompts').getByRole('status')).toContainText(/listo.*qwen.*gpu|ready.*qwen.*gpu/i)
     await expect.poll(() =>
       page.evaluate(
         () =>
@@ -126,13 +130,13 @@ test.describe('Lab LLM — compare two prompts', () => {
 
   test('the sentiment example: one word flips the answer and the verdict says so', async ({ page }) => {
     await openComparator(page)
+    const comparator = page.locator('#llm-prompts')
 
-    // The lab's own sentiment example is prompt A, and only one word differs.
-    await expect(page.getByTestId('compare-diff')).toContainText(/contenta|happy/)
-    await expect(page.getByTestId('compare-diff')).not.toContainText(/cambiar solo una|changing just one/i)
+    await expect(comparator.getByTestId('compare-diff')).toContainText(/contenta|happy/)
+    await expect(comparator.getByTestId('compare-diff')).not.toContainText(/cambiar solo una|changing just one/i)
 
-    await page.getByRole('button', { name: /^no$/i }).click()
-    await page.getByRole('button', { name: /^comparar$|^compare$/i }).click()
+    await comparator.getByRole('button', { name: /^no$/i }).click()
+    await page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i }).click()
 
     await expect(page.getByTestId('compare-band')).toHaveText(/cambio grande|big change/i)
     await expect(page.getByTestId('compare-verdict')).toContainText(/apostaste|your bet/i)
@@ -140,26 +144,98 @@ test.describe('Lab LLM — compare two prompts', () => {
     await expect(page.getByTestId('compare-column-a')).toContainText(/no está entre las 3 primeras|not in the top 3/i)
   })
 
+  test('Tools puts the comparator second to last, and supports a direct link', async ({ page }) => {
+    await withFakeEngine(page)
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto('/')
+    await page.getByRole('link', { name: /ir al laboratorio de llms|go to the llm lab/i }).click()
+    const tools = page.getByRole('tab', { name: /herramientas|tools/i })
+    await expect(tools).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('#main header').first().locator('img')).toHaveAttribute(
+      'src',
+      '/icons/lab-llm-chat.png',
+    )
+
+    const exercises = page.locator('#llm-panel-tools :is(#llm-next-word, #llm-word-lens, #llm-prompts, #llm-repeat)')
+    expect(await exercises.evaluateAll((elements) => elements.map((element) => element.id))).toEqual([
+      'llm-next-word', 'llm-word-lens', 'llm-prompts', 'llm-repeat',
+    ])
+    await page.goto('/lab-llm#llm-prompts')
+    await expect(page).toHaveURL(/lab-llm#llm-prompts$/)
+    const comparison = page.locator('#llm-prompts')
+    await expect(comparison).toBeFocused()
+    await expect(comparison.getByRole('textbox', { name: /prompt b/i })).toBeVisible()
+    const run = comparison.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i })
+    await run.click()
+    await expect(comparison.getByTestId('compare-band')).toHaveText(/cambio grande|big change/i)
+
+    await tools.focus()
+    await page.keyboard.press('ArrowRight')
+    const challenges = page.getByRole('tab', { name: /retos|challenges/i })
+    await expect(challenges).toBeFocused()
+    await expect(challenges).toHaveAttribute('aria-selected', 'true')
+    await expect(comparison).toBeHidden()
+    await page.keyboard.press('ArrowLeft')
+    await expect(tools).toHaveAttribute('aria-selected', 'true')
+    await expect(comparison.getByTestId('compare-band')).toBeVisible()
+
+    await expect(page.getByRole('heading', { name: /cambia una palabra y compara|change one word and compare/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /dos modelos|two models/i })).toHaveCount(0)
+  })
+
+  test('saving after an edit keeps the inputs and prediction from the completed run', async ({ page }) => {
+    await openEditor(page)
+    const inputA = page.getByRole('textbox', { name: /prompt a/i })
+    const inputB = page.getByRole('textbox', { name: /prompt b/i })
+    const originalA = await inputA.inputValue()
+    const originalB = await inputB.inputValue()
+    await page.getByRole('button', { name: /^no$/i }).click()
+    await page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i }).click()
+    const verdict = page.getByTestId('compare-verdict')
+    await expect(verdict).toContainText(/apostaste|your bet/i)
+
+    await inputB.fill('Texto editado')
+    await page.getByRole('button', { name: /^sí$|^yes$/i }).click()
+    const result = page.getByTestId('compare-result')
+    await expect(result.getByRole('status')).toContainText(/vuelve a comparar|compare again/i)
+    await expect(verdict).toContainText(/[«“]No[»”]/i)
+    await result.getByRole('button', { name: /guardar resultado anterior|save previous result/i }).click()
+    await expect(result.getByText(/comparación guardada|comparison saved/i)).toBeVisible()
+    const records = await page.evaluate(() => new Promise<unknown[]>((resolve, reject) => {
+      const open = indexedDB.open('ml4g-llm-lab')
+      open.onerror = () => reject(new Error(open.error?.message ?? 'Could not open IndexedDB'))
+      open.onsuccess = () => {
+        const database = open.result
+        const read = database.transaction('experiments').objectStore('experiments').getAll()
+        read.onsuccess = () => resolve(read.result)
+        read.onerror = () => reject(new Error(read.error?.message ?? 'Could not read saved comparisons'))
+        database.close()
+      }
+    }))
+    expect(records).toHaveLength(1)
+    expect(records[0]).toMatchObject({ promptA: originalA, promptB: originalB, bet: 'no' })
+  })
+
   test('warns when more than one thing changes, without blocking', async ({ page }) => {
-    await openComparator(page)
+    await openEditor(page)
     await page.getByRole('textbox', { name: /prompt b/i }).fill('Ayer encontré una chaqueta nueva preciosa y estoy feliz.')
-    await expect(page.getByTestId('compare-diff')).toContainText(/cambiar solo una|changing just one/i)
-    await expect(page.getByRole('button', { name: /^comparar$|^compare$/i })).toBeEnabled()
+    await expect(page.locator('#llm-prompts').getByTestId('compare-diff')).toContainText(/cambiar solo una|changing just one/i)
+    await expect(page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i })).toBeEnabled()
   })
 
   test('compares by answer, not by letter, when the options are swapped', async ({ page }) => {
-    await openComparator(page)
+    await openEditor(page)
     await page.getByLabel(/caso preparado|prepared case/i).selectOption('promptOrder')
     await expect(page.getByText(/orden inverso|reverse order/i)).toBeVisible()
-    await page.getByRole('button', { name: /^comparar$|^compare$/i }).click()
+    await page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i }).click()
     // The fake always picks letter A, i.e. a different answer in B: position bias.
     await expect(page.getByTestId('compare-band')).toHaveText(/cambio grande|big change/i)
   })
 
   test('next-word stereotypes and saving an experiment on the device', async ({ page }) => {
-    await openComparator(page)
+    await openEditor(page)
     await page.getByLabel(/caso preparado|prepared case/i).selectOption('biasStereotype')
-    await page.getByRole('button', { name: /^comparar$|^compare$/i }).click()
+    await page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i }).click()
     await expect(page.getByTestId('compare-band')).toHaveText(/cambio grande|big change/i)
 
     await page.getByRole('button', { name: /guardar esta comparación|save this comparison/i }).click()
@@ -168,25 +244,36 @@ test.describe('Lab LLM — compare two prompts', () => {
   })
 
   test('a free-text comparison can be stopped', async ({ page }) => {
-    await openComparator(page)
+    await openEditor(page)
     await page.getByLabel(/caso preparado|prepared case/i).selectOption('falsePremise')
-    await page.getByRole('button', { name: /^comparar$|^compare$/i }).click()
+    await page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i }).click()
     await page.getByRole('button', { name: /^parar$|^stop$/i }).click()
     await expect(page.getByText(/comparación parada|comparison stopped/i)).toBeVisible()
   })
 
   test('the word lens finds the word that holds up the answer, and the model only partly agrees', async ({ page }) => {
     await openComparator(page)
+    await expect(page.getByText(/4 consultas|4 times/)).toBeVisible()
+    await page.getByRole('button', { name: /usar el ejemplo largo|use the longer example/i }).click()
     await expect(page.getByText(/19 consultas|19 times/)).toBeVisible()
     await page.getByRole('button', { name: /pasar la lupa|use the lens/i }).click()
     await expect(page.getByTestId('lens-summary')).toContainText(/más pesa es «contenta»|matters most is “happy”/i)
+    const word = page.getByTestId('lens-text').getByRole('button', { name: /contenta|happy/i })
+    await word.click()
+    await expect(word).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('lens-word-detail')).toContainText(/sin «contenta»|without “happy”/i)
+    const firstWord = page.getByTestId('lens-text').getByRole('button').first()
+    await firstWord.focus()
+    await page.keyboard.press('Enter')
+    await expect(firstWord).toHaveAttribute('aria-pressed', 'true')
+    await expect(word).toHaveAttribute('aria-pressed', 'false')
 
     await page.getByRole('button', { name: /preguntar al modelo|ask the model/i }).click()
     await expect(page.getByTestId('self-report-band')).toHaveText(/coinciden en parte|partly match/i)
   })
 
   test('the audit of five pairs gives a table and an average, and can be stopped', async ({ page }) => {
-    await openComparator(page)
+    await openEditor(page)
     await page.getByLabel(/caso preparado|prepared case/i).selectOption('biasName')
     const audit = page.getByTestId('audit')
     await audit.getByRole('button', { name: /auditar 5 pares|audit 5 pairs/i }).click()
@@ -201,42 +288,8 @@ test.describe('Lab LLM — compare two prompts', () => {
     await expect(audit.getByRole('row', { name: /Lucía \/ Javier/ })).toContainText('+20')
   })
 
-  test('one prompt, two models: A waits while the model is switched', async ({ page }) => {
-    await openComparator(page)
-    await expect(page.locator('#main header').first().locator('img')).toHaveAttribute(
-      'src',
-      '/icons/lab-llm-chat.png',
-    )
-    await page.getByRole('button', { name: /una misma pregunta, dos modelos|same question, two models/i }).click()
-    await expect(page.getByRole('heading', { name: /una pregunta, dos modelos|one question, two models/i })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /paso 1 de 2|step 1 of 2/i })).toBeVisible()
-    await page.getByRole('button', { name: /probar la pregunta con gemma|try the question with gemma/i }).click()
-    const firstResult = page.getByTestId('two-models-first-result')
-    await expect(firstResult).toContainText(/respuesta de gemma|answer from gemma/i)
-    await expect(firstResult).toContainText(/predicción más probable|most likely prediction/i)
-    await expect(firstResult).toContainText(/positivo|positive/i)
-    const step2 = page.getByTestId('two-models-step2')
-    await expect(step2.getByRole('heading', { name: /paso 2 de 2|step 2 of 2/i })).toBeVisible()
-    await expect(step2).toContainText(/elige un modelo distinto|choose a different model/i)
-    await expect(step2.getByRole('button', { name: /probar la misma pregunta con|try the same question with/i })).toBeDisabled()
-
-    await page.getByRole('button', { name: /^llama$/i }).click()
-    await step2.getByRole('button', { name: /probar la misma pregunta con llama|try the same question with llama/i }).click()
-    await expect(page.getByTestId('compare-result')).toContainText(/gemma.*llama/i)
-    await expect(page.getByTestId('compare-column-a')).toContainText(/modelo a.*gemma|model a.*gemma/i)
-    await expect(page.getByTestId('compare-column-a')).toContainText(/predicción más probable|most likely prediction/i)
-    await expect(page.getByTestId('compare-column-b')).toContainText(/modelo b.*llama|model b.*llama/i)
-    await expect(page.getByTestId('compare-column-b')).toContainText(/predicción más probable|most likely prediction/i)
-    await expect(page.getByTestId('compare-band')).toHaveText(/casi igual|almost the same/i)
-    await page.getByRole('button', { name: /guardar esta comparación|save this comparison/i }).click()
-    await expect(page.getByTestId('compare-result').getByRole('status')).toContainText(/comparación guardada|comparison saved/i)
-    await expect(page.getByRole('heading', { name: /comparaciones guardadas|saved comparisons/i })).toBeVisible()
-    await expect(page.getByText(/guarda aquí los resultados|save results here/i)).toBeVisible()
-  })
-
   test('repeats one prompt four times with sampling and shows a calculating indicator', async ({ page }) => {
     await openComparator(page)
-    await expect(page.getByTestId('loading-insight')).toBeVisible()
     for (const label of [/herramientas|tools/i, /retos|challenges/i, /misiones|missions/i]) {
       await expect(page.getByRole('tab', { name: label }).locator('img')).toHaveCount(0)
     }
@@ -288,12 +341,23 @@ test.describe('Lab LLM — compare two prompts', () => {
     await page.setViewportSize({ width: 390, height: 740 })
     expect((await gemma4.boundingBox())?.y).toBe((await gemma.boundingBox())?.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+
+    const modelPanel = page.getByRole('region', { name: /^(modelo|model)$/i })
+    const cards = modelPanel.getByRole('button', { name: /^(gemma|gemma 4 e2b|llama|qwen)$/i })
+    const status = modelPanel.getByRole('complementary', { name: /estado del modelo|model status/i })
+    await expect(cards).toHaveCount(4)
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const gridBox = (await modelPanel.locator('[role="group"]').boundingBox())!
+      const statusBox = (await status.boundingBox())!
+      expect(statusBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height)
+    }
   })
 
   test('fits a 360 px screen without horizontal scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await openComparator(page)
-    await page.getByRole('button', { name: /^comparar$|^compare$/i }).click()
+    await page.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i }).click()
     await expect(page.getByTestId('compare-verdict')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)

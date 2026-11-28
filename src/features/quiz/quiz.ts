@@ -1,15 +1,14 @@
 /**
- * «¿Qué he aprendido?»: an initial open response (pre) and a final test plus the same
- * open response (post), so the written answers can be compared. It is a research
- * instrument: the structure and the
- * scoring live here, the words in `home.json` under `quiz.*`, and nothing leaves the
- * device unless the learner downloads the file and hands it in.
+ * The initial quiz saves a short check-in and the final quiz gives feedback. Both
+ * save a written reflection locally so learners can compare their explanations.
+ * The optional research payload contains only the supported structured fields.
  *
  * Bump QUIZ_VERSION whenever an item, an option or the correct answer changes, so files
  * from different versions are never pooled by mistake.
  */
 
-export const QUIZ_VERSION = '2026-11-v4'
+export const QUIZ_VERSION = '2026-11-v5'
+export const MIN_BIRTH_YEAR = 1900
 
 export const OPTION_IDS = ['a', 'b', 'c', 'd'] as const
 export type OptionId = (typeof OPTION_IDS)[number]
@@ -41,6 +40,14 @@ export const QUIZ_ITEMS: readonly QuizItem[] = [
   { id: 'q11', correct: 'b', topic: 'bias' },
   { id: 'q12', correct: 'b', topic: 'xai' },
 ]
+
+export const CHECK_IN_ITEMS = QUIZ_ITEMS.filter(({ id }) => ['q2', 'q6', 'q9'].includes(id))
+
+/** Balance the visible position of correct answers without changing stored answer IDs. */
+export function orderedChoices(item: QuizItem, index: number): readonly Choice[] {
+  const shift = (OPTION_IDS.indexOf(item.correct) - index + OPTION_IDS.length * 3) % OPTION_IDS.length
+  return [...OPTION_IDS.slice(shift), ...OPTION_IDS.slice(0, shift), IDK]
+}
 
 /** Scenario-based extension of the basic test, using the same stable item IDs. */
 export const ADVANCED_QUIZ_ITEMS: readonly QuizItem[] = [
@@ -87,6 +94,7 @@ export interface QuizAttempt {
   readonly confidence?: Readonly<Record<string, ConfidenceRating | null>>
   readonly likert: Readonly<Record<string, number | null>>
   readonly openAnswer: string
+  readonly checkIn?: Readonly<Record<string, Choice | null>>
   /** Retained only to export advanced open responses from the preceding version. */
   readonly openAnswers?: Readonly<Record<AdvancedOpenQuestion, string>>
 }
@@ -101,6 +109,7 @@ export interface AnonymousQuizSubmission {
   readonly likert: Readonly<Record<string, number | null>>
   readonly countryCode: string
   readonly countryConsent: true
+  readonly birthYear: number | null
 }
 
 export function toAnonymousQuizSubmission(
@@ -108,9 +117,14 @@ export function toAnonymousQuizSubmission(
   submissionId: string,
   countryCode: string,
   countryConsent: boolean,
+  birthYear: number | null = null,
 ): AnonymousQuizSubmission {
   if (!countryConsent || !/^[A-Z]{2}$/.test(countryCode)) {
     throw new Error('A country and explicit consent are required to submit the quiz.')
+  }
+
+  if (birthYear !== null && (!Number.isInteger(birthYear) || birthYear < MIN_BIRTH_YEAR || birthYear > new Date().getUTCFullYear())) {
+    throw new Error('A valid birth year is required when one is supplied.')
   }
 
   return {
@@ -123,6 +137,7 @@ export function toAnonymousQuizSubmission(
     likert: { ...attempt.likert },
     countryCode,
     countryConsent: true,
+    birthYear,
   }
 }
 
@@ -147,7 +162,7 @@ export function scoreAttempt(
     else if (answer === IDK) idk++
     else if (answer === item.correct) correct++
   }
-  return { correct, idk, blank, total: QUIZ_ITEMS.length }
+  return { correct, idk, blank, total: items.length }
 }
 
 /** A participant code: letters, digits and dashes only, so no name slips in by accident. */
@@ -177,10 +192,6 @@ export function saveAttempt(attempt: QuizAttempt): void {
   localStorage.setItem(KEY, JSON.stringify([...loadAttempts(), attempt]))
 }
 
-export function clearAttempts(): void {
-  localStorage.removeItem(KEY)
-}
-
 // ── Export ─────────────────────────────────────────────────────────────────
 
 function csvCell(value: string | number | null): string {
@@ -204,6 +215,7 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
       (value) => typeof value === 'string' && value.length > 0,
     ),
   )
+  const hasCheckIn = attempts.some((attempt) => attempt.checkIn !== undefined)
   const header = [
     'version',
     'participant',
@@ -221,6 +233,7 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
     ...(hasLegacyConfidence ? QUIZ_ITEMS.map((item) => `${item.id}_confidence`) : []),
     ...LIKERT_ITEMS.map((item) => `${item.id}${item.reversed ? '_reversed' : ''}`),
     'open_answer',
+    ...(hasCheckIn ? CHECK_IN_ITEMS.map((item) => `pre_${item.id}_answer`) : []),
     ...(hasLegacyOpenAnswers ? ['open_xai', 'open_bias'] : []),
   ]
   const rows = attempts.map((attempt) => {
@@ -251,6 +264,7 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
         : []),
       ...LIKERT_ITEMS.map((item) => attempt.likert[item.id] ?? null),
       attempt.openAnswer,
+      ...(hasCheckIn ? CHECK_IN_ITEMS.map((item) => attempt.checkIn?.[item.id] ?? null) : []),
       ...(hasLegacyOpenAnswers
         ? [attempt.openAnswers?.xai ?? '', attempt.openAnswers?.bias ?? '']
         : []),

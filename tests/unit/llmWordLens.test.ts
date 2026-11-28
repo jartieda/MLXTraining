@@ -133,6 +133,32 @@ describe('word lens: impact', () => {
     expect(result.impacts[1]?.impact).toBeCloseTo(0.5)
   })
 
+  it('uses numbered choices for every measurement when neither letter format works', async () => {
+    const prompts: string[] = []
+    const result = await runWordLens(
+      {
+        nextTokenAlternatives: async (prompt) => {
+          prompts.push(prompt)
+          return prompt.includes('1) Positivo')
+            ? [{ token: '1)', logprob: Math.log(prompt.includes('contenta') ? 0.8 : 0.3) }]
+            : [{ token: 'La', logprob: Math.log(0.9) }]
+        },
+      },
+      'Estoy contenta',
+      (variant) => variant,
+      OPTIONS,
+      'Responde con una letra.',
+      () => undefined,
+      undefined,
+      'Responde con una letra entre paréntesis.',
+      'Responde con un número entre paréntesis.',
+    )
+    expect(prompts).toHaveLength(5)
+    expect(prompts.slice(2).every((prompt) => prompt.includes('1) Positivo'))).toBe(true)
+    expect(result.answer.text).toBe('Positivo')
+    expect(result.impacts[1]?.impact).toBeCloseTo(0.5)
+  })
+
   it('refuses to measure when the whole text gets no option letter', async () => {
     await expect(
       runWordLens(

@@ -1,6 +1,10 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ProjectQuestions } from './ProjectQuestions'
+
+const QUIZ_LINKS = [
+  { to: '/quiz?phase=pre', label: 'quiz.title.pre' },
+  { to: '/quiz?phase=post', label: 'quiz.title.post' },
+] as const
 
 export function QuestionnairesPage() {
   const { t } = useTranslation('home')
@@ -15,32 +19,20 @@ export function QuestionnairesPage() {
         </div>
       </header>
 
-      <section aria-labelledby="quiz-options" className="flex flex-col gap-3">
-        <h2 id="quiz-options" className="font-display text-xl">{t('quizCallout.title')}</h2>
-        <p className="max-w-prose text-sm text-ink-muted">{t('quizCallout.body')}</p>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <article className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4">
-            <h3 className="font-display text-lg">{t('quiz.title.pre')}</h3>
-            <Link
-              to="/quiz?phase=pre"
-              className="flex min-h-touch w-fit items-center rounded bg-blue px-4 text-sm font-medium text-ink-inverse no-underline"
-            >
-              {t('quizCallout.initialCta')}
-            </Link>
-          </article>
-          <article className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4">
-            <h3 className="font-display text-lg">{t('quiz.title.post')}</h3>
-            <Link
-              to="/quiz?phase=post"
-              className="flex min-h-touch w-fit items-center rounded bg-magenta px-4 text-sm font-medium text-ink-inverse no-underline"
-            >
-              {t('quizCallout.finalCta')}
-            </Link>
-          </article>
-        </div>
-      </section>
-
-      <ProjectQuestions />
+      <div className="grid gap-3 md:grid-cols-2">
+        {QUIZ_LINKS.map(({ to, label }) => (
+          <Link
+            key={to}
+            to={to}
+            className="flex min-h-touch items-center rounded-lg border border-border-subtle p-4 font-medium text-blue-ink hover:bg-surface-sunken"
+          >
+            {t(label)}
+          </Link>
+        ))}
+      </div>
+      <Link to="/project-xai" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
+        {t('flow.project')}
+      </Link>
     </div>
   )
 }

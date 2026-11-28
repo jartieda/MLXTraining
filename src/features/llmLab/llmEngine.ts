@@ -87,7 +87,7 @@ async function findWebGpuProblem(): Promise<WebGpuProblem | null> {
   return 'noAdapter'
 }
 
-/** Thrown when the user picks the GPU engine but the browser exposes no usable WebGPU adapter. */
+/** The browser exposes no usable WebGPU adapter. */
 export class WebGpuUnavailableError extends Error {
   readonly reason: WebGpuProblem
 
@@ -99,9 +99,8 @@ export class WebGpuUnavailableError extends Error {
 }
 
 /**
- * Create the engine for the backend the user chose: WebGPU (WebLLM) or a smaller model on
- * the CPU through WebAssembly. There is no automatic fallback; failures are reported so
- * the user can switch backend explicitly.
+ * Create the engine for one load attempt. The lab handles fallback to the CPU if the
+ * GPU attempt fails.
  */
 export async function createLlmEngine(
   model: LabModelId,
@@ -161,12 +160,18 @@ async function createGpuEngine(
   model: WebLlmModelId,
   onProgress: (progress: number) => void,
 ): Promise<RawLlmEngine> {
-  const { CreateMLCEngine } = await import('@mlc-ai/web-llm')
-  const engine = await CreateMLCEngine(getWebLlmModelId(model), {
+  const { MLCEngine } = await import('@mlc-ai/web-llm')
+  const engine = new MLCEngine({
     initProgressCallback: (report) => {
       onProgress(report.progress)
     },
   })
+  try {
+    await engine.reload(getWebLlmModelId(model))
+  } catch (error) {
+    await engine.unload().catch(() => undefined)
+    throw error
+  }
 
   return {
     backend: 'gpu',

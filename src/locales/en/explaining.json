@@ -1,6 +1,5 @@
 {
   "panelTitle": "5. Why did it say that?",
-  "panelIntro": "Freeze a frame and the lab will show you which parts of the picture pushed the answer towards a class.",
   "needFrame": "Freeze a frame first, then ask for an explanation.",
   "needModel": "Train the model first. There is nothing to explain until it has learned something.",
   "explain": "Show me why",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { LlmAbortedError, type ChatTurn, type LlmEngine } from './llmEngine'
@@ -53,10 +53,12 @@ function splitSteps(text: string): readonly string[] {
 export function ReasoningChat({
   engine,
   loadingModel,
+  actionStatus,
   variant = 'reasoning',
 }: {
   readonly engine: LlmEngine | null
   readonly loadingModel: boolean
+  readonly actionStatus: ReactNode
   /** Picks the locale block (`reasoning`, `sentiment`, `bias`, `tutor` or `deception`) for the section's own texts. */
   readonly variant?: 'reasoning' | 'sentiment' | 'bias' | 'tutor' | 'deception'
 }) {
@@ -240,6 +242,7 @@ export function ReasoningChat({
               {t('deception.restart')}
             </Button>
           ) : null}
+          {actionStatus}
           {asking ? (
             <span
               role="status"

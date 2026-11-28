@@ -17,7 +17,7 @@ export function LanguageSwitcher({ className = '' }: { readonly className?: stri
 
   return (
     <label className={`inline-flex items-center gap-2 text-sm ${className}`}>
-      <span className="text-ink-muted">{t('language.label')}</span>
+      <span className="sr-only xl:not-sr-only">{t('language.label')}</span>
       <select
         value={active}
         onChange={(event) => {

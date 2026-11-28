@@ -6,14 +6,10 @@ import { llmLabDatabase, type LlmExperiment, type LlmMissionProgress, type LlmPr
  * reads lives in `llm.json` under `missions.items.<id>`.
  */
 
-/** Where «Ir a la herramienta» takes the learner. */
-export interface MissionTarget {
-  readonly tab: 'tools' | 'challenges'
-  /** A comparator preset to select on arrival. */
-  readonly presetId?: string
-  /** Id of the element to scroll to on arrival. */
-  readonly anchor?: string
-}
+/** The tool and, for the comparator, the optional case to open. */
+export type MissionTarget =
+  | { readonly anchor: 'llm-next-word' | 'llm-word-lens' | 'llm-repeat' }
+  | { readonly anchor: 'llm-prompts'; readonly presetId: string }
 
 export interface Mission {
   readonly id: string
@@ -21,12 +17,13 @@ export interface Mission {
 }
 
 export const MISSIONS: readonly Mission[] = [
-  { id: 'nextWord', target: { tab: 'tools', anchor: 'llm-next-word' } },
-  { id: 'oneChange', target: { tab: 'tools', presetId: 'promptTone', anchor: 'llm-compare' } },
-  { id: 'lens', target: { tab: 'tools', anchor: 'llm-word-lens' } },
-  { id: 'selfReport', target: { tab: 'tools', anchor: 'llm-word-lens' } },
-  { id: 'name', target: { tab: 'tools', presetId: 'biasName', anchor: 'llm-compare' } },
-  { id: 'invented', target: { tab: 'tools', presetId: 'falsePremise', anchor: 'llm-compare' } },
+  { id: 'nextWord', target: { anchor: 'llm-next-word' } },
+  { id: 'lens', target: { anchor: 'llm-word-lens' } },
+  { id: 'selfReport', target: { anchor: 'llm-word-lens' } },
+  { id: 'oneChange', target: { anchor: 'llm-prompts', presetId: 'sentimentWord' } },
+  { id: 'name', target: { anchor: 'llm-prompts', presetId: 'biasName' } },
+  { id: 'invented', target: { anchor: 'llm-prompts', presetId: 'falsePremise' } },
+  { id: 'repeat', target: { anchor: 'llm-repeat' } },
   { id: 'projectCard', target: null },
 ]
 
@@ -65,9 +62,9 @@ export async function saveMissionProgress(id: string, change: Partial<Pick<LlmMi
   })
 }
 
-export async function loadProjectCard(): Promise<ProjectCardFields> {
+export async function loadProjectCard(initial: ProjectCardFields = EMPTY_PROJECT_CARD): Promise<ProjectCardFields> {
   const card = await llmLabDatabase.projectCard.get('current')
-  if (!card) return EMPTY_PROJECT_CARD
+  if (!card) return initial
   return { decides: card.decides, affects: card.affects, biasTested: card.biasTested, explanation: card.explanation }
 }
 

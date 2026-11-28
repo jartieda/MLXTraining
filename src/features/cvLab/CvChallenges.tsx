@@ -14,11 +14,12 @@ import {
 } from './challenges'
 
 /**
- * «Retos» of the Lab CV: each card tells the story of a prepared photo set and loads it
- * into a new project, ready to train and explain in «Herramientas».
+ * Each challenge sets up a comparison and loads the training photos into a project.
  */
 export function CvChallenges({ onLoaded }: { readonly onLoaded: (projectId: string) => void }) {
   const { t } = useTranslation('cvlab')
+  const loadingModel = useLab((state) => state.backboneLoading)
+  const modelError = useLab((state) => state.backboneError)
   const [manifests, setManifests] = useState<Record<string, ChallengeManifest | null> | null>(null)
 
   useEffect(() => {
@@ -39,6 +40,12 @@ export function CvChallenges({ onLoaded }: { readonly onLoaded: (projectId: stri
         <h2 id="cv-challenges-title" className="font-display text-xl">{t('challenges.title')}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t('challenges.intro')}</p>
       </header>
+      {modelError ? <p role="alert" className="text-sm text-magenta">{t('challenges.modelError')}</p> : null}
+      {!manifests || loadingModel ? (
+        <p role="status" className="text-sm text-ink-muted">
+          {t(!manifests ? 'challenges.checking' : 'challenges.waitBackbone')}
+        </p>
+      ) : null}
       <ul className="grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
         {CV_CHALLENGES.map((challenge) => (
           <ChallengeCard
@@ -91,20 +98,11 @@ function ChallengeCard({
   return (
     <li data-testid={`cv-challenge-${challenge.id}`} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
       <h3 className="font-display text-lg">{t(`${base}.title`)}</h3>
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{t(`${base}.topic`)}</p>
-      <p className="max-w-prose text-sm">{t(`${base}.story`)}</p>
-      <p className="max-w-prose text-sm">
-        <span className="font-medium">{t('challenges.taskLabel')}</span> {t(`${base}.task`)}
-      </p>
-      <details className="text-sm">
-        <summary className="cursor-pointer font-medium">{t('challenges.trapLabel')}</summary>
-        <p className="mt-1 max-w-prose text-ink-muted">{t(`${base}.trap`)}</p>
-      </details>
+      <CvChallengeGuide challengeId={challenge.id} />
 
-      {manifest === undefined ? <p className="text-sm text-ink-muted">{t('challenges.checking')}</p> : null}
       {manifest === null ? (
         <p data-testid="cv-challenge-missing" className="rounded border border-dashed border-border-subtle p-2 text-sm text-ink-muted">
-          {t('challenges.missing', { folder: `public/datasets/${challenge.id}/` })}
+          {t('challenges.missing')}
         </p>
       ) : null}
       {manifest ? (
@@ -123,10 +121,29 @@ function ChallengeCard({
               </Button>
             </div>
           )}
-          {!backbone ? <p className="text-sm text-ink-muted">{t('challenges.waitBackbone')}</p> : null}
           {failed ? <p role="alert" className="text-sm text-magenta">{t('challenges.failed')}</p> : null}
         </div>
       ) : null}
     </li>
+  )
+}
+
+export function CvChallengeGuide({ challengeId }: { readonly challengeId: string }) {
+  const { t } = useTranslation('cvlab')
+  const base = `challenges.items.${challengeId}`
+
+  return (
+    <div className="flex max-w-prose flex-col gap-2 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t(`${base}.topic`)}</p>
+      <p>{t(`${base}.story`)}</p>
+      <div>
+        <h4 className="font-semibold">{t('challenges.taskLabel')}</h4>
+        <p>{t(`${base}.task`)}</p>
+      </div>
+      <details>
+        <summary className="min-h-touch cursor-pointer py-2 font-medium">{t('challenges.trapLabel')}</summary>
+        <p className="text-ink-muted">{t(`${base}.trap`)}</p>
+      </details>
+    </div>
   )
 }

@@ -1,6 +1,6 @@
 {
   "panelTitle": "1. Show it examples",
-  "panelIntro": "Make a class for each thing you want the computer to tell apart, then take photos of each one.",
+  "panelIntro": "Add varied photos to each class.",
   "classes": {
     "heading": "Classes",
     "add": "Add a class",
@@ -20,8 +20,7 @@
     "tooLong": "That name is too long — 40 characters at most.",
     "tooShort": "Give the class a name.",
     "selected": "Selected class: {{name}}",
-    "capturing": "Capturing into {{name}}",
-    "selectFirst": "Choose a class first, so the computer knows what it is looking at."
+    "capturing": "Capturing into {{name}}"
   },
   "camera": {
     "heading": "Camera",
@@ -30,7 +29,7 @@
     "preview": "Camera preview",
     "capture": "Take one photo",
     "burst": "Hold to take lots",
-    "burstHint": "Press and hold to take a photo every fifth of a second. Move the object around a bit — a model that only ever saw one angle only recognises that angle.",
+    "burstHint": "Change the angle slightly between photos.",
     "switch": "Switch camera",
     "switching": "Switching camera…",
     "chooseDevice": "Which camera",
@@ -56,7 +55,6 @@
   "upload": {
     "heading": "Or upload photos",
     "choose": "Choose photos",
-    "hint": "You can use photos already on this device. They are read here and never uploaded anywhere.",
     "dropHere": "Drop photos here",
     "reading": "Reading {{done}} of {{total}}…",
     "added": "Added {{count}} photos to {{name}}.",

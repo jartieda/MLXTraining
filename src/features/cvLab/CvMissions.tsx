@@ -59,16 +59,8 @@ function MissionCard({
 
   return (
     <li data-testid={`cv-mission-${mission.id}`} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
-      <h3 className="font-semibold">
-        {number}. {t(`${base}.title`)}{' '}
-        <span className="text-sm font-normal text-ink-muted">
-          · {progress.done ? t('missions.done') : t('missions.pending')}
-        </span>
-      </h3>
-      <p className="max-w-prose text-sm">{t(`${base}.what`)}</p>
-      <p className="max-w-prose text-sm">
-        <span className="font-medium">{t('missions.challengeLabel')}</span> {t(`${base}.challenge`)}
-      </p>
+      <h3 className="font-semibold">{number}. {t(`${base}.title`)}</h3>
+      <p className="max-w-prose text-sm">{t(`${base}.challenge`)}</p>
       <div>
         <Button
           variant="secondary"
@@ -93,7 +85,7 @@ function MissionCard({
           className="rounded border border-border-subtle bg-surface px-2 py-1"
         />
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-touch items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={progress.done}

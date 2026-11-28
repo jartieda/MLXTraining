@@ -1,158 +1,222 @@
 import { test, expect, type Page } from '@playwright/test'
+import { QUIZ_VERSION } from '../../src/features/quiz/quiz'
 
-async function consentToQuizSubmission(page: Page): Promise<void> {
-  await page
-    .getByLabel(/Acepto enviar el cuestionario anónimo|I agree to send the anonymous quiz/i)
-    .check()
-  await page
-    .getByRole('combobox', { name: /Selecciona tu país|Select your country/i })
-    .selectOption('ES')
-}
-
-/**
- * The home page (how the site works and theory), the project questions, the learning
- * questionnaire with its downloadable result, and the Lab CV's three tabs.
- */
+const nextQuestionBlock = (page: Page) => page.getByRole('button', { name: /^(siguiente|next)$/i })
+const resultButton = (page: Page) => page.getByRole('button', { name: /ver mi resultado|see my result/i })
+const reflection = (page: Page) => page.getByLabel(/explica con tus palabras qué es la ia explicable|explain in your own words what explainable ai is/i)
 
 test.describe('home page', () => {
-  test('offers the three sections and keeps project answers in Questionnaires', async ({ page }) => {
+  test('shows the next step and one language selector on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/')
-    await expect(
-      page.getByRole('heading', { name: /cómo funciona esta web|how this site works/i }),
-    ).toBeVisible()
-    await page
-      .getByText(/¿qué es un sesgo\?|what is a bias\?/i)
-      .first()
-      .click()
-    await expect(page.getByText(/tendencia sistemática|systematic tendency/i).first()).toBeVisible()
+    const start = page.getByRole('link', { name: /empezar el recorrido|start the learning path/i })
+    await expect(start).toBeInViewport()
+    await expect(start).toHaveAttribute('href', '/quiz?phase=pre')
+    await expect(page.getByRole('combobox', { name: /idioma|language/i })).toHaveCount(1)
+    const navigation = page.getByRole('navigation')
+    await expect(navigation.getByRole('link', { name: /cuestionarios|questionnaires/i })).toBeInViewport()
+    const learningPath = page.getByRole('region', { name: /tu recorrido|your learning path/i })
+    await expect(learningPath.getByRole('link')).toHaveCount(4)
+    const labs = page.getByRole('region', { name: /explorar laboratorios|explore labs/i })
+    await expect(labs.getByRole('heading', { name: /lab imágenes|image lab/i })).toBeVisible()
+    await expect(labs.getByRole('heading', { name: /lab texto|text lab/i })).toBeVisible()
+    await expect(labs.getByRole('link', { name: /ir al laboratorio de llms|go to the llm lab/i })).toHaveAttribute('href', '/lab-llm')
+    await labs.getByRole('link', { name: /ir al laboratorio de cv|go to the cv lab/i }).click()
+    await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
+  })
 
-    await expect(page.getByLabel(/qué tipo de tecnología usas|what kind of technology/i)).toHaveCount(0)
-    const sections = page.getByRole('region', { name: /elige una sección|choose a section/i })
-    await expect(sections.getByRole('link')).toHaveCount(3)
-    const questionnairesLink = sections.getByRole('link', { name: /ir a cuestionarios|go to questionnaires/i })
-    await expect(questionnairesLink).toHaveAttribute('href', '/questionnaires')
-    await questionnairesLink.click()
-    await expect(page.getByRole('heading', { level: 1, name: /cuestionarios|questionnaires/i })).toBeVisible()
-    await expect(page.locator('main img[src="/icons/exam-list.png"]')).toBeVisible()
-    await expect(page.getByRole('link', { name: /cuestionario inicial|initial quiz/i })).toHaveAttribute('href', '/quiz?phase=pre')
-    await expect(page.getByRole('link', { name: /cuestionario final|final quiz/i })).toHaveAttribute('href', '/quiz?phase=post')
+  test('keeps brief theory answers separate from device storage and privacy', async ({ page }) => {
+    await page.goto('/')
+    const theory = page.getByRole('region', { name: /ideas para entender los retos|ideas behind the challenges/i })
+    await expect(theory.locator('details')).toHaveCount(5)
+    for (const item of await theory.locator('details').all()) {
+      await item.locator('summary').click()
+      const answer = item.locator('p')
+      await expect(answer).toBeVisible()
+      expect((await answer.innerText()).match(/[.!?](?:\s|$)/g)?.length).toBeLessThanOrEqual(2)
+    }
+    const device = page.getByRole('region', { name: /se queda en este dispositivo|stays on this device/i })
+    await expect(device.getByText(/espacio usado en este dispositivo|space used on this device/i)).toBeVisible()
+    const privacy = /tus fotos, tu modelo entrenado|your photos, your trained model/i
+    await expect(device.getByText(privacy)).toBeVisible()
+    await expect(page.getByText(privacy)).toHaveCount(1)
+  })
 
-    const technology = page.getByLabel(/qué tipo de tecnología usas|what kind of technology/i)
-    await technology.fill('Un modelo que reconoce residuos')
+  test('uses one project card and preserves older project answers', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('ml4g.projectQuestions')) {
+        localStorage.setItem('ml4g.projectQuestions', JSON.stringify({ decides: 'Clasificar residuos', technology: 'Un clasificador de fotos' }))
+      }
+    })
+    await page.goto('/questionnaires')
+    await page.getByRole('link', { name: /mi ficha de proyecto|my project card/i }).click()
+    await expect(page).toHaveURL(/project-xai$/)
+    const decision = page.getByLabel(/qué decide tu proyecto|what does your project decide/i)
+    await expect(decision).toHaveValue('Clasificar residuos')
+    await decision.fill('Elegir el contenedor')
     await page.reload()
-    await expect(
-      page.getByLabel(/qué tipo de tecnología usas|what kind of technology/i),
-    ).toHaveValue('Un modelo que reconoce residuos')
-
-    const download = page.waitForEvent('download')
-    await page
-      .getByRole('button', { name: /descargar mis respuestas|download my answers/i })
-      .click()
-    expect((await download).suggestedFilename()).toMatch(/\.md$/)
+    await expect(decision).toHaveValue('Elegir el contenedor')
+    await page.getByText(/respuestas anteriores|previous answers/i).click()
+    await expect(page.getByText('Un clasificador de fotos')).toBeVisible()
   })
 })
 
 test.describe('learning questionnaire', () => {
-  test('initial open answer compares with the final basic test; both download a CSV', async ({
-    page,
-  }) => {
-    await page.goto('/questionnaires')
-    const initialQuiz = page.getByRole('link', { name: /cuestionario inicial|initial quiz/i })
-    const finalQuiz = page.getByRole('link', { name: /cuestionario final|final quiz/i })
-    await expect(initialQuiz).toHaveAttribute('href', '/quiz?phase=pre')
-    await expect(finalQuiz).toHaveAttribute('href', '/quiz?phase=post')
-    await initialQuiz.click()
-    await expect(
-      page.getByRole('heading', { level: 1, name: /cuestionario inicial|initial quiz/i }),
-    ).toBeVisible()
+  test('selects either level from the final questionnaire and keeps both drafts', async ({ page }) => {
+    const key = `ml4g.quizDraft.${QUIZ_VERSION}.post`
+    await page.addInitScript((legacyKey) => {
+      if (localStorage.getItem('quiz-legacy-seeded')) return
+      localStorage.setItem(legacyKey, JSON.stringify({
+        participant: 'ADVANCED', group: '', quizType: 'advanced',
+        startedAt: '2026-11-28T12:00:00Z', step: 0,
+        answers: { q1: 'c' }, likert: {}, openAnswer: '',
+      }))
+      localStorage.setItem('quiz-legacy-seeded', '1')
+    }, key)
 
+    await page.goto('/questionnaires')
+    const finalQuiz = page.getByRole('link', { name: /cuestionario final|final quiz/i })
+    const basic = page.getByRole('radio', { name: /cuestionario básico|basic questionnaire/i })
+    const advanced = page.getByRole('radio', { name: /cuestionario avanzado|advanced questionnaire/i })
+    const resume = page.getByRole('button', { name: /^(continuar|continue)$/i })
+    const back = page.getByRole('link', { name: /volver a (los )?cuestionarios|back to questionnaires/i })
+
+    await finalQuiz.click()
+    await expect(page).toHaveURL(/phase=post$/)
+    await expect(basic).toBeVisible()
+    await expect(advanced).toBeChecked()
+    await expect(page.getByText(/para (el )?profesorado|for teachers/i)).toHaveCount(0)
+    await resume.click()
+    await expect(page.getByTestId('quiz-q1')).toContainText(/radiografías|x-rays/i)
+    await expect(page.getByTestId('quiz-q1').locator('input[value="c"]')).toBeChecked()
+
+    await back.click()
+    await finalQuiz.click()
+    await basic.check()
+    await page.getByRole('button', { name: /empezar|^start$/i }).click()
+    await expect(page.getByTestId('quiz-q1')).not.toContainText(/radiografías|x-rays/i)
+    await page.getByTestId('quiz-q1').locator('input[value="a"]').check()
+
+    await back.click()
+    await finalQuiz.click()
+    await advanced.check()
+    await resume.click()
+    await expect(page.getByTestId('quiz-q1').locator('input[value="c"]')).toBeChecked()
+    await back.click()
+    await finalQuiz.click()
+    await basic.check()
+    await resume.click()
+    await expect(page.getByTestId('quiz-q1').locator('input[value="a"]')).toBeChecked()
+  })
+
+  test('shows the learning path and lets the learner copy a generated code', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText(value: string) {
+            sessionStorage.setItem('copiedQuizCode', value)
+            return Promise.resolve()
+          },
+        },
+      })
+    })
+    await page.goto('/')
+    await page.getByRole('link', { name: /empezar el recorrido|start the learning path/i }).click()
+    await expect(page.getByRole('heading', { name: /cuestionario inicial|initial quiz/i })).toBeVisible()
+    const path = page.getByRole('region', { name: /tu recorrido|learning path/i })
+    await expect(path.getByRole('listitem')).toHaveText([
+      /cuestionario inicial|initial quiz/i,
+      /explorar laboratorios|explore (?:the )?labs/i,
+      /mi ficha de proyecto|my project card/i,
+      /cuestionario final|final quiz/i,
+    ])
+    await expect(path.locator('[aria-current="step"]')).toHaveText(/cuestionario inicial|initial quiz/i)
+    const codeInput = page.getByRole('textbox', { name: /tu código|your code/i })
+    await expect(codeInput).toHaveValue('')
+    await expect(codeInput).toHaveAccessibleDescription(/ocho caracteres|eight-character/i)
+
+    await page.getByRole('button', { name: /empezar|^start$/i }).click()
+    await nextQuestionBlock(page).click()
+    await resultButton(page).click()
+    const result = page.getByTestId('quiz-done')
+    const code = result.locator('code')
+    await expect(code).toHaveText(/^[0-9A-F]{8}$/)
+    await result.getByRole('button', { name: /copiar código|copy code/i }).click()
+    expect(await page.evaluate(() => sessionStorage.getItem('copiedQuizCode'))).toBe(await code.innerText())
+    await expect(result.getByRole('heading', { name: /elige un laboratorio|choose a lab/i })).toBeVisible()
+    const cvLab = result.getByRole('link', { name: /ir al laboratorio de cv|go to the cv lab/i })
+    await expect(cvLab).toHaveAttribute('href', '/lab')
+    await cvLab.click()
+    await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
+
+    await page.goto('/quiz?phase=post')
+    await expect(page.getByRole('textbox', { name: /tu código|your code/i }))
+      .toHaveAccessibleDescription(/este mismo navegador|in this browser/i)
+  })
+
+  test('resumes a draft and compares a local initial and final result', async ({ page }) => {
+    await page.goto('/quiz?phase=pre')
     await page.getByLabel(/tu código|your code/i).fill('ab 12')
     await expect(page.getByLabel(/tu código|your code/i)).toHaveValue('AB12')
     await page.getByRole('button', { name: /empezar|^start$/i }).click()
-    await page
-      .getByLabel(
-        /¿Sabes qué es la IA explicable y para qué sirve|do you know what explainable AI is and what it is for/i,
-      )
-      .fill('La XAI ayuda a entender decisiones de un modelo.')
-    await expect(page.getByTestId('quiz-q1')).toHaveCount(0)
-    await expect(page.getByTestId('quiz-l1')).toBeVisible()
-    await page.getByTestId('quiz-l1').getByRole('radio').nth(2).check()
-    const finishInitial = page.getByRole('button', { name: /terminar|finish/i })
-    await expect(finishInitial).toBeDisabled()
-    await consentToQuizSubmission(page)
-    await expect(finishInitial).toBeEnabled()
-    await finishInitial.click()
+    for (const item of [2, 6, 9]) {
+      await page.getByTestId(`quiz-q${item}`).locator('input[value="b"]').check()
+    }
+    await nextQuestionBlock(page).click()
+    await reflection(page).fill('Mi explicación inicial')
+    await page.reload()
+    await expect(reflection(page)).toHaveValue('Mi explicación inicial')
+    await expect(page.getByRole('status')).toContainText(/3 de 3|3 of 3/)
+    await resultButton(page).click()
     await expect(page.getByTestId('quiz-done')).toBeVisible()
-    await expect(page.getByTestId('quiz-score')).toHaveCount(0)
-
-    const csv = page.waitForEvent('download')
+    const llmLab = page.getByTestId('quiz-done').getByRole('link', { name: /ir al laboratorio de llms|go to the llm lab/i })
+    await expect(llmLab).toHaveAttribute('href', '/lab-llm')
+    await page.getByText(/descargar respuestas|download answers/i, { exact: true }).click()
+    const download = page.waitForEvent('download')
     await page.getByRole('button', { name: /descargar resultado|download result/i }).click()
-    expect((await csv).suggestedFilename()).toBe('cuestionario-AB12-pre.csv')
+    expect((await download).suggestedFilename()).toBe('cuestionario-AB12-pre.csv')
+    await page.getByText(/compartir para investigación|share for research/i).click()
+    const year = page.getByRole('spinbutton', { name: /año de nacimiento|birth year/i })
+    await expect(year).toBeVisible()
+    await expect(year).toHaveValue('')
+    await year.fill('2012')
+    await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
+    await expect(page.getByRole('button', { name: /enviar a la investigación|send for research/i })).toBeDisabled()
+    await llmLab.click()
+    await expect(page).toHaveURL(/lab-llm$/)
+    await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
 
     await page.goto('/quiz?phase=post')
-    await expect(
-      page.getByRole('heading', { level: 1, name: /cuestionario final|final quiz/i }),
-    ).toBeVisible()
     await page.getByLabel(/tu código|your code/i).fill('AB12')
     await page.getByRole('button', { name: /empezar|^start$/i }).click()
-    const finish = page.getByRole('button', { name: /terminar|finish/i })
-    await expect(finish).toBeDisabled()
-    await expect(page.getByTestId('quiz-l1')).toHaveCount(0)
-    await page
-      .getByTestId('quiz-q1')
-      .getByText(/entender por qué|understanding why/i)
-      .click()
-    await page
-      .getByLabel(
-        /Explica con tus palabras qué es la IA explicable|Explain in your own words what explainable AI is/i,
-      )
-      .fill('La XAI ayuda a entender decisiones de un modelo.')
-    await expect(page.getByText(/cuánta confianza|how confident/i)).toHaveCount(0)
-    await expect(finish).toBeDisabled()
-    for (let question = 2; question <= 12; question++) {
-      await page.getByTestId(`quiz-q${question}`).getByRole('radio').last().check()
+    for (const block of [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]) {
+      for (const item of block) {
+        await page.getByTestId(`quiz-q${item}`).locator(`input[value="${item === 1 ? 'b' : 'idk'}"]`).check()
+      }
+      await nextQuestionBlock(page).click()
     }
-    await expect(finish).toBeDisabled()
-    await consentToQuizSubmission(page)
-    await expect(finish).toBeEnabled()
-    await finish.click()
+    await reflection(page).fill('Mi explicación final con un ejemplo')
+    await resultButton(page).click()
     await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 12|1 of 12/)
-
-    await page.getByText(/para el profesorado|for teachers/i).click()
-    await expect(page.getByText(/ahora hay 2|there are 2 now/i)).toBeVisible()
+    await expect(page.getByText('Mi explicación inicial')).toBeVisible()
+    await expect(page.getByText('Mi explicación final con un ejemplo')).toBeVisible()
+    await expect(page.getByText(/3\/3.*0\/3/)).toBeVisible()
+    await expect(page.getByText(/compartir para investigación|share for research/i)).toBeVisible()
+    await expect(page.getByRole('combobox', { name: /selecciona tu país|select your country/i })).toBeHidden()
   })
 
-  test('advanced final test has no confidence prompts and ends with the XAI question', async ({
-    page,
-  }) => {
+  test('starts without a code and keeps the advanced result accessible with unanswered questions', async ({ page }) => {
     await page.goto('/quiz?phase=post')
-    await page.getByLabel(/tu código|your code/i).fill('ADV01')
     await page.getByLabel(/avanzado|advanced/i).check()
     await page.getByRole('button', { name: /empezar|^start$/i }).click()
-
     await expect(page.getByText(/radiografías|x-rays/i)).toBeVisible()
-    await page
-      .getByTestId('quiz-q1')
-      .getByText(/atajo|shortcut/i)
-      .click()
-    await page
-      .getByLabel(
-        /Explica con tus palabras qué es la IA explicable y para qué sirve|Explain in your own words what explainable AI is and what it is for/i,
-      )
-      .fill('Explica las decisiones del modelo.')
-    await expect(page.getByText(/cuánta confianza|how confident/i)).toHaveCount(0)
-    const finish = page.getByRole('button', { name: /terminar|finish/i })
-    await expect(finish).toBeDisabled()
-    for (let question = 2; question <= 12; question++) {
-      await page.getByTestId(`quiz-q${question}`).getByRole('radio').last().check()
-    }
-    await expect(finish).toBeDisabled()
-    await consentToQuizSubmission(page)
-    await expect(finish).toBeEnabled()
-    await finish.click()
-
+    await page.getByTestId('quiz-q1').locator('input[value="c"]').check()
+    for (let step = 0; step < 3; step++) await nextQuestionBlock(page).click()
+    await resultButton(page).click()
     await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 12|1 of 12/)
-    await expect(page.getByText(/rúbrica orientativa.*0–2|suggested rubric.*0–2/i)).toBeVisible()
+    await expect(page.getByText(/rúbrica de la respuesta abierta|open-response rubric/i)).toBeVisible()
+    await page.getByText(/compartir para investigación|share for research/i).click()
+    await expect(page.getByText(/para enviar el cuestionario final|answer all 12 questions/i)).toBeVisible()
   })
 })
 
@@ -164,9 +228,22 @@ test.describe('Lab CV tabs', () => {
       'src',
       '/icons/lab-cv-search.png',
     )
-    await page.getByRole('tab', { name: /retos|challenges/i }).click()
+    const tools = page.getByRole('tab', { name: /herramientas|tools/i })
+    await tools.focus()
+    await page.keyboard.press('ArrowRight')
+    const challenges = page.getByRole('tab', { name: /retos|challenges/i })
+    await expect(challenges).toBeFocused()
+    await expect(challenges).toHaveAttribute('aria-selected', 'true')
     const cracks = page.getByTestId('cv-challenge-concrete_crack')
     const pneumonia = page.getByTestId('cv-challenge-pneumonia')
+    await expect(page.getByTestId('cv-challenge-huskyWolf')).toContainText(/al animal o al fondo|the animal or the background/i)
+    await expect(cracks).toContainText(/aciertos por clase|accuracy by class/i)
+    await expect(page.getByTestId('cv-challenge-dogChicken')).toContainText(/en la forma, en la textura o en el fondo|shape, texture, or background/i)
+    await expect(pneumonia).toContainText(/qué zonas de la radiografía|which areas of the x-ray/i)
+    const hintText = pneumonia.getByText(/solo las radiografías con neumonía|only the pneumonia x-rays/i)
+    await expect(hintText).toBeHidden()
+    await pneumonia.getByText(/pista para después|hint for after/i).click()
+    await expect(hintText).toBeVisible()
     await expect(cracks).toContainText(/25 fotos preparadas|25 prepared photos/)
     await expect(pneumonia).toContainText(/40 fotos preparadas|40 prepared photos/)
     await expect(cracks.getByTestId('cv-challenge-missing')).toHaveCount(0)
@@ -185,5 +262,34 @@ test.describe('Lab CV tabs', () => {
       'aria-selected',
       'true',
     )
+  })
+
+  test('keeps the Challenges tab when a project already exists', async ({ page }) => {
+    await page.goto('/lab')
+    const name = 'Proyecto de prueba'
+    await page.getByRole('textbox', { name: /nombre del proyecto|project name/i }).fill(name)
+    await page.getByRole('button', { name: /nuevo proyecto|new project/i }).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+
+    await page.goto('/lab?tab=challenges')
+    await expect(page).toHaveURL(/\/lab\?tab=challenges$/)
+    await expect(page.getByRole('tab', { name: /retos|challenges/i })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('cv-challenge-concrete_crack')).toContainText(/25 fotos preparadas|25 prepared photos/)
+    await page.getByRole('tab', { name: /herramientas|tools/i }).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+
+    const projectPath = new URL(page.url()).pathname
+    const projectId = projectPath.slice('/lab/'.length)
+    await page.evaluate((id) => {
+      localStorage.setItem('ml4g.cvChallengeProjects', JSON.stringify({ [id]: 'pneumonia' }))
+    }, projectId)
+    await page.goto(`${projectPath}?tab=challenges`)
+    const challenge = page.getByRole('tabpanel', { name: /retos|challenges/i })
+    await expect(challenge.getByText(/qué zonas de la radiografía|which areas of the x-ray/i)).toBeVisible()
+    await expect(challenge.getByRole('button', { name: /^(prueba|test) \d+$/i })).toHaveCount(8)
+    await expect(challenge.getByRole('button', { name: /^(prueba|test) 4$/i }).locator('img'))
+      .toHaveAttribute('src', /TEST_SANA_NORMAL2-IM-0110-0001\.jpg$/)
+    await challenge.getByRole('button', { name: /volver a los retos|back to the challenges/i }).click()
+    await expect(page.getByTestId('cv-challenge-pneumonia')).toBeVisible()
   })
 })

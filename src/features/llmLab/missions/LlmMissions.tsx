@@ -2,39 +2,23 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { ProgressBar } from '@/components/ProgressBar'
-import { listExperiments, type LlmMissionProgress } from '../compare/experimentStore'
-import {
-  buildProjectCardMarkdown,
-  EMPTY_PROJECT_CARD,
-  isCardComplete,
-  loadMissionProgress,
-  loadProjectCard,
-  MISSIONS,
-  PROJECT_CARD_FIELDS,
-  PROJECT_CARD_MISSION,
-  saveMissionProgress,
-  saveProjectCard,
-  type Mission,
-  type MissionTarget,
-  type ProjectCardFields,
-} from './missions'
+import { TextLink } from '@/components/TextLink'
+import type { LlmMissionProgress } from '../compare/experimentStore'
+import { loadMissionProgress, MISSIONS, PROJECT_CARD_MISSION, saveMissionProgress, type Mission, type MissionTarget } from './missions'
 
 /**
- * The «Misiones» tab: seven missions that walk through the Lab LLM's tools, each with a
+ * The «Misiones» tab: missions that walk through the Lab LLM's tools, each with a
  * challenge and a question for thinking, and a last one that turns the learner's
  * experiments into an XAI card for their own project. Progress and answers stay in this
  * browser; the card is downloaded as a file, never sent anywhere.
  */
 export function LlmMissions({ onGoTo }: { readonly onGoTo: (target: MissionTarget) => void }) {
-  const { t } = useTranslation('llm')
+  const { t } = useTranslation(['llm', 'home'])
   const headingId = useId()
   const [progress, setProgress] = useState<Record<string, LlmMissionProgress>>({})
-  const [card, setCard] = useState<ProjectCardFields>(EMPTY_PROJECT_CARD)
-  const [downloaded, setDownloaded] = useState(false)
 
   useEffect(() => {
     void loadMissionProgress().then(setProgress)
-    void loadProjectCard().then(setCard)
   }, [])
 
   const doneCount = MISSIONS.filter((mission) => progress[mission.id]?.done).length
@@ -54,37 +38,6 @@ export function LlmMissions({ onGoTo }: { readonly onGoTo: (target: MissionTarge
       }
     })
     await saveMissionProgress(id, change)
-  }
-
-  async function handleDownload() {
-    await saveProjectCard(card)
-    const experiments = await listExperiments()
-    const format = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
-    const markdown = buildProjectCardMarkdown({
-      title: t('missions.card.fileTitle'),
-      date: format.format(new Date()),
-      fields: PROJECT_CARD_FIELDS.map((field) => ({ label: t(`missions.card.fields.${field}.label`), value: card[field] })),
-      reflectionsHeading: t('missions.card.reflectionsHeading'),
-      reflections: MISSIONS.filter((mission) => mission.id !== PROJECT_CARD_MISSION).map((mission, index) => ({
-        mission: t('missions.numbered', { number: index + 1, title: t(`missions.items.${mission.id}.title`) }),
-        question: t(`missions.items.${mission.id}.question`),
-        answer: progress[mission.id]?.reflection ?? '',
-      })),
-      experimentsHeading: t('missions.card.experimentsHeading'),
-      experiments,
-      experimentLine: (experiment) =>
-        `${t(`compare.presets.${experiment.presetId}.label`)} · ${t(`compare.verdict.${experiment.band}`)} · ${experiment.modelName}: ${experiment.summary}`,
-      empty: t('missions.card.empty'),
-      footer: t('missions.card.footer'),
-    })
-    const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = t('missions.card.fileName')
-    link.click()
-    URL.revokeObjectURL(url)
-    setDownloaded(true)
-    if (isCardComplete(card)) await update(PROJECT_CARD_MISSION, { done: true })
   }
 
   return (
@@ -112,20 +65,9 @@ export function LlmMissions({ onGoTo }: { readonly onGoTo: (target: MissionTarge
               }}
             >
               {mission.id === PROJECT_CARD_MISSION ? (
-                <ProjectCardForm
-                  card={card}
-                  onChange={(next) => {
-                    setCard(next)
-                    setDownloaded(false)
-                  }}
-                  onBlur={() => {
-                    void saveProjectCard(card)
-                  }}
-                  onDownload={() => {
-                    void handleDownload()
-                  }}
-                  downloaded={downloaded}
-                />
+                <TextLink variant="button" to="/project-xai" className="self-start">
+                  {t('home:flow.project')}
+                </TextLink>
               ) : null}
             </MissionCard>
           </li>
@@ -158,6 +100,7 @@ function MissionCard({
   useEffect(() => {
     setReflection(savedReflection)
   }, [savedReflection])
+  const { target } = mission
   const isCard = mission.id === PROJECT_CARD_MISSION
 
   return (
@@ -171,7 +114,7 @@ function MissionCard({
           {done ? t('missions.statusDone') : t('missions.statusPending')}
         </span>
       </div>
-      <dl className="flex flex-col gap-2 text-sm">
+      {isCard ? null : <dl className="flex flex-col gap-2 text-sm">
         <div>
           <dt className="font-medium">{t('missions.what')}</dt>
           <dd>{t(`missions.items.${mission.id}.what`)}</dd>
@@ -180,17 +123,12 @@ function MissionCard({
           <dt className="font-medium">{t('missions.challenge')}</dt>
           <dd>{t(`missions.items.${mission.id}.challenge`)}</dd>
         </div>
-      </dl>
+      </dl>}
 
-      {mission.target ? (
+      {target ? (
         <div>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (mission.target) onGoTo(mission.target)
-            }}
-          >
-            {t(`missions.goTo.${mission.target.tab}`)}
+          <Button variant="secondary" onClick={() => onGoTo(target)}>
+            {t(`missions.goTo.${target.anchor}`)}
           </Button>
         </div>
       ) : null}
@@ -228,50 +166,5 @@ function MissionCard({
         </label>
       )}
     </article>
-  )
-}
-
-function ProjectCardForm({
-  card,
-  onChange,
-  onBlur,
-  onDownload,
-  downloaded,
-}: {
-  readonly card: ProjectCardFields
-  readonly onChange: (card: ProjectCardFields) => void
-  readonly onBlur: () => void
-  readonly onDownload: () => void
-  readonly downloaded: boolean
-}) {
-  const { t } = useTranslation('llm')
-  const complete = isCardComplete(card)
-  return (
-    <div className="flex flex-col gap-3">
-      {PROJECT_CARD_FIELDS.map((field) => (
-        <label key={field} className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">{t(`missions.card.fields.${field}.label`)}</span>
-          <span className="text-xs text-ink-muted">{t(`missions.card.fields.${field}.hint`)}</span>
-          <textarea
-            value={card[field]}
-            rows={2}
-            onChange={(event) => {
-              onChange({ ...card, [field]: event.target.value })
-            }}
-            onBlur={onBlur}
-            className="rounded border border-border-subtle bg-surface px-3 py-2"
-          />
-        </label>
-      ))}
-      <p className="text-sm text-ink-muted">{t('missions.card.includes')}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={onDownload}>{t('missions.card.download')}</Button>
-        {downloaded ? (
-          <p role="status" className="text-sm text-ink-muted">
-            {complete ? t('missions.card.downloadedComplete') : t('missions.card.downloadedIncomplete')}
-          </p>
-        ) : null}
-      </div>
-    </div>
   )
 }

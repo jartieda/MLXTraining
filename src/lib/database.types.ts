@@ -246,6 +246,7 @@ export interface Database {
           p_likert: Json
           p_country_code: string | null
           p_country_consent: boolean
+          p_birth_year?: number
         }
         Returns: undefined
       }

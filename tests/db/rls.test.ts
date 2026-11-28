@@ -1365,13 +1365,33 @@ suite('anonymous questionnaire submissions', () => {
     expect(error.message).toMatch(/invalid anonymous quiz submission/i)
   })
 
-  it('accepts a country when consent is recorded', async () => {
-    await asRole(null, (session) =>
+  it('stores the year and country together after consent', async () => {
+    const id = '00000000-0000-4000-f000-000000000003'
+    await asRoleCommitted(null, (session) =>
       session.query(
-        `select public.submit_anonymous_quiz($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        params,
+        `select public.submit_anonymous_quiz($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [id, ...params.slice(1), 2012],
       ),
     )
+
+    try {
+      const [submission] = await asOwner<{ birth_year: number; country_code: string }>(
+        'select birth_year, country_code from public.anonymous_quiz_submissions where submission_id = $1', [id],
+      )
+      expect(submission).toEqual({ birth_year: 2012, country_code: 'ES' })
+    } finally {
+      await asOwner('delete from public.anonymous_quiz_submissions where submission_id = $1', [id])
+    }
+  })
+
+  it('rejects birth years in the future', async () => {
+    const error = await asRole(null, (session) =>
+      session.expectError(
+        `select public.submit_anonymous_quiz($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [...params, new Date().getUTCFullYear() + 1],
+      ),
+    )
+    expect(error.message).toMatch(/invalid anonymous quiz submission/i)
   })
 
   it('sets the submission date on the server in UTC', async () => {
