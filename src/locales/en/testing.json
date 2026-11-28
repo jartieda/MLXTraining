@@ -1,6 +1,6 @@
 {
   "panelTitle": "4. Try it out",
-  "panelIntro": "Hold something up to the camera. The bars show how sure the computer is about each class.",
+  "panelIntro": "Show the camera an object and see which class the model picks.",
   "notTrained": "Train the model first, then come back here.",
   "start": "Start guessing",
   "stop": "Stop guessing",
@@ -13,13 +13,13 @@
   "turnOnCamera": "Turn on camera",
   "confidence": {
     "heading": "How sure it is",
-    "sumNote": "These always add up to 100%. The computer never says \"I don't know\" — it always picks the closest class it was given, even for something it has never seen."
+    "sumNote": "These always add up to 100%. The model never says \"I don't know\" — it always picks the closest class it was given, even for something it has never seen."
   },
   "freeze": {
     "action": "Freeze this frame",
     "unfreeze": "Back to live",
     "frozen": "Frame frozen",
-    "hint": "Freeze a frame to look at why it decided that.",
+    "hint": "Freeze a camera frame or choose a photo to see its explanation.",
     "alt": "The frozen frame being explained",
     "confidenceHeading": "Confidence for this frame",
     "confidenceLoading": "Calculating confidence for this frame…",

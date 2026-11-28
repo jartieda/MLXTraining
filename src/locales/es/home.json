@@ -4,158 +4,111 @@
     "body": "Aprende cómo deciden los modelos de inteligencia artificial y por qué no hay que creerlos a ciegas. Entrenarás un modelo que reconoce imágenes, mirarás dentro de un modelo de lenguaje y aplicarás lo aprendido a tu propio proyecto."
   },
   "how": {
-    "title": "Cómo funciona esta web",
-    "intro": "Sigue estos pasos en orden. No necesitas cuenta: todo funciona y se guarda en tu dispositivo.",
-    "steps": {
-      "quizBefore": {
-        "title": "Cuestionario inicial",
-        "body": "Antes de empezar, responde qué sabes sobre la IA explicable y marca cuánto estás de acuerdo con las frases sobre ti."
-      },
-      "theory": {
-        "title": "Un poco de teoría",
-        "body": "Lee qué es la IA explicable, qué es un sesgo y cómo se explica una decisión. Está más abajo en esta página."
-      },
-      "labs": {
-        "title": "Los laboratorios",
-        "body": "Practica en el Lab CV (imágenes) y en el Lab LLM (texto). Los dos tienen las mismas tres pestañas."
-      },
-      "project": {
-        "title": "Tu proyecto",
-        "body": "Completa el cuestionario de tu proyecto en «Cuestionarios»."
-      },
-      "quizAfter": {
-        "title": "Cuestionario final",
-        "body": "Al terminar, abre «Cuestionarios», completa el cuestionario final (básico o avanzado) y descarga el resultado."
-      }
-    },
-    "tabsTitle": "Las tres pestañas de cada laboratorio",
-    "tabs": {
-      "tools": "Herramientas: los instrumentos para mirar dentro del modelo, para usarlos con tus propios datos.",
-      "challenges": "Retos: casos preparados con una trampa escondida, como el husky en la nieve o una pregunta sobre algo que no existe.",
-      "missions": "Misiones: un recorrido guiado con tareas y preguntas para pensar. Marca las que consigas."
-    }
+    "title": "Tu recorrido"
   },
-  "quizCallout": {
-    "title": "Cuestionarios inicial y final",
-    "body": "El inicial pregunta qué sabes sobre la IA explicable y recoge cómo te ves. Al terminar los laboratorios, completa el test final y vuelve a responder la pregunta para comparar.",
-    "initialCta": "Cuestionario inicial",
-    "finalCta": "Cuestionario final"
+  "labs": {
+    "cv": {
+      "title": "Lab Imágenes",
+      "subtitle": "Visión por computador",
+      "description": "Clasificación de imágenes, mapas de calor, oclusión y atajos.",
+      "action": "Ir al laboratorio de CV"
+    },
+    "llm": {
+      "title": "Lab Texto",
+      "subtitle": "Modelos de lenguaje",
+      "description": "Probabilidad de la siguiente palabra, comparador de prompts, lupa de palabras, sesgos y alucinaciones.",
+      "action": "Ir al laboratorio de LLMs"
+    }
   },
   "questionnaires": {
     "title": "Cuestionarios",
-    "intro": "Completa el cuestionario inicial, el final y el de tu proyecto. Las respuestas de tu proyecto se guardan en este dispositivo y puedes descargarlas."
+    "intro": "Responde antes y después de los retos."
   },
   "theory": {
-    "title": "Teoría de la IA explicable",
+    "title": "Ideas para entender los retos",
+    "intro": "Aprende a mirar en qué se fija la IA antes de confiar en sus respuestas.",
     "whatIsAi": {
       "title": "¿Cómo aprende un modelo de IA?",
-      "paragraphs": [
-        "Un modelo de aprendizaje automático no sigue reglas escritas por una persona: aprende a partir de ejemplos. Si le enseñas muchas fotos de perros y de gatos, busca patrones en los píxeles que le ayuden a separarlas.",
-        "El problema es que no sabemos de antemano qué patrones ha encontrado. Puede fijarse en la forma de las orejas… o en que todas las fotos de gatos se hicieron en el sofá.",
-        "Los modelos de lenguaje, como los chatbots, aprenden de enormes cantidades de texto. Para responder, calculan qué palabra es más probable que venga después, una tras otra."
-      ]
+      "answer": "Un modelo de imágenes aprende patrones de los ejemplos, como las orejas de un gato o el sofá que suele aparecer detrás. Un modelo de lenguaje aprende a predecir el siguiente fragmento de texto, y sus alternativas muestran qué continuaciones eran probables."
     },
     "whatIsXai": {
       "title": "¿Qué es la IA explicable (XAI)?",
-      "paragraphs": [
-        "La IA explicable (XAI, del inglés «Explainable AI») es el conjunto de técnicas que nos ayudan a entender por qué un modelo da una respuesta concreta.",
-        "Sirve para detectar errores y sesgos antes de confiar en el modelo, para que quien usa una app sepa por qué le recomienda algo y para poder reclamar si una decisión automática le perjudica.",
-        "Una buena explicación es comprensible para quien la lee, fiel a lo que de verdad hizo el modelo y honesta sobre sus límites."
-      ]
+      "answer": "La IA explicable reúne técnicas para investigar qué influyó en la respuesta de un modelo. Por ejemplo, un mapa de calor da pistas de si, al identificar a un perro, el modelo se fijó en el animal o en el césped."
     },
     "whatIsBias": {
       "title": "¿Qué es un sesgo?",
-      "paragraphs": [
-        "Un sesgo es una tendencia sistemática del modelo a tratar de forma distinta a ciertos casos o grupos de personas sin un buen motivo.",
-        "Casi siempre viene de los datos: si en los ejemplos hay muchos más casos de un tipo, o si los datos reflejan prejuicios de la sociedad, el modelo los aprende y los repite.",
-        "Ejemplos: un reconocedor de imágenes que falla más con personas de piel oscura porque vio pocas en el entrenamiento, o un modelo de lenguaje que valora distinto la misma candidatura según el nombre de la persona.",
-        "Para encontrar un sesgo hay que medir: cambiar una sola cosa (el nombre, el fondo de la foto) y comparar las respuestas, y mirar los aciertos de cada grupo, no solo el total."
-      ]
+      "answer": "Un sesgo es un patrón que hace que el modelo trate de forma distinta a casos similares o se equivoque más con un grupo. Para investigarlo, compara dos candidaturas idénticas cambiando solo el nombre y comprueba si la valoración cambia."
     },
     "howToExplain": {
       "title": "¿Cómo se explica una decisión?",
-      "paragraphs": [
-        "Mapa de calor: colorea las zonas de una imagen que más pesaron en la decisión. Si colorea el fondo y no el objeto, el modelo ha aprendido un atajo.",
-        "Oclusión: tapa partes de la entrada (un trozo de la foto, una palabra del texto) y mide cuánto cambia la respuesta. Si al tapar algo la respuesta cambia mucho, ese algo era importante.",
-        "Comparar dos entradas: cambia una sola cosa y mira si la respuesta cambia. Es la forma más clara de probar un sesgo o ver lo sensible que es un modelo a cómo le preguntas.",
-        "Probabilidades: un modelo no solo da una respuesta, también cuánto «apuesta» por ella. Mirar las alternativas te dice si estaba seguro o dudaba.",
-        "Autoexplicación: pedirle a un chatbot que explique su respuesta. Cuidado: esa explicación es otro texto generado y puede no coincidir con lo que de verdad influyó. Hay que comprobarla con las otras técnicas."
-      ]
+      "answer": "Un mapa de calor puede señalar el césped de una foto y, al taparlo, puedes medir si baja la probabilidad de «perro». En texto, cambia una palabra del prompt y compara las alternativas del modelo para comprobar si su explicación encaja con lo que observas."
     },
     "limits": {
       "title": "Los límites de las explicaciones",
-      "paragraphs": [
-        "Una explicación también es un modelo de lo que pasó, no la verdad completa. Dos técnicas pueden no estar de acuerdo, y eso también es información.",
-        "Que un modelo esté muy seguro no significa que acierte. Y que acierte mucho en total no significa que sea justo con todos los grupos.",
-        "Por eso la pregunta clave no es solo «¿acierta?», sino «¿acierta por el motivo correcto y para todas las personas?»."
-      ]
+      "answer": "Dos técnicas pueden señalar zonas distintas de la misma foto, y una predicción del 95 % puede ser errónea. Comprueba en qué se apoya el modelo y si acierta por igual en distintos grupos."
     }
   },
   "project": {
-    "title": "Cuestionario de tu proyecto",
-    "intro": "Piensa en la app o el proyecto que estás construyendo y responde. Tus respuestas se guardan solo en este dispositivo y puedes descargarlas.",
+    "title": "Mi ficha de proyecto",
+    "intro": "Aplica lo que probaste a tu proyecto. La ficha se guarda en este dispositivo.",
     "questions": {
       "technology": {
-        "label": "¿Qué tipo de tecnología usas y para qué?",
-        "hint": "Por ejemplo: un modelo que reconoce imágenes para clasificar residuos, o un chatbot que responde dudas."
+        "label": "¿Qué tipo de tecnología usas y para qué?"
       },
       "decides": {
-        "label": "¿Qué decide o recomienda tu proyecto?",
-        "hint": "Por ejemplo: qué contenedor usar, qué canción escuchar o si un mensaje es ofensivo."
+        "label": "¿Qué decide o recomienda tu proyecto?"
       },
       "affects": {
-        "label": "¿A quién afecta esta decisión?",
-        "hint": "Quién usa tu proyecto y quién puede salir perjudicado si se equivoca."
+        "label": "¿A quién afecta esta decisión?"
       },
       "whatIsXai": {
-        "label": "¿Qué es la XAI?",
-        "hint": "Explícalo con tus palabras, como se lo contarías a alguien de tu clase."
+        "label": "¿Qué es la XAI?"
       },
       "whatIsBias": {
-        "label": "¿Qué es un sesgo?",
-        "hint": "Pon un ejemplo de sesgo que podría tener un proyecto como el tuyo."
+        "label": "¿Qué es un sesgo?"
       },
       "xaiInProject": {
-        "label": "¿Cómo afecta la XAI a tu proyecto?",
-        "hint": "Qué explicación darías a quien lo usa y cómo comprobarías que tu modelo no tiene sesgos."
+        "label": "¿Cómo afecta la XAI a tu proyecto?"
       }
     },
     "progress": "{{done}} de {{total}} respondidas",
-    "download": "Descargar mis respuestas",
-    "downloaded": "Respuestas descargadas.",
-    "fileName": "mi-proyecto-y-la-xai.md",
-    "fileTitle": "Mi proyecto y la XAI",
-    "empty": "Sin responder"
+    "download": "Descargar ficha",
+    "downloaded": "Ficha descargada.",
+    "fileName": "ficha-xai.md",
+    "fileTitle": "Mi proyecto y la IA explicable",
+    "empty": "Sin responder",
+    "priorNotes": "Respuestas anteriores",
+    "loading": "Abriendo la ficha…",
+    "saveFailed": "No se pudo guardar la ficha. Puedes descargarla.",
+    "fields": {
+      "decides": "¿Qué decide tu proyecto?",
+      "affects": "¿A quién afecta?",
+      "biasTested": "¿Qué posible sesgo probaste y qué observaste?",
+      "explanation": "¿Cómo explicarías la decisión a quien lo usa?"
+    }
   },
   "quiz": {
     "back": "Volver a Cuestionarios",
     "title": {
       "pre": "Cuestionario inicial",
-      "post": "Cuestionario final: ¿qué he aprendido?"
+      "post": "Cuestionario final"
     },
     "intro": {
-      "pre": "Responde con tus palabras qué sabes sobre la IA explicable y para qué sirve. Después, marca cuánto estás de acuerdo con cada frase sobre ti.",
-      "post": "Elige el nivel básico o avanzado. Al final, responde con tus palabras qué es la IA explicable y para qué sirve."
+      "pre": "Tres preguntas y una reflexión para empezar.",
+      "post": "Doce preguntas y una reflexión."
     },
-    "research": "Este cuestionario se usa en una investigación sobre cómo se aprende IA explicable. Al pulsar «Terminar», se envían al servidor tus respuestas cerradas y escalas para analizar resultados agregados; no se envían tu código, el del grupo, tus respuestas abiertas ni tu cuenta. El servidor añade la fecha de envío en UTC. El país seleccionado se incluye con tu consentimiento. No escribas tu nombre. Puedes dejar preguntas sin contestar.",
-    "participantLabel": "Tu código",
-    "participantHint": "El que te ha dado tu profesor o profesora (solo letras, números y guiones). Usa el mismo código al principio y al final.",
+    "research": "Se envían las respuestas cerradas, las escalas, el país y el año de nacimiento si lo indicas. El código y lo que escribiste quedan en este dispositivo.",
+    "participantLabel": "Tu código (opcional)",
     "groupLabel": "Código del grupo (opcional)",
-    "groupHint": "Por ejemplo, la clase o el taller.",
-    "phase": {
-      "pre": "Antes de usar los laboratorios",
-      "post": "Después de usar los laboratorios"
-    },
     "start": "Empezar",
-    "who": "Código {{participant}} · {{phase}}",
-    "testTypeLabel": "Elige el test",
+    "testTypeLabel": "Elige el nivel",
     "testType": {
-      "basic": "Básico",
-      "advanced": "Avanzado"
+      "basic": "Cuestionario básico",
+      "advanced": "Cuestionario avanzado"
     },
     "testTypeHint": {
-      "basic": "El cuestionario actual, con conceptos fundamentales.",
-      "advanced": "Doce situaciones para aplicar lo aprendido."
+      "basic": "Conceptos clave.",
+      "advanced": "Casos prácticos."
     },
     "idk": "No lo sé",
     "items": {
@@ -168,12 +121,12 @@
         "why": "La XAI no hace al modelo perfecto: ayuda a entender sus decisiones para detectar errores y sesgos."
       },
       "q2": {
-        "question": "Un mapa de calor sobre la foto de un perro colorea sobre todo el césped del fondo, no el perro. ¿Qué significa?",
-        "a": "Que el modelo funciona perfectamente.",
-        "b": "Que la decisión dependió sobre todo del fondo.",
-        "c": "Que la foto está mal hecha.",
-        "d": "Que el modelo no ha visto la foto.",
-        "why": "El mapa de calor marca lo que más pesó en la decisión: aquí el modelo se fija en el césped, no en el perro."
+        "question": "Un mapa de calor resalta el césped en una foto de un perro. ¿Qué sugiere?",
+        "a": "Que el modelo reconoce mejor ciertas razas.",
+        "b": "Que el fondo pudo influir en la decisión.",
+        "c": "Que el tamaño del perro determinó la respuesta.",
+        "d": "Que el césped fue la única causa de la predicción.",
+        "why": "El mapa da una pista. Prueba la misma foto con otro fondo y compara la predicción."
       },
       "q3": {
         "question": "Un modelo distingue lobos de huskies con un 95 % de aciertos, pero en todas las fotos de entrenamiento los lobos estaban sobre nieve. ¿Qué es lo más probable?",
@@ -216,12 +169,12 @@
         "why": "Es la idea de la oclusión: si quitar algo cambia mucho la respuesta, ese algo pesaba en la decisión."
       },
       "q8": {
-        "question": "¿Qué hace un modelo de lenguaje, como un chatbot, para escribir una respuesta?",
+        "question": "¿Cómo genera texto un modelo de lenguaje?",
         "a": "Busca la respuesta en internet.",
-        "b": "Calcula qué palabra es más probable que venga después, una tras otra.",
+        "b": "Predice y elige el siguiente fragmento de texto (token), paso a paso.",
         "c": "Copia una respuesta que tenía guardada.",
         "d": "Entiende el texto igual que una persona.",
-        "why": "Genera el texto palabra a palabra (token a token) eligiendo entre las más probables."
+        "why": "Un token puede ser una palabra, parte de ella o un signo."
       },
       "q9": {
         "question": "Le pides a un chatbot que explique por qué ha respondido algo. ¿Cómo debes tomar esa explicación?",
@@ -248,12 +201,12 @@
         "why": "Si solo cambia el nombre y cambia la respuesta, el nombre está influyendo: hay que medirlo con más pares."
       },
       "q12": {
-        "question": "Un modelo dice que está seguro al 99 % de su respuesta. ¿Qué significa?",
-        "a": "Que la respuesta es correcta seguro.",
-        "b": "Que el modelo asigna esa probabilidad a su respuesta; puede estar muy seguro y equivocarse.",
-        "c": "Que lo ha comprobado en internet.",
-        "d": "Que 99 personas están de acuerdo.",
-        "why": "La seguridad es una probabilidad que calcula el modelo, no una garantía de acierto."
+        "question": "Un chatbot escribe «Estoy seguro al 99 %». ¿Qué puedes concluir?",
+        "a": "Que ha verificado la respuesta.",
+        "b": "Que el texto expresa seguridad. Hay que comprobar de dónde sale la cifra.",
+        "c": "Que se equivocaría una vez de cada cien en preguntas parecidas.",
+        "d": "Que varios modelos coinciden en la respuesta.",
+        "why": "La cifra puede ser texto generado. La confianza se evalúa con predicciones y resultados comprobados."
       }
     },
     "advancedItems": {
@@ -267,7 +220,7 @@
       },
       "q2": {
         "question": "De 200 fotos de prueba, 180 son de perros y 20 de gatos. El modelo acierta 190 (95 %) y acierta los 180 perros. ¿Qué pasa con los gatos?",
-        "a": "Acierta 10 de los 20 gatos: su precisión con gatos es del 50 %.",
+        "a": "Acierta 10 de los 20 gatos. La tasa de acierto entre los gatos es del 50 %.",
         "b": "Acierta los 20 gatos porque el total es 95 %.",
         "c": "Falla los 20 gatos.",
         "d": "No se puede calcular aunque sepamos que acertó todos los perros.",
@@ -354,11 +307,10 @@
         "why": "Una explicación útil responde a la necesidad de quien usa la app, permite cuestionar la recomendación y no la presenta como infalible."
       }
     },
-    "initialOpenQuestion": "¿Sabes qué es la IA explicable y para qué sirve?",
-    "reviewTitle": "Respuestas correctas y explicaciones",
+    "reviewTitle": "Revisar mis respuestas",
     "rubricTitle": "Rúbrica de la respuesta abierta (0–2 puntos)",
-    "likertTitle": "Sobre ti",
-    "likertIntro": "Marca lo de acuerdo que estás con cada frase. No hay respuestas correctas.",
+    "likertTitle": "Sobre ti (opcional)",
+    "likertIntro": "Marca cuánto estás de acuerdo.",
     "likert": {
       "l1": "Sé explicar qué es la IA explicable (XAI).",
       "l2": "Sé comprobar si un modelo de IA tiene un sesgo.",
@@ -375,38 +327,64 @@
     "openQuestion": "Explica con tus palabras qué es la IA explicable y para qué sirve.",
     "openQuestionRubric": "Rúbrica orientativa (0–2): 0 = no lo explica o es incorrecto; 1 = dice que ayuda a entender decisiones; 2 = explica que ayuda a entender decisiones concretas y a detectar errores o sesgos.",
     "country": {
-      "consent": "Acepto enviar el cuestionario anónimo para su análisis agregado e incluir el país seleccionado.",
+      "consent": "Acepto compartir estos datos para un análisis agregado.",
       "label": "Selecciona tu país",
       "choose": "Selecciona un país"
     },
-    "unanswered_one": "Te queda {{count}} pregunta tipo test sin contestar. Debes responderla para poder terminar.",
-    "unanswered_other": "Te quedan {{count}} preguntas tipo test sin contestar. Debes responderlas para poder terminar.",
-    "finish": "Terminar",
+    "finish": "Ver mi resultado",
     "submitting": "Enviando respuestas anónimas al servidor…",
     "submitted": "Respuestas enviadas al servidor para analizar resultados agregados.",
     "submitFailed": "El cuestionario sigue guardado en este dispositivo, pero no se pudo enviar al servidor.",
     "submitNotConfigured": "La conexión con el servidor no está configurada. El cuestionario no se ha enviado.",
-    "submitMigrationMissing": "El servidor no tiene instalada la migración del cuestionario (0004). Hay que aplicarla en Supabase.",
+    "submitMigrationMissing": "El servidor del cuestionario necesita una actualización para recibir estos datos.",
     "submitPermissions": "El servidor rechazó el envío por permisos. Revisa la configuración de la migración 0004.",
     "submitNetworkError": "No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.",
-    "retrySubmit": "Reintentar envío",
-    "doneTitle": "¡Gracias!",
-    "doneBody": {
-      "pre": "Tus respuestas iniciales están guardadas. Al terminar los laboratorios completa el cuestionario final y responde de nuevo para comparar lo que has aprendido.",
-      "post": "Ya está. Abajo tienes tu nota, las respuestas correctas y tu respuesta abierta para compararla con la inicial."
-    },
-    "handIn": "Descarga el archivo y entrégaselo a tu profesor o profesora:",
+    "doneTitle": "Tu resultado",
     "downloadCsv": "Descargar resultado (CSV)",
     "downloadJson": "Descargar (JSON)",
     "score": "Has acertado {{correct}} de {{total}}",
     "right": "Correcto:",
     "wrong": "La respuesta correcta era:",
-    "teacher": {
-      "title": "Para el profesorado",
-      "body": "Si todo el grupo usa este mismo dispositivo, aquí puedes descargar todos los cuestionarios guardados en él en un solo CSV (una fila por cuestionario). Ahora hay {{count}}.",
-      "downloadAll": "Descargar todos (CSV)",
-      "clear": "Borrar los de este dispositivo",
-      "clearConfirm": "¿Borrar los {{count}} cuestionarios guardados en este dispositivo? No se puede deshacer: descárgalos antes."
-    }
+    "code": "Tu código es {{participant}}",
+    "progress": "{{done}} de {{total}} respondidas",
+    "step": "Bloque {{step}} de {{total}}",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "reflection": "Tu reflexión",
+    "downloads": "Descargar respuestas",
+    "beforeAnswer": "Lo que escribí antes",
+    "afterAnswer": "Lo que escribí después",
+    "noInitial": "En este dispositivo no hay una respuesta inicial con el mismo código y grupo.",
+    "blank": "Sin responder",
+    "yourAnswer": "Tu respuesta fue «{{answer}}».",
+    "checkInResult": "En las 3 preguntas comunes pasaste de {{before}}/{{total}} a {{after}}/{{total}}.",
+    "researchTitle": "Compartir para investigación (opcional)",
+    "sendResearch": "Enviar a la investigación",
+    "researchIncomplete": "Para enviar el cuestionario final, responde las 12 preguntas. Puedes elegir «No lo sé».",
+    "draftUnsaved": "El navegador no pudo guardar el borrador.",
+    "resultUnsaved": "El navegador no pudo guardar el resultado. Puedes descargarlo.",
+    "researchInitial": "Se envían las escalas, el país y el año de nacimiento si lo indicas. El código y tus respuestas al cuestionario quedan en este dispositivo.",
+    "questions": "Preguntas",
+    "birthYear": "Año de nacimiento (opcional)",
+    "nextWordLink": "¿Qué palabra viene después?",
+    "resume": "Continuar",
+    "initialCodeHint": "Sirve para comparar tus respuestas con las del final. Escribe el código de participante que te dieron. Si lo dejas vacío, el navegador genera uno al azar de ocho caracteres al empezar.",
+    "finalCodeHint": "Para comparar tus respuestas, usa el código del inicial en este mismo navegador. Si indicaste un grupo, escribe el mismo.",
+    "initialComplete": "Cuestionario inicial completado",
+    "codeLabel": "Tu código del recorrido",
+    "keepCode": "Usa este mismo código en el cuestionario final, en este navegador. Si indicaste un grupo, repítelo también.",
+    "copyCode": "Copiar código",
+    "generateCode": "Generar un código para este cuestionario",
+    "groupCodeValue": "Grupo {{group}}",
+    "nextStepTitle": "Ahora, elige un laboratorio",
+    "nextStepBody": "Explora sus herramientas y luego aplica lo aprendido en tu ficha de proyecto."
+  },
+  "flow": {
+    "start": "Empezar el recorrido",
+    "before": "Cuestionario inicial",
+    "labs": "Explorar laboratorios",
+    "project": "Mi ficha de proyecto",
+    "after": "Cuestionario final",
+    "modelSettings": "Modelo y estado"
   }
 }

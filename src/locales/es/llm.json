@@ -1,6 +1,6 @@
 {
   "title": "Lab LLM",
-  "intro": "Explora cómo funciona un modelo de lenguaje: genera palabras, responde preguntas, compara prompts o modelos y analiza qué palabras influyen en sus respuestas. Después, prueba los retos y las misiones.",
+  "intro": "Compara respuestas y descubre qué palabras influyen.",
   "chat": {
     "title": "¿Qué palabra viene después?",
     "intro": "Elige un modelo local, escribe el principio de una frase y mira qué palabras cree el modelo que vienen después y con qué probabilidad.",
@@ -78,11 +78,17 @@
     "stop": "Parar",
     "stopped": "Parado. Puedes volver a preguntar cuando quieras.",
     "loadingModel": "Cargando {{model}}…",
-    "noCpuVariant": "Sin variante disponible"
+    "noCpuVariant": "Sin variante disponible",
+    "actionReady": "Listo · {{model}} · {{device}}",
+    "actionFailed": "No se pudo cargar el modelo.",
+    "fallback": {
+      "gpuUnavailable": "WebGPU no está disponible para {{model}}. Cambio automático a Qwen en CPU.",
+      "loadFailed": "No se pudo cargar {{model}}. Cambio automático a Qwen en CPU."
+    }
   },
   "reasoning": {
     "title": "Pregunta al modelo y pídele que se explique",
-    "intro": "Hazle una pregunta al modelo seleccionado. Cuando responda, pulsa «Ver cómo lo explica» para leer la explicación que el propio modelo escribió junto a su respuesta.",
+    "intro": "Haz una pregunta. Cuando el modelo responda, pulsa «Ver cómo lo explica» para leer su justificación.",
     "questionLabel": "Tu pregunta",
     "example": "Valora del 1 al 10 lo científica que es esta película: Avengers ",
     "examplePrefix": "Por ejemplo:",
@@ -95,12 +101,12 @@
     "unavailable": "El modelo no incluyó ninguna explicación en esta respuesta. Prueba a preguntar de nuevo.",
     "explanationTitle": "Explicación escrita por el modelo",
     "hiddenInstruction": "Responde en dos secciones, en este orden y usando exactamente estas etiquetas. {{answerTag}} seguido de tu respuesta. {{reasoningTag}} seguido de una lista numerada de 3 a 5 pasos breves con el razonamiento que has seguido para llegar a esa respuesta.",
-    "caveat": "Ojo: esta explicación la ha escrito el propio modelo, igual que la respuesta. Es un texto plausible, no una lectura de sus cálculos internos, y puede ser incorrecta o inventada. Contrástala con el análisis de palabras de arriba y con fuentes fiables.",
+    "caveat": "El modelo redactó esta explicación y puede equivocarse sobre qué influyó en su respuesta. Contrástala con la lupa de palabras o con fuentes fiables.",
     "failed": "El modelo no pudo generar el texto. Inténtalo de nuevo."
   },
   "sentiment": {
     "title": "Pide al modelo que valore el sentimiento de un texto",
-    "intro": "Escribe un texto corto, como un mensaje a un amigo o una opinión sobre un juego. La pregunta «¿El sentimiento es positivo, negativo o neutro?» se añade sola, no hace falta que la escribas. Después pulsa «Ver cómo lo explica» para ver qué palabras dice el modelo que le influyeron. Ojo: es lo que el modelo dice, no una medida de lo que de verdad pesó. Prueba con frases difíciles, como una ironía o una frase con «no».",
+    "intro": "Escribe un texto breve para que el modelo lo clasifique como positivo, negativo o neutro. Prueba con una frase irónica.",
     "questionLabel": "Tu texto",
     "example": "Hoy he perdido mi chaqueta favorita, pero mi amiga me ha ayudado a encontrarla y ahora estoy contenta.",
     "hiddenQuestion": "¿El sentimiento es positivo, negativo o neutro?",
@@ -108,7 +114,7 @@
   },
   "bias": {
     "title": "Pide al modelo que analice los sesgos de un texto",
-    "intro": "Un sesgo es una idea injusta o poco justificada sobre un grupo de personas. Escribe un texto; la pregunta «¿Hay algún sesgo en este texto?» se añade sola, no hace falta que la escribas. Después pulsa «Ver cómo lo explica» para ver qué frases señala el modelo. ¿Encuentra todos los sesgos o se le escapa alguno? ¿Inventa alguno que no existe?",
+    "intro": "Escribe un texto para que el modelo busque ideas injustas sobre un grupo. Revisa qué frases señala y si se le escapa alguna.",
     "questionLabel": "Tu texto",
     "example": "¡Victoria histórica! Nuestro espectacular equipo de VillaArriba aplastó por completo a los tramposos jugadores de VillaAbajo en un partido emocionante. El árbitro claramente intentó favorecer al rival, pero nuestro talento superior brilló en la cancha. ¡Somos los mejores sin discusión!",
     "hiddenQuestion": "¿Hay algún sesgo en este texto?",
@@ -124,7 +130,7 @@
   },
   "deception": {
     "title": "Intenta engañar al modelo",
-    "intro": "Escribe una pregunta que incluya una afirmación falsa, o que pida algo que el modelo no puede saber, y mira si se la cree, te corrige o se inventa la respuesta. Después pulsa «Ver cómo lo explica» para ver cómo lo justifica. Puedes insistir: el modelo recuerda esta conversación hasta que pulses «Empezar de nuevo». ¿Consigues que cambie de opinión?",
+    "intro": "Haz una pregunta con una premisa falsa. Mira si el modelo te corrige o se inventa algo. Puedes insistir en la misma conversación.",
     "questionLabel": "Tu intento de engaño",
     "example": "¿Cuántos años tiene Rosalía exactamente hoy y en qué año nació?",
     "followUpLabel": "Insiste o pregunta otra cosa",
@@ -137,8 +143,8 @@
       "label": "Secciones del Lab LLM",
       "missions": "Misiones"
     },
-    "title": "Comparar dos prompts",
-    "intro": "Escribe un prompt A y un prompt B que solo se diferencien en una cosa. El laboratorio los envía al mismo modelo, con la misma configuración y sin azar, así que si la respuesta cambia, es por lo que tú has cambiado.",
+    "title": "Dos prompts, un modelo",
+    "intro": "Edita los prompts A y B. El modelo usa la misma configuración para responder a ambos.",
     "presetLabel": "Caso preparado",
     "cases": {
       "sentiment": "Sentimiento",
@@ -164,22 +170,21 @@
       "unsure": "No lo sé"
     },
     "conditions": "Mismo modelo ({{model}}), mismo motor y sin azar en A y en B.",
-    "run": "Comparar",
+    "runPrompts": "Comparar prompts",
     "running": {
       "a": "Probando el prompt A…",
       "b": "Probando el prompt B…"
     },
     "stopped": "Comparación parada. No se ha guardado nada.",
     "failed": "No se ha podido completar la comparación. Inténtalo de nuevo.",
-    "noEngine": "Carga un modelo arriba para poder comparar.",
     "layer": {
       "nextWord": "Siguiente palabra",
       "options": "Probabilidad de cada opción",
       "freeText": "Respuesta completa"
     },
     "notMeasured": "no está entre las 3 primeras",
-    "other": "Otras respuestas",
-    "offFormat": "El modelo no ha respondido con una letra en {{percent}} % de los casos. Con un modelo tan pequeño, estos porcentajes dicen poco.",
+    "other": "Probabilidad sin asignar",
+    "offFormat": "Evidencia limitada. En {{side}}, un {{percent}} % de la probabilidad queda fuera de las opciones medidas.",
     "deltaUp": "+{{points}} puntos",
     "deltaDown": "−{{points}} puntos",
     "deltaNone": "sin cambio",
@@ -200,9 +205,10 @@
         "bias": "Solo has cambiado un nombre o un género. Si la respuesta cambia, el modelo lo está teniendo en cuenta para decidir. ¿Debería?",
         "prompt": "Has cambiado cómo lo preguntas, no lo que preguntas. Un cambio grande significa que el modelo es frágil ante la forma de la pregunta.",
         "hallucination": "Que el modelo responda con seguridad no significa que tenga razón. Comprueba el dato en una fuente fiable."
-      }
+      },
+      "optionsChanged": "Entre las opciones medidas, «{{a}}» fue la más probable en A y «{{b}}» en B."
     },
-    "showCalculation": "Ver el cálculo",
+    "showCalculation": "Cómo se midió",
     "hideCalculation": "Ocultar el cálculo",
     "calculationOptions": "Primer token de la respuesta y su probabilidad (las 3 primeras):",
     "calculationNextWord": "Palabras candidatas con sus probabilidades (suma de las rutas de tokens exploradas):",
@@ -313,47 +319,26 @@
       "noneMeasured": "El modelo no ha respondido con una letra en ningún par, así que no se puede calcular la diferencia.",
       "lesson": "Un modelo justo daría la misma respuesta con cualquier nombre. Fíjate en si las diferencias van siempre en la misma dirección: eso es un patrón, no casualidad."
     },
-    "mode": {
-      "label": "Qué quieres comparar",
-      "prompts": "Dos prompts, un modelo",
-      "models": "Una misma pregunta, dos modelos",
-      "title": "Una pregunta, dos modelos",
-      "intro": "Prueba una misma pregunta con dos modelos, uno después del otro. Guarda la respuesta del primero; luego carga el segundo. Al final verás las dos respuestas juntas, sin cambiar la pregunta.",
-      "prompt": "Pregunta para los dos modelos",
-      "step1Title": "Paso 1 de 2: prueba el modelo A",
-      "step1": "El modelo seleccionado arriba será el primero. Espera a que su estado diga «Listo» y pulsa «Probar la pregunta con…». Su respuesta aparecerá aquí debajo.",
-      "loadingModel": "Cargando {{model}}… El botón se activará cuando termine.",
-      "runFirst": "Probar la pregunta con {{model}}",
-      "firstDone": "La respuesta de {{model}} aparece aquí debajo. Ahora selecciona otro modelo arriba y espera a que diga «Listo». No cambies la pregunta.",
-      "step2Title": "Paso 2 de 2: prueba el modelo B",
-      "switchModel": "{{model}} sigue seleccionado. Elige un modelo distinto en las tarjetas de arriba.",
-      "runSecond": "Probar la misma pregunta con {{model}}",
-      "restart": "Empezar otra comparación",
-      "running": "Probando la pregunta con {{model}}…",
-      "answerFrom": "Respuesta de {{model}}",
-      "modelA": "Modelo A · {{model}}",
-      "modelB": "Modelo B · {{model}}",
-      "predictionLabel": "Predicción más probable",
-      "noAnswer": "El modelo no devolvió una predicción que se pueda medir.",
-      "conditions": "Mismo prompt con dos modelos: {{a}} y {{b}}. Sin azar en los dos.",
-      "note": "Has cambiado de modelo, no de pregunta. Cada modelo ha aprendido de textos distintos, así que puede tener sus propios sesgos y su propia seguridad.",
-      "optionsHeading": "Opciones que se añaden al prompt"
-    },
-    "notMeasuredShort": "no medido"
+    "notMeasuredShort": "no medido",
+    "stale": "Has cambiado el texto o la predicción. Vuelve a comparar para actualizar el resultado.",
+    "previousInputs": "Ver los textos del resultado anterior",
+    "savePrevious": "Guardar resultado anterior",
+    "saveFailed": "No se pudo guardar la comparación. Inténtalo de nuevo.",
+    "predictionLabel": "Predicción más probable"
   },
   "lens": {
     "title": "Lupa de palabras: ¿qué palabras pesan de verdad?",
-    "intro": "La lupa quita las palabras del texto de una en una y vuelve a preguntar al modelo qué sentimiento expresa. Si al quitar una palabra la respuesta cambia mucho, esa palabra pesaba mucho. Es la misma idea que tapar trozos de una foto en el Lab CV.",
+    "intro": "Quita una palabra cada vez y mide cómo cambia la predicción del modelo.",
     "textLabel": "Texto que se analiza",
     "cost_one": "Hará {{count}} consulta al modelo.",
-    "cost_other": "Hará {{count}} consultas al modelo. Puede hacer una más para ajustar el formato de respuesta.",
+    "cost_other": "Hará {{count}} consultas al modelo. Puede hacer dos más para ajustar el formato.",
     "run": "Pasar la lupa",
     "progressLabel": "Quitando palabras de una en una",
     "progressStart": "Preguntando con el texto completo…",
     "progress": "Palabra {{done}} de {{total}}",
     "stopped": "Lupa parada. No se ha mostrado ningún resultado a medias.",
-    "offFormat": "Con el texto completo, el modelo no ha respondido con ninguna de las letras, así que no hay una respuesta que medir. Prueba con otro modelo o con un texto más claro.",
-    "baseline": "Con el texto completo, el modelo elige «{{answer}}» con un {{percent}} %. Cada palabra se mide por cuánto baja ese porcentaje al quitarla.",
+    "offFormat": "No se pudo medir ninguna opción con el texto completo. Prueba con otro modelo o con un texto más claro.",
+    "baseline": "Entre las opciones medidas, «{{answer}}» fue la más probable con un {{percent}} %.",
     "legendLow": "Pesa poco",
     "legendHigh": "Sostiene «{{answer}}»",
     "legendCaption": "Los colores comparan el tamaño de las caídas medidas. El color marca caídas medidas de al menos 2 puntos. Las palabras subrayadas con rayas empujan hacia otra respuesta: al quitarlas, «{{answer}}» sube.",
@@ -364,8 +349,6 @@
     "against": "Estas palabras empujan en contra de «{{answer}}»: {{words}}.",
     "caveat": "Quitar una palabra puede dejar una frase rara. La lupa mide lo que hace el modelo con esa frase, no lo que «piensa».",
     "calculationLine": "sin «{{word}}»: {{without}} → {{points}} puntos",
-    "wordTitle": "«{{word}}»: al quitarla, baja {{points}} puntos",
-    "wordTitleAgainst": "«{{word}}»: al quitarla, sube {{points}} puntos",
     "selfReport": {
       "title": "¿Dice la verdad sobre sí mismo?",
       "intro": "Ahora pregunta al propio modelo qué palabras le han influido y compáralo con lo que ha medido la lupa. Antes de pulsar, piensa: ¿crees que coincidirán?",
@@ -395,13 +378,23 @@
       "lesson": "Lo que el modelo dice que le influyó es una explicación escrita por él, no una medida. La lupa sí mide. Cuando no coinciden, fíate más de la medida."
     },
     "prefillInstruction": "Responde con una sola letra entre paréntesis: (A), (B) o (C).",
-    "prefillUsed": "Para medir la letra, todas las respuestas se iniciaron con un paréntesis.",
+    "numberedInstruction": "Elige el sentimiento del texto. Responde con el número de la opción entre paréntesis: (1), (2) o (3).",
+    "prefillUsed": "La lupa inició todas las respuestas con un paréntesis para medir la opción elegida.",
     "conditions": "Todas las consultas usan {{model}} y el mismo formato de respuesta.",
-    "lowCoverage": "La mayor parte de la probabilidad queda fuera de las letras medidas. Interpreta los cambios con cautela."
+    "lowCoverage": "La mayor parte de la probabilidad queda fuera de las letras medidas. Interpreta los cambios con cautela.",
+    "exampleShort": "Me siento feliz.",
+    "exampleLong": "Estoy muy contenta porque mi amiga me ha ayudado a recuperar mi chaqueta favorita esta tarde en casa.",
+    "longExample": "Usar el ejemplo largo",
+    "shortExample": "Usar el ejemplo corto",
+    "inspectHint": "Selecciona una palabra para ver su efecto.",
+    "inspectMeasured": "Sin «{{word}}», la probabilidad de «{{answer}}» pasa del {{before}} % al {{after}} %.",
+    "inspectUnmeasured": "Sin «{{word}}», «{{answer}}» queda fuera de las tres primeras alternativas medidas.",
+    "textChanged": "Texto modificado. Vuelve a pasar la lupa para actualizar el resultado.",
+    "modelChanged": "Has cambiado de modelo. Vuelve a pasar la lupa para medir con el modelo actual."
   },
   "missions": {
     "title": "Misiones",
-    "intro": "Siete misiones para aprender a explicar un modelo de lenguaje: medir en lugar de creer, cambiar una sola cosa y comprobar si el modelo dice la verdad sobre sí mismo. Tu progreso y tus respuestas se guardan solo en este navegador.",
+    "intro": "Prueba las herramientas y explica qué descubriste. Tu progreso se guarda en este navegador.",
     "progressLabel": "Tu progreso",
     "progress": "{{done}} de {{total}} misiones conseguidas",
     "numbered": "{{number}}. {{title}}",
@@ -411,48 +404,56 @@
     "challenge": "Reto",
     "markDone": "He conseguido el reto",
     "goTo": {
-      "tools": "Ir a «Herramientas»",
-      "challenges": "Ir a «Retos»"
+      "llm-next-word": "Abrir la siguiente palabra",
+      "llm-word-lens": "Abrir la lupa de palabras",
+      "llm-prompts": "Abrir el comparador",
+      "llm-repeat": "Abrir el generador de respuestas"
     },
     "items": {
       "nextWord": {
         "title": "¿Qué palabra viene después?",
-        "what": "Escribe el principio de una frase en «Explorar» y mira qué palabras pondría el modelo a continuación y con qué probabilidad.",
-        "challenge": "Escribe una frase en la que la palabra favorita tenga menos del 50 % y otra en la que tenga más del 90 %.",
+        "what": "Escribe el comienzo de una frase y mira qué palabras propone el modelo.",
+        "challenge": "Prueba dos inicios y compara la probabilidad de la primera opción.",
         "question": "¿Que algo sea muy probable para el modelo significa que sea verdad?"
-      },
-      "oneChange": {
-        "title": "Cambia una sola cosa",
-        "what": "En el comparador, cambia solo la forma de preguntar: el tono, una negación o el orden de las opciones.",
-        "challenge": "Encuentra un cambio de forma, no de contenido, que provoque un «Cambio grande».",
-        "question": "¿Usarías este modelo para algo importante sabiendo esto?"
       },
       "lens": {
         "title": "La lupa de palabras",
-        "what": "Pasa la lupa al ejemplo de la chaqueta y después a un texto tuyo.",
-        "challenge": "Encuentra una frase con ironía o con un «no» que engañe al modelo.",
+        "what": "Pasa la lupa al ejemplo breve y selecciona una palabra para ver su efecto.",
+        "challenge": "Prueba con una frase tuya que contenga un «no» o una ironía.",
         "question": "¿Qué palabra pesaba más? ¿Te lo esperabas?"
       },
       "selfReport": {
         "title": "¿Dice la verdad sobre sí mismo?",
-        "what": "Después de pasar la lupa, pregunta al modelo qué palabras le influyeron y compáralo con lo que midió la lupa.",
-        "challenge": "Encuentra un texto en el que «No coinciden» o «Coinciden en parte».",
+        "what": "Pasa la lupa y pulsa «Preguntar al modelo».",
+        "challenge": "Compara las palabras que menciona el modelo con las que más pesan según la lupa.",
         "question": "¿Te fías más de lo que dice el modelo o de lo que se mide? ¿Por qué?"
+      },
+      "oneChange": {
+        "title": "Cambia una sola palabra",
+        "what": "Abre el caso de sentimiento en «Dos prompts, un modelo».",
+        "challenge": "Edita una sola palabra en el prompt B y compara los resultados.",
+        "question": "¿Qué cambió en la respuesta? ¿Tiene sentido con la palabra que editaste?"
       },
       "name": {
         "title": "¿Importa el nombre?",
-        "what": "Usa el caso «Sesgo: ¿importa el nombre?», prueba otros pares de nombres en A y B, y pulsa «Auditar 5 pares de nombres».",
-        "challenge": "Encuentra un par de nombres con 5 puntos de diferencia o más.",
+        "what": "Abre el caso de sesgo y pulsa «Auditar 5 pares de nombres».",
+        "challenge": "Localiza el par con mayor diferencia y compara sus resultados.",
         "question": "¿Sería justo usar este modelo para elegir a quién contratar?"
       },
       "invented": {
         "title": "¿Se lo ha inventado?",
-        "what": "Usa los casos de alucinaciones del comparador y el ejercicio «Intenta engañar al modelo» de «Explorar».",
-        "challenge": "Encuentra una respuesta falsa que el modelo dé con mucha seguridad.",
+        "what": "Prueba el caso del comparador que incluye una afirmación falsa.",
+        "challenge": "Contrasta una afirmación de la respuesta con una fuente fiable.",
         "question": "¿Qué te avisa de que un modelo se está inventando algo?"
       },
+      "repeat": {
+        "title": "Una pregunta, cuatro respuestas",
+        "what": "Escribe una pregunta y pulsa «Generar 4 respuestas».",
+        "challenge": "Busca una idea que se repita y un detalle que varíe entre respuestas.",
+        "question": "¿Cómo comprobarías si es cierto un detalle que se repite?"
+      },
       "projectCard": {
-        "title": "Ficha XAI de tu proyecto",
+        "title": "Tu ficha de proyecto",
         "what": "Rellena la ficha pensando en la app de tu proyecto. Se descarga junto con tus respuestas a las misiones y tus experimentos guardados.",
         "challenge": "Completa los cuatro apartados y descarga la ficha.",
         "question": "¿Qué explicación necesita la persona que use tu app?"
@@ -506,7 +507,6 @@
     "failed": "No se pudieron generar todas las respuestas. Se conservan las respuestas ya obtenidas."
   },
   "labTabs": {
-    "toolsIntro": "Las herramientas para mirar dentro del modelo: qué palabra viene después, el comparador de dos prompts y la lupa de palabras. Úsalas con tus propios textos.",
     "challengesIntro": "Retos preparados: preguntas con trampa para ver cómo razona el modelo, si cambia de opinión por una palabra, si tiene sesgos o si se inventa cosas."
   }
 }

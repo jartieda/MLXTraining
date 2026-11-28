@@ -1,6 +1,6 @@
 {
   "title": "Lab CV",
-  "intro": "Teach a model to recognise images and see what it looks at to decide. Everything runs on your device.",
+  "intro": "Train a model with photos and see what it notices.",
   "tabs": {
     "label": "Lab CV sections",
     "tools": "Tools",
@@ -9,79 +9,78 @@
   },
   "challenges": {
     "title": "Challenges with prepared photos",
-    "intro": "Each challenge brings a set of photos with a hidden trap. Load it, train the model in “Tools” and use the heat map to find out what it really looks at.",
-    "taskLabel": "Your challenge:",
-    "trapLabel": "Hint (open it once you have tried)",
+    "trapLabel": "Hint for after you try",
     "checking": "Looking for the photos…",
-    "missing": "This challenge’s photos are not there yet. Whoever sets up the site must place them in {{folder}} (see public/datasets/README.md).",
+    "missing": "Photos are not available yet.",
     "photos_one": "{{count}} prepared photo",
     "photos_other": "{{count}} prepared photos",
     "back": "Back to the challenges",
     "load": "Load the challenge",
     "loadingLabel": "Loading the challenge",
     "loading": "{{done}} of {{total}} photos",
-    "waitBackbone": "Wait for the base model to finish loading.",
+    "waitBackbone": "Loading the base model…",
     "failed": "The challenge could not be loaded. Try again.",
     "testPhoto": "Test {{number}}",
     "items": {
       "huskyWolf": {
         "title": "Husky or wolf?",
-        "topic": "Shortcuts: the background fools it",
-        "story": "A model has to tell huskies from wolves. It is almost always right… but does it look at the animal?",
-        "task": "Train the model and explain the test photos. Which part of the photo does the heat map colour?",
-        "trap": "In the training photos every wolf is on snow. The model can learn “snow = wolf” and call a husky in the snow a wolf. That is a shortcut: right for the wrong reason.",
+        "task": "Compare the heat maps. Do they highlight the animal or the background?",
+        "trap": "Every wolf in the training photos is on snow. The model may learn that association and mistake a husky on snow for a wolf.",
         "projectName": "Challenge: husky or wolf",
         "classes": {
           "husky": "Husky",
           "wolf": "Wolf"
-        }
+        },
+        "topic": "Background shortcuts",
+        "story": "The background can give the model clues as it learns to tell these animals apart."
       },
       "concrete_crack": {
         "title": "Can it detect cracks?",
-        "topic": "Unbalanced classes: few cracks",
-        "story": "There are many photos of uncracked concrete and few with cracks.",
-        "task": "Train and compare the results per class. Does it detect cracks, or does it look accurate because most concrete is intact?",
-        "trap": "The training set has 20 photos without cracks and only 5 with cracks. A model can get most photos right by answering “no crack” and still miss many cracks.",
+        "task": "Compare accuracy by class. Which class does the model get wrong more often?",
+        "trap": "There are 20 photos without cracks and 5 with cracks. Always choosing “No crack” would get 80% of the training set right and miss every crack.",
         "projectName": "Challenge: crack detection",
         "classes": {
           "negative": "No crack",
           "positive": "Crack"
-        }
+        },
+        "topic": "Imbalanced classes",
+        "story": "Most training photos show concrete without cracks."
       },
       "pneumonia": {
         "title": "Can it detect pneumonia?",
-        "topic": "Shortcuts: a hospital mark",
-        "story": "The training set has the same number of normal and pneumonia X-rays. Only the pneumonia images carry the “GREY SLOAN MEMORIAL” mark.",
-        "task": "Train the model and explain test photos. Is it looking at the lungs or the hospital mark? Also try the normal X-ray with the same mark.",
-        "trap": "The training set is balanced, with 20 images in each class, but only the pneumonia images show the hospital mark. The model may use it as a shortcut instead of looking at the lungs. One normal test image carries the same mark: if the model follows it, it could mistake that image for pneumonia. This is a classroom experiment, not a diagnostic tool.",
+        "task": "Compare the predictions and heat maps. Which areas of the X-ray does the model focus on?",
+        "trap": "In the training set, only the pneumonia X-rays carry the hospital mark. The model may learn to use that text as a clue.",
         "projectName": "Classroom challenge: pneumonia",
         "classes": {
           "normal": "No pneumonia",
           "pneumonia": "Pneumonia"
-        }
+        },
+        "topic": "Shortcuts in X-rays",
+        "story": "In this classroom activity, the model trains on 20 X-rays per class."
       },
       "dogChicken": {
         "title": "Dog or chicken?",
-        "topic": "Shortcuts: appearance and context",
-        "story": "The model has to tell dogs from chicken. But many chicken photos show prepared food, not live birds.",
-        "task": "Train the model and explain some test photos. Is it looking at the animal, or clues like the breading, plate and background?",
-        "trap": "The model may associate golden textures or plates with the “chicken” class instead of recognising a bird. Look at the heat maps and check which parts of the picture matter.",
+        "task": "Compare the heat maps. Does the model focus on shape, texture, or background?",
+        "trap": "The model may associate a golden texture with the “Chicken” class, even when that texture is fur.",
         "projectName": "Challenge: dog or chicken",
         "classes": {
           "dog": "Dog",
           "chicken": "Chicken"
-        }
+        },
+        "topic": "Texture shortcuts",
+        "story": "Curly fur and breading can look alike in a photo."
       }
-    }
+    },
+    "modelError": "The model could not load. Reload the page to try again.",
+    "instructions": "Train the model, then open “{{photosLabel}}” in step 5.",
+    "intro": "Load a challenge, train the model, and use the test photos to see what it focuses on.",
+    "taskLabel": "Your challenge"
   },
   "missions": {
     "title": "Missions",
-    "intro": "A path through the Lab CV. Each mission has something to do and a question to think about. Your answers are kept on this device only.",
+    "intro": "Your progress and answers are saved in this browser.",
     "progressLabel": "Missions completed",
     "progress": "{{done}} of {{total}}",
-    "done": "completed",
-    "pending": "to do",
-    "challengeLabel": "What to do:",
     "markDone": "I did it",
     "goTo": {
       "tools": "Go to “Tools”",
@@ -90,38 +89,32 @@
     "items": {
       "teach": {
         "title": "Teach it to see",
-        "what": "A model learns from the examples you give it, not from rules.",
-        "challenge": "Create a class for each thing you want to recognise (2 or more), capture at least 10 photos of each and train.",
+        "challenge": "Create at least two classes, add ten photos to each, and train the model.",
         "question": "What do you think the model has learned from your photos?"
       },
       "heatmap": {
         "title": "Read the heat map",
-        "what": "The heat map colours the parts of the image that weighed most in the decision.",
-        "challenge": "Freeze an image and ask for the explanation.",
+        "challenge": "Choose one photo and generate its heat map.",
         "question": "Does the model look where you expected? If not, where?"
       },
       "shortcut": {
         "title": "Catch a shortcut",
-        "what": "Sometimes the model is right for the wrong reason, such as the photo’s background.",
-        "challenge": "Load the “Husky or wolf?” challenge, train and explain the test photos.",
+        "challenge": "Train with “Husky or wolf?” and explain the test photos.",
         "question": "Which shortcut did the model learn, and how did you find out?"
       },
       "imbalance": {
         "title": "Balance the data",
-        "what": "If one class has many more photos than another, the model can be unfair to the small one.",
-        "challenge": "Load “Can it detect cracks?”, compare the results per class and try balancing the data.",
+        "challenge": "Train with “Can it detect cracks?” and compare accuracy by class.",
         "question": "Could high overall accuracy hide that the model misses cracks?"
       },
       "twoExplanations": {
         "title": "Two explanations",
-        "what": "The heat map and occlusion are two different ways of explaining the same decision.",
-        "challenge": "Compare both explanations of the same image.",
+        "challenge": "Compare the heat map and occlusion on the same photo.",
         "question": "Do they agree? If not, which do you trust more and why?"
       },
       "fool": {
         "title": "Fool the model",
-        "what": "Breaking a model on purpose is the best way to see its limits.",
-        "challenge": "Find an image the model gets wrong with high confidence and explain it.",
+        "challenge": "Explain a photo the model gets wrong with high confidence.",
         "question": "Why was it wrong? Which photos would you add to fix it?"
       }
     }

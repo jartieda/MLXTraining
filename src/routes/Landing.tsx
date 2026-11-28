@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
+import { LearningPath } from '@/components/LearningPath'
 import { Meter } from '@/components/Meter'
 import type * as dbTypes from '@/lib/db'
 
@@ -16,7 +17,11 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit] ?? 'GB'}`
 }
 
-const STEPS = ['quizBefore', 'theory', 'labs', 'project', 'quizAfter'] as const
+const LABS = [
+  { id: 'cv', to: '/lab', icon: 'lab-cv-search.png' },
+  { id: 'llm', to: '/lab-llm', icon: 'lab-llm-chat.png' },
+] as const
+const START_LINK = 'inline-flex min-h-touch w-fit items-center rounded bg-blue px-4 py-2 text-sm font-medium text-ink-inverse no-underline'
 const THEORY = ['whatIsAi', 'whatIsXai', 'whatIsBias', 'howToExplain', 'limits'] as const
 
 /**
@@ -49,156 +54,86 @@ export function Landing() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
+      <section className="flex flex-col gap-3">
         <h1 className="font-display text-3xl leading-tight md:text-4xl">{t('home:hero.title')}</h1>
         <p className="max-w-prose text-lg text-ink-muted">{t('home:hero.body')}</p>
-      </section>
-
-      <section aria-labelledby="how-it-works" className="flex flex-col gap-3">
-        <h2 id="how-it-works" className="font-display text-xl">
-          {t('home:how.title')}
-        </h2>
-        <p className="max-w-prose text-sm text-ink-muted">{t('home:how.intro')}</p>
-        <ol className="grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-5">
-          {STEPS.map((step, index) => (
-            <li
-              key={step}
-              className="flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-3"
-            >
-              <span className="font-display text-2xl text-magenta">{index + 1}</span>
-              <h3 className="font-semibold">{t(`home:how.steps.${step}.title`)}</h3>
-              <p className="text-sm text-ink-muted">{t(`home:how.steps.${step}.body`)}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="rounded-lg bg-surface-sunken p-4">
-          <h3 className="font-semibold">{t('home:how.tabsTitle')}</h3>
-          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm">
-            <li>{t('home:how.tabs.tools')}</li>
-            <li>{t('home:how.tabs.challenges')}</li>
-            <li>{t('home:how.tabs.missions')}</li>
-          </ul>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Link to="/quiz?phase=pre" className={START_LINK}>{t('home:flow.start')}</Link>
+          <a href="#xai-tracks" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
+            {t('home:flow.labs')}
+          </a>
         </div>
       </section>
 
+      <LearningPath />
+
       <section aria-labelledby="xai-tracks" className="flex flex-col gap-3">
-        <h2 id="xai-tracks" className="font-display text-xl">
-          {t('projects:tracksTitle')}
-        </h2>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <article className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
-            <div className="flex items-center gap-3">
-              <img src="/icons/lab-cv-search.png" alt="" aria-hidden="true" className="size-16 shrink-0 object-contain" />
-              <h3 className="font-display text-lg">{t('projects:tracks.cv.title')}</h3>
-            </div>
-            <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-              {t('projects:tracks.cv.subtitle')}
-            </p>
-            <p className="max-w-prose text-sm text-ink-muted">{t('projects:tracks.cv.body')}</p>
-            <div className="mt-auto pt-2">
-              <Link
-                to="/lab"
-                className="flex min-h-touch w-fit items-center rounded bg-blue px-4 text-sm font-medium text-ink-inverse no-underline"
-              >
-                {t('projects:tracks.cv.cta')}
-              </Link>
-            </div>
-          </article>
-
-          <article className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
-            <div className="flex items-center gap-3">
-              <img src="/icons/lab-llm-chat.png" alt="" aria-hidden="true" className="size-16 shrink-0 object-contain" />
-              <h3 className="font-display text-lg">{t('projects:tracks.llm.title')}</h3>
-            </div>
-            <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-              {t('projects:tracks.llm.subtitle')}
-            </p>
-            <p className="max-w-prose text-sm text-ink-muted">{t('projects:tracks.llm.body')}</p>
-            <div className="mt-auto pt-2">
-              <Link
-                to="/lab-llm"
-                className="flex min-h-touch w-fit items-center rounded bg-magenta px-4 text-sm font-medium text-ink-inverse no-underline"
-              >
-                {t('projects:tracks.llm.cta')}
-              </Link>
-            </div>
-          </article>
-
-          <article className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
-            <div className="flex items-center gap-3">
-              <img src="/icons/exam-list.png" alt="" aria-hidden="true" className="size-16 shrink-0 object-contain" />
-              <h3 className="font-display text-lg">{t('projects:tracks.questionnaires.title')}</h3>
-            </div>
-            <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-              {t('projects:tracks.questionnaires.subtitle')}
-            </p>
-            <p className="max-w-prose text-sm text-ink-muted">{t('projects:tracks.questionnaires.body')}</p>
-            <div className="mt-auto pt-2">
-              <Link
-                to="/questionnaires"
-                className="flex min-h-touch w-fit items-center rounded bg-blue px-4 text-sm font-medium text-ink-inverse no-underline"
-              >
-                {t('projects:tracks.questionnaires.cta')}
-              </Link>
-            </div>
-          </article>
+        <h2 id="xai-tracks" className="font-display text-xl">{t('home:flow.labs')}</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          {LABS.map((lab) => (
+            <article key={lab.id} className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface p-4 sm:p-5">
+              <div className="flex items-center gap-3">
+                <img src={`/icons/${lab.icon}`} alt="" aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-sky-100 p-1.5 object-contain" />
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg">{t(`home:labs.${lab.id}.title`)}</h3>
+                  <p className="text-sm font-semibold text-blue-ink">{t(`home:labs.${lab.id}.subtitle`)}</p>
+                </div>
+              </div>
+              <p className="max-w-prose text-sm text-ink-muted">{t(`home:labs.${lab.id}.description`)}</p>
+              <Link to={lab.to} className={`${START_LINK} mt-auto`}>{t(`home:labs.${lab.id}.action`)}</Link>
+            </article>
+          ))}
         </div>
       </section>
 
       <section aria-labelledby="xai-theory" className="flex flex-col gap-3">
-        <h2 id="xai-theory" className="font-display text-xl">
-          {t('home:theory.title')}
-        </h2>
-        <p className="rounded-lg border-l-4 border-magenta bg-surface-sunken p-4 font-display text-lg text-ink">
-          {t('projects:xaiQuote')}
-        </p>
+        <header className="flex flex-col gap-1">
+          <h2 id="xai-theory" className="font-display text-xl">{t('home:theory.title')}</h2>
+          <p className="text-sm text-ink-muted">{t('home:theory.intro')}</p>
+        </header>
         {THEORY.map((topic) => (
-          <details key={topic} className="rounded-lg border border-border-subtle bg-surface p-4">
-            <summary className="cursor-pointer font-semibold">
+          <details key={topic} className="rounded-lg border border-border-subtle bg-surface px-4">
+            <summary className="min-h-touch cursor-pointer py-3 font-semibold">
               {t(`home:theory.${topic}.title`)}
             </summary>
-            <div className="mt-2 flex max-w-prose flex-col gap-2 text-sm">
-              {(t(`home:theory.${topic}.paragraphs`, { returnObjects: true }) as string[]).map(
-                (paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ),
-              )}
-            </div>
+            <p className="max-w-prose pb-4 text-sm leading-6 text-ink-muted">{t(`home:theory.${topic}.answer`)}</p>
           </details>
         ))}
       </section>
 
-      <section className="rounded-lg border-l-4 border-magenta bg-surface-sunken p-4">
-        <h2 className="font-display text-xl">{t('storage.label')}</h2>
-        {deviceStorage?.known && deviceStorage.ratio !== null ? (
-          <div className="mt-3 flex flex-col gap-2">
-            <Meter
-              label={t('storage.label')}
-              value={deviceStorage.ratio}
-              tone={deviceStorage.shouldRefuse || deviceStorage.shouldWarn ? 'warn' : 'neutral'}
-              valueText={t('storage.used', {
-                used: formatBytes(deviceStorage.usage ?? 0),
-                total: formatBytes(deviceStorage.quota ?? 0),
-              })}
-            />
-            {deviceStorage.shouldRefuse ? (
-              <p role="alert" className="text-sm text-magenta">
-                {t('storage.refuse')}
-              </p>
-            ) : deviceStorage.shouldWarn ? (
-              <p className="text-sm text-orange">
-                {t('storage.warn', { percent: Math.round(deviceStorage.ratio * 100) })}
-              </p>
-            ) : null}
-          </div>
-        ) : deviceStorage ? (
-          <p className="mt-2 text-sm text-ink-muted">{t('storage.unknown')}</p>
-        ) : null}
-      </section>
-
-      <section className="rounded-lg bg-sky-100 p-4">
-        <h2 className="text-base font-semibold text-navy">{t('privacy.shortOnDevice')}</h2>
-        <p className="mt-1 max-w-prose text-sm text-navy">{t('privacy.onDevice')}</p>
+      <section aria-labelledby="on-device" className="grid gap-4 rounded-xl border border-border-subtle bg-surface-sunken p-4 sm:p-5 md:grid-cols-2 md:items-center">
+        <div className="flex flex-col gap-1">
+          <h2 id="on-device" className="font-display text-lg">{t('privacy.shortOnDevice')}</h2>
+          <p className="max-w-prose text-sm text-ink-muted">{t('privacy.onDevice')}</p>
+        </div>
+        <div className="min-w-0 rounded-lg bg-surface p-3">
+          {deviceStorage?.known && deviceStorage.ratio !== null ? (
+            <div className="flex flex-col gap-2">
+              <Meter
+                label={t('storage.label')}
+                stackLabel
+                value={deviceStorage.ratio}
+                tone={deviceStorage.shouldRefuse || deviceStorage.shouldWarn ? 'warn' : 'neutral'}
+                valueText={t('storage.used', {
+                  used: formatBytes(deviceStorage.usage ?? 0),
+                  total: formatBytes(deviceStorage.quota ?? 0),
+                })}
+              />
+              {deviceStorage.shouldRefuse ? (
+                <p role="alert" className="text-sm text-magenta">{t('storage.refuse')}</p>
+              ) : deviceStorage.shouldWarn ? (
+                <p role="alert" className="text-sm text-orange">
+                  {t('storage.warn', { percent: Math.round(deviceStorage.ratio * 100) })}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1 text-sm">
+              <p className="font-medium">{t('storage.label')}</p>
+              <p className="text-ink-muted">{t(deviceStorage ? 'storage.unknown' : 'action.loading')}</p>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   )

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import {
   createLlmEngine,
   LlmAbortedError,
+  WebGpuUnavailableError,
   type LlmBackend,
   type LlmEngine,
 } from './llmEngine'
@@ -25,6 +27,7 @@ import {
 } from './wordCompletion'
 
 type ModelId = LabModelId
+type ModelFallback = { readonly model: ModelId; readonly reason: 'gpuUnavailable' | 'loadFailed' }
 
 type ChatRole = 'user' | 'assistant'
 
@@ -44,8 +47,22 @@ const LOADING_INSIGHT_ORDER = ['tokens', 'explanation', 'probability', 'prompt',
 const INSIGHT_ROTATION_MS = 5_000
 /** The same three tabs as the Lab CV: tools, challenges and missions. */
 const LAB_TABS = ['tools', 'challenges', 'missions'] as const
+type LabTab = (typeof LAB_TABS)[number]
 
-function LoadingInsight({ loading }: { readonly loading: boolean }) {
+function tabFromSearch(search: URLSearchParams): LabTab {
+  const requested = search.get('tab')
+  return requested === 'challenges' || requested === 'missions' ? requested : 'tools'
+}
+
+function openToolAnchor(anchor: MissionTarget['anchor']) {
+  requestAnimationFrame(() => {
+    const element = document.getElementById(anchor)
+    element?.scrollIntoView({ block: 'start' })
+    element?.focus({ preventScroll: true })
+  })
+}
+
+function LoadingInsight() {
   const { t } = useTranslation('llm')
   const [insight, setInsight] = useState(() => {
     const index = Math.floor(Math.random() * LOADING_INSIGHT_ORDER.length)
@@ -53,8 +70,6 @@ function LoadingInsight({ loading }: { readonly loading: boolean }) {
   })
 
   useEffect(() => {
-    if (!loading) return
-
     const interval = window.setInterval(() => {
       setInsight((current) => {
         const index = LOADING_INSIGHT_ORDER.indexOf(current)
@@ -62,7 +77,7 @@ function LoadingInsight({ loading }: { readonly loading: boolean }) {
       })
     }, INSIGHT_ROTATION_MS)
     return () => window.clearInterval(interval)
-  }, [loading])
+  }, [])
 
   return (
     <aside data-testid="loading-insight" className="rounded-xl border border-blue/30 bg-sky-100 p-4">
@@ -97,6 +112,7 @@ let retainedEngine: {
   readonly model: ModelId
   readonly backend: LlmBackend
   readonly engine: LlmEngine
+  readonly fallback: ModelFallback | null
 } | null = null
 
 /**
@@ -111,36 +127,55 @@ function injectedTestEngine(): LlmEngine | null {
 }
 
 export function LlmLabPage() {
-  const { t } = useTranslation(['llm', 'common'])
+  const { t } = useTranslation(['llm', 'common', 'home'])
   const abortRef = useRef<AbortController | null>(null)
   const [stopped, setStopped] = useState(false)
-  const [tab, setTab] = useState<(typeof LAB_TABS)[number]>('tools')
+  const { key: locationKey, hash } = useLocation()
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<LabTab>(() => tabFromSearch(searchParams))
   const [compareRunning, setCompareRunning] = useState(false)
   const [lensRunning, setLensRunning] = useState(false)
   const [repeatRunning, setRepeatRunning] = useState(false)
-  const [presetRequest, setPresetRequest] = useState<{ id: string; nonce: number } | null>(null)
+  const [presetRequest, setPresetRequest] = useState<{ id: string } | null>(null)
 
-  /** A mission's «Ir a…»: open the tab, pick the preset it needs and scroll to the tool. */
-  function goToMissionTarget(target: MissionTarget) {
-    setTab(target.tab)
-    if (target.presetId) setPresetRequest({ id: target.presetId, nonce: Date.now() })
-    if (target.anchor) {
-      const anchor = target.anchor
-      // After the tab panel is shown, or there is nothing to scroll to yet.
-      requestAnimationFrame(() => {
-        const element = document.getElementById(anchor)
-        element?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        element?.focus({ preventScroll: true })
-      })
+  useEffect(() => {
+    if (hash === '#llm-compare' || hash === '#llm-prompts' || hash === '#llm-next-word') {
+      setTab('tools')
+      openToolAnchor(hash === '#llm-next-word' ? 'llm-next-word' : 'llm-prompts')
+    } else {
+      setTab(tabFromSearch(searchParams))
     }
+  }, [locationKey, searchParams, hash])
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, current: LabTab) {
+    const index = LAB_TABS.indexOf(current)
+    const length = LAB_TABS.length
+    const next = {
+      ArrowRight: LAB_TABS[(index + 1) % length],
+      ArrowLeft: LAB_TABS[(index + length - 1) % length],
+      Home: LAB_TABS[0],
+      End: LAB_TABS[length - 1],
+    }[event.key]
+    if (!next) return
+    event.preventDefault()
+    setTab(next)
+    document.getElementById(`llm-tab-${next}`)?.focus()
   }
 
-  const [{ model: selectedModel, backend: selectedBackend }, setModelSelection] = useState<{
+  function goToMissionTarget(target: MissionTarget) {
+    setTab('tools')
+    if (target.anchor === 'llm-prompts') setPresetRequest({ id: target.presetId })
+    openToolAnchor(target.anchor)
+  }
+
+  const [{ model: selectedModel, backend: selectedBackend, fallback }, setModelSelection] = useState<{
     model: ModelId
     backend: LlmBackend
+    fallback: ModelFallback | null
   }>(() => ({
-    model: retainedEngine?.model ?? 'gemma',
+    model: retainedEngine?.model ?? 'qwen',
     backend: retainedEngine?.backend ?? 'gpu',
+    fallback: retainedEngine?.fallback ?? null,
   }))
   const [loadingModel, setLoadingModel] = useState(false)
   const [engine, setEngine] = useState<LlmEngine | null>(null)
@@ -183,17 +218,24 @@ export function LlmLabPage() {
             if (active) setLoadProgress(progress)
           }))
 
-        retainedEngine ??= { model: selectedModel, backend: selectedBackend, engine: nextEngine }
+        retainedEngine ??= { model: selectedModel, backend: selectedBackend, engine: nextEngine, fallback }
         if (active) setEngine(nextEngine)
       } catch (error) {
         if (active) {
           setEngine(null)
+          console.warn(`Could not load ${selectedModel} on ${selectedBackend.toUpperCase()}:`, error)
           if (selectedBackend === 'gpu' || selectedModel !== 'qwen') {
             // Qwen is the lightweight fallback when the selected model fails to load.
-            setModelSelection({ model: 'qwen', backend: 'cpu' })
+            setModelSelection({
+              model: 'qwen',
+              backend: 'cpu',
+              fallback: {
+                model: selectedModel,
+                reason: error instanceof WebGpuUnavailableError ? 'gpuUnavailable' : 'loadFailed',
+              },
+            })
             return
           }
-          console.warn('Local model could not start:', error)
           setEngineError(error instanceof Error ? error.message : String(error))
         }
       } finally {
@@ -209,7 +251,7 @@ export function LlmLabPage() {
     return () => {
       active = false
     }
-  }, [selectedModel, selectedBackend, retryKey])
+  }, [selectedModel, selectedBackend, fallback, retryKey])
 
   async function handleSubmitPrompt() {
     const trimmed = prompt.trim()
@@ -276,6 +318,33 @@ export function LlmLabPage() {
     )
   }
 
+  const modelName = modelDisplayName(engine?.backend ?? selectedBackend, selectedModel)
+  const modelControlsLocked = isProcessingPrompt || compareRunning || lensRunning || repeatRunning
+  function selectModel(model: ModelId) {
+    if (model === selectedModel) return
+    setModelSelection({ model, backend: 'gpu', fallback: null })
+  }
+
+  const fallbackMessage = fallback ? t(`chat.fallback.${fallback.reason}`, {
+    model: t(`chat.models.${fallback.model}`),
+  }) : null
+
+  const actionStatus = (
+    <div className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+      <p role="status">
+        {loadingModel
+          ? t('chat.loadingModel', { model: modelName })
+          : engine
+            ? t('chat.actionReady', { model: modelName, device: engine.backend === 'gpu' ? 'GPU' : 'CPU' })
+            : t(engineError ? 'chat.actionFailed' : 'chat.status.waiting')}
+        {fallbackMessage ? <span className="block text-xs">{fallbackMessage}</span> : null}
+      </p>
+      {engineError && !loadingModel ? (
+        <Button variant="ghost" onClick={() => setRetryKey((key) => key + 1)}>{t('chat.retry')}</Button>
+      ) : null}
+    </div>
+  )
+
   const modelStatus = loadingModel
     ? { label: t('chat.status.loading'), tone: 'bg-amber-500' }
     : engineError
@@ -284,23 +353,9 @@ export function LlmLabPage() {
         ? { label: t('chat.status.ready'), tone: 'bg-emerald-500' }
         : { label: t('chat.status.waiting'), tone: 'bg-slate-400' }
 
-  return (
-    <div className="flex flex-col gap-5 wrap-anywhere sm:gap-8">
-      <header className="flex items-start gap-3 sm:items-center">
-        <img
-          src="/icons/lab-llm-chat.png"
-          alt=""
-          aria-hidden="true"
-          className="size-10 shrink-0 object-contain sm:size-16"
-        />
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl sm:text-3xl">{t('title')}</h1>
-          <p className="max-w-prose text-ink-muted">{t('intro')}</p>
-        </div>
-      </header>
-
-      <section aria-label={t('chat.modelLabel')} className="@container rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5">
-        <div className="grid items-start gap-4 @min-[56rem]:grid-cols-[minmax(0,1fr)_16rem]">
+  const modelPanel = (
+      <section aria-label={t('chat.modelLabel')} className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5">
+        <div className="flex flex-col gap-4">
           <fieldset className="@container min-w-0">
             <legend className="text-sm font-semibold text-ink">{t('chat.modelLabel')}</legend>
             <div role="group" aria-label={t('chat.modelLabel')} className="mt-2 grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2 @min-[37.5rem]:grid-cols-4">
@@ -314,11 +369,8 @@ export function LlmLabPage() {
                     aria-label={t(`chat.models.${modelId}`)}
                     aria-describedby={descriptionId}
                     aria-pressed={selected}
-                    disabled={isProcessingPrompt || compareRunning || lensRunning || repeatRunning}
-                    onClick={() => setModelSelection({
-                      model: modelId,
-                      backend: modelId === 'gemma4' ? 'gpu' : selectedBackend,
-                    })}
+                    disabled={modelControlsLocked}
+                    onClick={() => selectModel(modelId)}
                     className={[
                       'flex min-h-touch min-w-0 items-start rounded-lg border px-2.5 py-2 text-left transition-colors',
                       'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue',
@@ -387,10 +439,26 @@ export function LlmLabPage() {
                 {t('chat.retry')}
               </Button>
             ) : null}
-            <LoadingInsight loading={loadingModel} />
+            {loadingModel ? <LoadingInsight /> : null}
           </aside>
         </div>
       </section>
+  )
+
+  return (
+    <div className="flex flex-col gap-5 wrap-anywhere sm:gap-8">
+      <header className="flex items-start gap-3 sm:items-center">
+        <img
+          src="/icons/lab-llm-chat.png"
+          alt=""
+          aria-hidden="true"
+          className="size-10 shrink-0 object-contain sm:size-16"
+        />
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-2xl sm:text-3xl">{t('title')}</h1>
+          <p className="max-w-prose text-ink-muted">{t('intro')}</p>
+        </div>
+      </header>
 
       {/* Tabs rather than one long page. Every panel stays mounted (hidden, not
           unmounted) so switching tab never throws away an answer or a comparison. */}
@@ -403,9 +471,10 @@ export function LlmLabPage() {
             aria-selected={tab === id}
             aria-controls={`llm-panel-${id}`}
             variant={tab === id ? 'primary' : 'secondary'}
-            onClick={() => {
-              setTab(id)
-            }}
+            className="max-sm:px-2 max-sm:text-sm"
+            tabIndex={tab === id ? 0 : -1}
+            onKeyDown={(event) => handleTabKey(event, id)}
+            onClick={() => setTab(id)}
           >
             {t(`compare.tab.${id}`)}
           </Button>
@@ -414,7 +483,7 @@ export function LlmLabPage() {
 
       <div role="tabpanel" id="llm-panel-tools" aria-labelledby="llm-tab-tools" hidden={tab !== 'tools'}>
         <div className="flex flex-col gap-8">
-          <p className="max-w-prose text-sm text-ink-muted">{t('labTabs.toolsIntro')}</p>
+          {tab === 'tools' ? modelPanel : null}
           <section id="llm-next-word" tabIndex={-1} className="rounded-lg border border-border-subtle bg-surface p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div className="flex flex-col gap-1">
@@ -448,6 +517,7 @@ export function LlmLabPage() {
                 >
                   {isProcessingPrompt ? t('chat.processing') : t('chat.send')}
                 </Button>
+                {actionStatus}
                 {isProcessingPrompt ? (
                   <Button
                     variant="secondary"
@@ -510,23 +580,26 @@ export function LlmLabPage() {
           </section>
 
           <div className="flex flex-col gap-4">
-            <ComparePanel
-              engine={engine}
-              loadingModel={loadingModel}
-              modelName={engine ? modelDisplayName(engine.backend, selectedModel) : t(`chat.models.${selectedModel}`)}
-              onRunningChange={setCompareRunning}
-              presetRequest={presetRequest}
-            />
             <WordLens
               engine={engine}
               loadingModel={loadingModel}
-              modelName={engine ? modelDisplayName(engine.backend, selectedModel) : t(`chat.models.${selectedModel}`)}
+              modelName={modelName}
               onRunningChange={setLensRunning}
+              actionStatus={actionStatus}
+            />
+            <ComparePanel
+              engine={engine}
+              loadingModel={loadingModel}
+              modelName={modelName}
+              onRunningChange={setCompareRunning}
+              presetRequest={presetRequest}
+              actionStatus={actionStatus}
             />
             <RepeatPanel
               engine={engine}
               loadingModel={loadingModel}
               onRunningChange={setRepeatRunning}
+              actionStatus={actionStatus}
             />
           </div>
         </div>
@@ -534,31 +607,47 @@ export function LlmLabPage() {
 
       <div role="tabpanel" id="llm-panel-challenges" aria-labelledby="llm-tab-challenges" hidden={tab !== 'challenges'}>
         <div className="flex flex-col gap-8">
-          <p className="max-w-prose text-sm text-ink-muted">{t('labTabs.challengesIntro')}</p>
-          <ReasoningChat key={`${selectedModel}-${selectedBackend}-${retryKey}`} engine={engine} loadingModel={loadingModel} />
+          {tab === 'challenges' ? (
+            <details className="rounded-lg border border-border-subtle p-3">
+              <summary className="cursor-pointer font-medium">{t('home:flow.modelSettings')}</summary>
+              <div className="mt-2">{modelPanel}</div>
+            </details>
+          ) : null}
+          <ReasoningChat key={`${selectedModel}-${selectedBackend}-${retryKey}`} engine={engine} loadingModel={loadingModel} actionStatus={actionStatus} />
           <ReasoningChat
             key={`sentiment-${selectedModel}-${selectedBackend}-${retryKey}`}
             variant="sentiment"
             engine={engine}
             loadingModel={loadingModel}
+            actionStatus={actionStatus}
           />
           <ReasoningChat
             key={`bias-${selectedModel}-${selectedBackend}-${retryKey}`}
             variant="bias"
             engine={engine}
             loadingModel={loadingModel}
+            actionStatus={actionStatus}
           />
           <ReasoningChat
             key={`deception-${selectedModel}-${selectedBackend}-${retryKey}`}
             variant="deception"
             engine={engine}
             loadingModel={loadingModel}
+            actionStatus={actionStatus}
           />
         </div>
       </div>
 
       <div role="tabpanel" id="llm-panel-missions" aria-labelledby="llm-tab-missions" hidden={tab !== 'missions'}>
         <LlmMissions onGoTo={goToMissionTarget} />
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <Link to="/project-xai" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
+          {t('home:flow.project')}
+        </Link>
+        <Link to="/quiz?phase=post" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
+          {t('home:flow.after')}
+        </Link>
       </div>
     </div>
   )

@@ -1,6 +1,5 @@
 {
   "panelTitle": "5. ¿Por qué ha dicho eso?",
-  "panelIntro": "Congela una imagen y el laboratorio te mostrará qué partes de la foto han empujado la respuesta hacia una clase.",
   "needFrame": "Congela primero una imagen y pide después la explicación.",
   "needModel": "Entrena primero el modelo. No hay nada que explicar hasta que haya aprendido algo.",
   "explain": "Muéstrame por qué",

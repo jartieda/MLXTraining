@@ -1,6 +1,6 @@
 {
   "panelTitle": "1. Enséñale ejemplos",
-  "panelIntro": "Crea una clase para cada cosa que quieras que el ordenador distinga y luego haz fotos de cada una.",
+  "panelIntro": "Añade fotos variadas a cada clase.",
   "classes": {
     "heading": "Clases",
     "add": "Añadir una clase",
@@ -20,8 +20,7 @@
     "tooLong": "Ese nombre es demasiado largo: 40 caracteres como máximo.",
     "tooShort": "Ponle un nombre a la clase.",
     "selected": "Clase seleccionada: {{name}}",
-    "capturing": "Capturando en {{name}}",
-    "selectFirst": "Elige primero una clase, para que el ordenador sepa qué está mirando."
+    "capturing": "Capturando en {{name}}"
   },
   "camera": {
     "heading": "Cámara",
@@ -30,7 +29,7 @@
     "preview": "Vista previa de la cámara",
     "capture": "Hacer una foto",
     "burst": "Mantén pulsado para hacer muchas",
-    "burstHint": "Mantén pulsado para hacer una foto cada quinto de segundo. Mueve un poco el objeto: un modelo que solo ha visto un ángulo solo reconoce ese ángulo.",
+    "burstHint": "Cambia un poco el ángulo entre fotos.",
     "switch": "Cambiar de cámara",
     "switching": "Cambiando de cámara…",
     "chooseDevice": "Qué cámara",
@@ -56,7 +55,6 @@
   "upload": {
     "heading": "O sube fotos",
     "choose": "Elegir fotos",
-    "hint": "Puedes usar fotos que ya estén en este dispositivo. Se leen aquí y no se suben a ningún sitio.",
     "dropHere": "Suelta las fotos aquí",
     "reading": "Leyendo {{done}} de {{total}}…",
     "added": "Se han añadido {{count}} fotos a {{name}}.",

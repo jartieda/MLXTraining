@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { ProgressBar } from '@/components/ProgressBar'
@@ -46,15 +46,18 @@ export function WordLens({
   loadingModel,
   modelName,
   onRunningChange,
+  actionStatus,
 }: {
   readonly engine: LlmEngine | null
   readonly loadingModel: boolean
   readonly modelName: string
   readonly onRunningChange?: (running: boolean) => void
+  readonly actionStatus: ReactNode
 }) {
   const { t } = useTranslation('llm')
   const headingId = useId()
-  const [text, setText] = useState(() => t('sentiment.example'))
+  const [draft, setDraft] = useState<string | null>(null)
+  const text = draft ?? t('lens.exampleShort')
   const [phase, setPhase] = useState<'idle' | 'lens' | 'ask'>('idle')
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [lens, setLens] = useState<(LensResult & { modelName: string; text: string }) | null>(null)
@@ -62,6 +65,8 @@ export function WordLens({
   const [status, setStatus] = useState<'stopped' | 'failed' | 'offFormat' | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const running = phase !== 'idle'
+  const textChanged = lens !== null && lens.text !== text
+  const modelChanged = lens !== null && lens.modelName !== modelName
 
   useEffect(() => {
     onRunningChange?.(running)
@@ -116,13 +121,14 @@ export function WordLens({
         },
         signal,
         t('lens.prefillInstruction'),
+        t('lens.numberedInstruction'),
       )
       setLens({ ...result, modelName, text })
     }, 'lens')
   }
 
   function handleAsk() {
-    if (!lens) return
+    if (!lens || textChanged || modelChanged) return
     setSelfReport(null)
     void run(async (signal) => {
       if (!engine) return
@@ -151,13 +157,11 @@ export function WordLens({
           disabled={running}
           rows={3}
           onChange={(event) => {
-            setText(event.target.value)
+            setDraft(event.target.value)
           }}
           className="rounded border border-border-subtle bg-surface px-3 py-2"
         />
-        <span className="text-xs text-ink-muted">
-          {t('lens.cost', { count: wordCount(text) + 1 })}
-        </span>
+        {wordCount(text) > 0 ? <span className="text-xs text-ink-muted">{t('lens.cost', { count: wordCount(text) + 1 })}</span> : null}
       </label>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -168,12 +172,13 @@ export function WordLens({
           variant="secondary"
           disabled={running}
           onClick={() => {
-            setText(t('sentiment.example'))
+            setDraft(draft === null ? t('lens.exampleLong') : null)
+            setStatus(null)
           }}
         >
-          {t('compare.resetPreset')}
+          {t(draft === null ? 'lens.longExample' : 'lens.shortExample')}
         </Button>
-        {!engine && !loadingModel ? <p className="w-full text-sm text-ink-muted">{t('compare.noEngine')}</p> : null}
+        {actionStatus}
       </div>
 
       {phase === 'lens' ? (
@@ -199,6 +204,7 @@ export function WordLens({
         <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">{t('lens.offFormat')}</p>
       ) : null}
 
+      {textChanged || modelChanged ? <p role="status" className="text-sm text-ink-muted">{t(textChanged ? 'lens.textChanged' : 'lens.modelChanged')}</p> : null}
       {lens ? <LensView lens={lens} /> : null}
 
       {lens ? (
@@ -206,7 +212,7 @@ export function WordLens({
           <h3 className="font-semibold">{t('lens.selfReport.title')}</h3>
           <p className="max-w-prose text-sm text-ink-muted">{t('lens.selfReport.intro')}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" busy={phase === 'ask'} onClick={handleAsk} disabled={running || !engine}>
+            <Button variant="secondary" busy={phase === 'ask'} onClick={handleAsk} disabled={running || !engine || textChanged || modelChanged}>
               {t('lens.selfReport.ask')}
             </Button>
             {phase === 'ask' ? (
@@ -242,7 +248,10 @@ function wordCount(text: string): number {
 
 function LensView({ lens }: { readonly lens: LensResult & { modelName: string } }) {
   const { t } = useTranslation('llm')
+  const detailId = useId()
+  const [selectedWord, setSelectedWord] = useState<number | null>(null)
   const byIndex = new Map(lens.impacts.map((item) => [item.wordIndex, item]))
+  const selected = selectedWord === null ? undefined : byIndex.get(selectedWord)
   // Normalised by the strongest supporting word, like every map in the Lab CV: the
   // colour says "more or less than the other words", never an absolute amount.
   const maxSupport = Math.max(0, ...lens.impacts.map((item) => item.impact))
@@ -263,11 +272,31 @@ function LensView({ lens }: { readonly lens: LensResult & { modelName: string } 
         {t('lens.baseline', { answer: lens.answer.text, percent: percent(lens.baseline) })}
       </p>
 
-      <p className="rounded-lg border border-border-subtle bg-white p-3 text-lg leading-10" data-testid="lens-text">
+      <p id={detailId} className="min-h-6 text-sm text-ink" aria-live="polite" data-testid="lens-word-detail">
+        {selected
+          ? t(selected.without === null ? 'lens.inspectUnmeasured' : 'lens.inspectMeasured', {
+              word: selected.word,
+              answer: lens.answer.text,
+              before: percent(lens.baseline),
+              after: percent(selected.without ?? 0),
+            })
+          : t('lens.inspectHint')}
+      </p>
+      <p className="rounded-lg border border-border-subtle bg-white p-3 text-lg" data-testid="lens-text">
         {lens.pieces.map((piece, index) => {
           if (piece.wordIndex === null) return <span key={index}>{piece.text}</span>
           const impact = byIndex.get(piece.wordIndex)
-          return <LensWord key={index} word={piece.text} impact={impact} maxSupport={maxSupport} />
+          return (
+            <LensWord
+              key={index}
+              word={piece.text}
+              impact={impact}
+              maxSupport={maxSupport}
+              selected={piece.wordIndex === selectedWord}
+              detailId={detailId}
+              onSelect={() => setSelectedWord(piece.wordIndex)}
+            />
+          )
         })}
       </p>
 
@@ -330,31 +359,39 @@ function LensWord({
   word,
   impact,
   maxSupport,
+  selected,
+  detailId,
+  onSelect,
 }: {
   readonly word: string
   readonly impact: WordImpact | undefined
   readonly maxSupport: number
+  readonly selected: boolean
+  readonly detailId: string
+  readonly onSelect: () => void
 }) {
-  const { t } = useTranslation('llm')
   if (!impact) return <span>{word}</span>
   const support = maxSupport > 0 ? Math.max(0, impact.impact) / maxSupport : 0
   const pushesAgainst = impact.impact < -NEGLIGIBLE_IMPACT
-  const title = t(impact.impact < 0 ? 'lens.wordTitleAgainst' : 'lens.wordTitle', {
-    word,
-    points: signedPoints(impact).replace('+', '').replace('−', ''),
-  })
+
   const coloured = impact.impact >= NEGLIGIBLE_IMPACT
   return (
-    <span
-      title={title}
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-controls={detailId}
+      onClick={onSelect}
+      onFocus={onSelect}
       className={[
-        'rounded',
-        coloured ? `px-0.5 ${supportLevel(support)}` : '',
+        'min-h-touch min-w-6 max-w-full cursor-pointer rounded px-0.5 text-left wrap-anywhere',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue',
+        coloured ? supportLevel(support) : 'text-ink hover:bg-surface-sunken',
+        selected ? 'ring-2 ring-blue ring-offset-1' : '',
         pushesAgainst ? 'underline decoration-blue decoration-dashed decoration-2 underline-offset-4' : '',
       ].join(' ')}
     >
       {word}
-    </span>
+    </button>
   )
 }
 

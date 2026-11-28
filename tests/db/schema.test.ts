@@ -123,10 +123,12 @@ suite("G3: no column can hold a learner's email, date of birth, or real name", (
     expect(offenders.map((c) => `${c.table_name}.${c.column_name}`)).toEqual([])
   })
 
-  it('has no column named for a date of birth or an age', () => {
-    const pattern = /(birth|dob|date_of_birth|age|birthday)/i
-    const offenders = columns.filter((c) => pattern.test(c.column_name))
-    expect(offenders.map((c) => `${c.table_name}.${c.column_name}`)).toEqual([])
+  it('stores only an optional integer birth year in anonymous research submissions', () => {
+    const pattern = /(birth|dob|(?:^|_)age(?:_|$))/i
+    const birthFields = columns.filter((c) => pattern.test(c.column_name))
+    expect(birthFields.map((c) => [c.table_name, c.column_name, c.data_type])).toEqual([
+      ['anonymous_quiz_submissions', 'birth_year', 'integer'],
+    ])
   })
 
   it('has no column named for a real name', () => {
@@ -138,13 +140,12 @@ suite("G3: no column can hold a learner's email, date of birth, or real name", (
     expect(offenders.map((c) => `${c.table_name}.${c.column_name}`)).toEqual([])
   })
 
-  it('has no consent or guardian column, because there is nothing to consent to', () => {
-    // TODO(CONSENT_MECHANISM) is closed: the application collects no learner
-    // personal data, so a consent column would be a field with no referent — and
-    // one that invited someone to start collecting the data it implies.
+  it('keeps research consent confined to anonymous submissions', () => {
     const pattern = /(consent|guardian|parent|phone|address|postcode|zip)/i
-    const offenders = columns.filter((c) => pattern.test(c.column_name))
-    expect(offenders.map((c) => `${c.table_name}.${c.column_name}`)).toEqual([])
+    const fields = columns.filter((c) => pattern.test(c.column_name))
+    expect(fields.map((c) => `${c.table_name}.${c.column_name}`)).toEqual([
+      'anonymous_quiz_submissions.country_consent',
+    ])
   })
 
   it('profiles holds no email, date of birth, or real name (SC-017)', async () => {

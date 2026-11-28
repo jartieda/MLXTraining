@@ -6,7 +6,7 @@ export const GEMMA4_ONNX_ID = 'onnx-community/gemma-4-E2B-it-ONNX'
 export const WEBLLM_MODEL_MAP: Record<WebLlmModelId, string> = {
   gemma: 'gemma-2-2b-it-q4f32_1-MLC',
   llama: 'Llama-3.2-3B-Instruct-q4f16_1-MLC',
-  qwen: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
+  qwen: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
 }
 
 /** Smaller ONNX builds of the same families, used on the CPU when WebGPU is unavailable. */
@@ -37,7 +37,7 @@ export const MODEL_DISPLAY_NAME: Record<'gpu' | 'cpu', Record<WebLlmModelId, str
   gpu: {
     gemma: 'Gemma 2 · 2B',
     llama: 'Llama 3.2 · 3B',
-    qwen: 'Qwen 2.5 · 3B',
+    qwen: 'Qwen 2.5 · 0.5B',
   },
   cpu: {
     gemma: 'Gemma 3 · 270M',

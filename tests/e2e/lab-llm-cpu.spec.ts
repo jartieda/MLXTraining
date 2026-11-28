@@ -1,11 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function mockQwenCpuLoad(page: Page): Promise<void> {
+async function mockQwenCpuLoad(page: Page, failCachedLoad = false): Promise<void> {
   await page.route(/\/onnx\.worker(?:-[^/]+)?\.(?:js|ts)(?:\?|$)/, route => route.fulfill({
     contentType: 'application/javascript',
     body: `
       self.onmessage = ({ data }) => {
         if (data.type !== 'load') return
+        if (${failCachedLoad} && !data.bypassCache) {
+          self.postMessage({ error: 'Failed to fetch', retryable: true })
+          return
+        }
         self.postMessage(data.model === 'qwen' ? { result: undefined } : { error: 'Expected Qwen' })
       }
     `,
@@ -30,10 +34,11 @@ test('loads Qwen automatically on a CPU-only device and reports the engine', asy
   await page.getByRole('button', { name: 'Gemma 4 E2B', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Qwen', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(ready).toBeVisible()
+  await expect(page.locator('#llm-prompts').getByRole('status')).toContainText(/webgpu.*qwen.*cpu/i)
 })
 
 test('automatically falls back to CPU when WebGPU exists but its model download fails', async ({ page }) => {
-  await mockQwenCpuLoad(page)
+  await mockQwenCpuLoad(page, true)
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', {
     value: { requestAdapter: () => Promise.resolve({}) },
   }))

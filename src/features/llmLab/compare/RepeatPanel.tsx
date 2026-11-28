@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { LlmAbortedError, type LlmEngine } from '../llmEngine'
@@ -10,10 +10,12 @@ const TEMPERATURE = 0.7
 export function RepeatPanel({
   engine,
   loadingModel,
+  actionStatus,
   onRunningChange,
 }: {
   readonly engine: LlmEngine | null
   readonly loadingModel: boolean
+  readonly actionStatus: ReactNode
   readonly onRunningChange?: (running: boolean) => void
 }) {
   const { t } = useTranslation('llm')
@@ -77,6 +79,8 @@ export function RepeatPanel({
 
   return (
     <section
+      id="llm-repeat"
+      tabIndex={-1}
       aria-labelledby={headingId}
       data-testid="repeat-panel"
       className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5"
@@ -121,6 +125,7 @@ export function RepeatPanel({
             {t('chat.stop')}
           </Button>
         ) : null}
+        {actionStatus}
         {running ? (
           <p role="status" className="inline-flex items-center gap-2 text-sm text-ink-muted">
             <span

@@ -20,7 +20,8 @@ Everything else follows from it:
   membership, project *metadata*, aggregate figures, lesson progress and reflection text — never a
   pixel and never a weight.
 - The remote schema has no `bytea` column and no column that could hold a learner's email address,
-  date of birth or real name. That is asserted by a structural test, not by review.
+  full date of birth or real name. The separate research questionnaire can store a voluntarily
+  shared birth year alongside country, with explicit consent and without an account ID.
 - The Content-Security-Policy uses `connect-src *` so browser runtimes can download WebLLM models
   from any origin. This also permits outbound requests from the browser to any host; CSP is no longer
   an egress boundary. Prompts and inference remain local in the current application code.
@@ -37,6 +38,14 @@ npm run fetch:llm        # optional: host Qwen 0.5B locally (~512 MB of weights)
 npm run fetch:llm -- --gemma4  # optional: also host Gemma 4 E2B for WebGPU (3.65 GB more)
 npm run dev
 ```
+
+If the browser cannot download model weights from Hugging Face, `npm run fetch:llm`
+prepares a copy of Qwen under `public/models/`. Serve those files from the site's
+`/models/` path, or from a static file host that permits CORS requests from the
+site. For a separate host, set `VITE_LLM_MODEL_BASE_URL` at build time to the URL
+of that directory, for example `https://models.example.org/models/`. Keep the
+model directories and their `ready.json` files together. Inference runs in the
+browser.
 
 To build and run the production image with Docker:
 

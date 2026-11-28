@@ -314,12 +314,6 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
           </div>
         ) : (
           <div className="flex flex-1 flex-col gap-2">
-            {!selectedClass ? (
-              <p role="alert" className="text-sm text-magenta">
-                {t('classes.selectFirst')}
-              </p>
-            ) : null}
-
             <Button onClick={() => void captureOne()} disabled={!canCapture} block>
               {t('camera.capture')}
             </Button>

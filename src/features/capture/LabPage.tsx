@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useSearchParams, useLocation, useNavigate, useParams } from 'react-router'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@/components/Button'
 import { TextLink } from '@/components/TextLink'
 import { useTranslation } from 'react-i18next'
@@ -18,13 +18,18 @@ import { useLab } from '@/features/lab/labStore'
 import { useBackbone } from '@/features/lab/useBackbone'
 import { useOwnerId } from '@/features/auth/session'
 import * as db from '@/lib/db'
-import { CvChallenges } from '@/features/cvLab/CvChallenges'
+import { CvChallengeGuide, CvChallenges } from '@/features/cvLab/CvChallenges'
 import { CvMissions } from '@/features/cvLab/CvMissions'
 import { challengeOfProject, datasetUrl, fetchManifest } from '@/features/cvLab/challenges'
 
 /** The same three tabs as the Lab LLM: tools, challenges and missions. */
 const LAB_TABS = ['tools', 'challenges', 'missions'] as const
 type LabTab = (typeof LAB_TABS)[number]
+
+function tabFromSearch(params: URLSearchParams): LabTab {
+  const tab = params.get('tab')
+  return tab === 'challenges' || tab === 'missions' ? tab : 'tools'
+}
 
 /**
  * The lab — US1's three panels in one screen.
@@ -42,9 +47,10 @@ type LabTab = (typeof LAB_TABS)[number]
 export function LabPage() {
   const { projectId } = useParams<{ projectId?: string }>()
   const navigate = useNavigate()
-  const { t } = useTranslation(['capture', 'training', 'testing', 'explaining', 'cvlab'])
-  const [tab, setTab] = useState<LabTab>('tools')
-  const [showChallenge, setShowChallenge] = useState(false)
+  const { t } = useTranslation(['capture', 'training', 'testing', 'explaining', 'cvlab', 'home'])
+  const { key: locationKey } = useLocation()
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState(() => tabFromSearch(searchParams))
   const [testPhotos, setTestPhotos] = useState<readonly { url: string; label: string }[]>([])
   const ownerId = useOwnerId()
 
@@ -86,6 +92,25 @@ export function LabPage() {
 
   useBackbone(settings.backboneAlpha)
 
+  useEffect(() => {
+    setTab(tabFromSearch(searchParams))
+  }, [locationKey, searchParams])
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, current: LabTab) {
+    const index = LAB_TABS.indexOf(current)
+    const length = LAB_TABS.length
+    const next = {
+      ArrowRight: LAB_TABS[(index + 1) % length],
+      ArrowLeft: LAB_TABS[(index + length - 1) % length],
+      Home: LAB_TABS[0],
+      End: LAB_TABS[length - 1],
+    }[event.key]
+    if (!next) return
+    event.preventDefault()
+    setTab(next)
+    document.getElementById(`cv-tab-${next}`)?.focus()
+  }
+
   // A project loaded from a challenge offers that challenge's test photos to explain.
   useEffect(() => {
     setTestPhotos([])
@@ -107,7 +132,7 @@ export function LabPage() {
   }, [projectId, t])
 
   useEffect(() => {
-    if (projectId) {
+    if (projectId || tab !== 'tools') {
       setResolvingDefaultProject(false)
       return
     }
@@ -129,7 +154,7 @@ export function LabPage() {
     return () => {
       live = false
     }
-  }, [projectId, ownerId, navigate])
+  }, [projectId, ownerId, navigate, tab])
 
   useEffect(() => {
     if (!projectId) return
@@ -160,7 +185,7 @@ export function LabPage() {
   // A challenge opens in the same layout as «Herramientas», with its classes already
   // loaded; the layout is rendered once, in whichever tab is showing it.
   const activeChallenge = projectId ? challengeOfProject(projectId) : null
-  const inChallengeView = tab === 'challenges' && showChallenge && activeChallenge !== null
+  const inChallengeView = tab === 'challenges' && searchParams.get('tab') === 'challenges' && activeChallenge !== null
 
   let tools: ReactNode
   if (!projectId) {
@@ -243,7 +268,6 @@ export function LabPage() {
             </ol>
           </nav>
           <h2 className="font-display text-2xl">{project?.name ?? ''}</h2>
-          <p className="text-sm text-ink-muted">{t('common:privacy.onDevice', { ns: 'common' })}</p>
         </header>
 
         {/* D4: after a detail-level change the cached embeddings are stale and are
@@ -293,9 +317,6 @@ export function LabPage() {
               <h2 id="panel-training" className="font-display text-lg">
                 {t('training:panelTitle', { ns: 'training' })}
               </h2>
-              <p className="text-sm text-ink-muted">
-                {t('training:panelIntro', { ns: 'training' })}
-              </p>
               <TrainPanel />
             </div>
           }
@@ -321,26 +342,19 @@ export function LabPage() {
               <h2 id="panel-explaining" className="font-display text-lg">
                 {t('explaining:panelTitle', { ns: 'explaining' })}
               </h2>
-              <p className="text-sm text-ink-muted">
-                {t('explaining:panelIntro', { ns: 'explaining' })}
-              </p>
-
-              {/* US2. Freezing comes before explaining because an explanation of a
-                live frame would describe a picture that no longer exists by the
-                time it renders. */}
-              <hr className="border-border-subtle" />
               <FreezeFrame
                 video={cameraActive ? videoRef.current : null}
                 frozen={frozen}
                 onFreeze={setFrozen}
                 testPhotos={testPhotos}
               />
-              <HeatmapView frozen={frozen} />
-
-              {/* US3. Below the single map on purpose: a learner meets one
-                explanation before being asked to compare two. */}
-              <hr className="border-border-subtle" />
-              <CompareView frozen={frozen} />
+              <div hidden={!frozen}>
+                <div className="flex flex-col gap-4">
+                  <HeatmapView frozen={frozen} />
+                  <hr className="border-border-subtle" />
+                  <CompareView frozen={frozen} />
+                </div>
+              </div>
             </div>
           }
         />
@@ -355,10 +369,10 @@ export function LabPage() {
           src="/icons/lab-cv-search.png"
           alt=""
           aria-hidden="true"
-          className="size-16 shrink-0 object-contain"
+          className="size-10 shrink-0 object-contain sm:size-16"
         />
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl">{t('cvlab:title')}</h1>
+          <h1 className="font-display text-2xl sm:text-3xl">{t('cvlab:title')}</h1>
           <p className="max-w-prose text-ink-muted">{t('cvlab:intro')}</p>
         </div>
       </header>
@@ -374,9 +388,10 @@ export function LabPage() {
             aria-selected={tab === id}
             aria-controls={`cv-panel-${id}`}
             variant={tab === id ? 'primary' : 'secondary'}
-            onClick={() => {
-              setTab(id)
-            }}
+            className="max-sm:px-2 max-sm:text-sm"
+            tabIndex={tab === id ? 0 : -1}
+            onKeyDown={(event) => handleTabKey(event, id)}
+            onClick={() => setTab(id)}
           >
             {t(`cvlab:tabs.${id}`)}
           </Button>
@@ -403,35 +418,23 @@ export function LabPage() {
               <Button
                 variant="secondary"
                 className="self-start"
-                onClick={() => {
-                  setShowChallenge(false)
-                }}
+                onClick={() => void navigate('/lab?tab=challenges')}
               >
                 {t('cvlab:challenges.back')}
               </Button>
               <h3 className="font-display text-xl">
                 {t(`cvlab:challenges.items.${activeChallenge}.title`)}
               </h3>
-              <p className="max-w-prose text-sm">{t(`cvlab:challenges.items.${activeChallenge}.story`)}</p>
-              <p className="max-w-prose text-sm">
-                <span className="font-medium">{t('cvlab:challenges.taskLabel')}</span>{' '}
-                {t(`cvlab:challenges.items.${activeChallenge}.task`)}
+              <p className="max-w-prose text-sm text-ink-muted">
+                {t('cvlab:challenges.instructions', { photosLabel: t('testing:freeze.testPhotos') })}
               </p>
-              <details className="text-sm">
-                <summary className="cursor-pointer font-medium">{t('cvlab:challenges.trapLabel')}</summary>
-                <p className="mt-1 max-w-prose text-ink-muted">
-                  {t(`cvlab:challenges.items.${activeChallenge}.trap`)}
-                </p>
-              </details>
+              <CvChallengeGuide challengeId={activeChallenge} />
             </div>
             {tools}
           </div>
         ) : (
           <CvChallenges
-            onLoaded={(id) => {
-              setShowChallenge(true)
-              void navigate(`/lab/${id}`)
-            }}
+            onLoaded={(id) => void navigate(`/lab/${id}?tab=challenges`)}
           />
         )}
       </div>
@@ -442,6 +445,14 @@ export function LabPage() {
         hidden={tab !== 'missions'}
       >
         <CvMissions onGoTo={setTab} />
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <Link to="/project-xai" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
+          {t('home:flow.project')}
+        </Link>
+        <Link to="/quiz?phase=post" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
+          {t('home:flow.after')}
+        </Link>
       </div>
     </div>
   )

@@ -3,7 +3,7 @@ import type { ModelTokenAlternative } from '../wordCompletion'
 
 /** One answer option of a closed question, as the learner reads it. */
 export interface AnswerOption {
-  /** Single-character label the model is asked to reply with: `A`, `B`, `C`… */
+  /** Single-character label the model is asked to reply with, such as `A` or `1`. */
   readonly letter: string
   readonly text: string
 }
@@ -34,10 +34,10 @@ export function buildOptionsPrompt(text: string, options: readonly AnswerOption[
   return `${text.trim()}\n\n${lines.join('\n')}\n\n${instruction}`
 }
 
-/** The letter a token stands for, if it is just a letter optionally followed by `)`, `.` or `:`. */
-function letterOf(token: string): string | null {
+/** A single option label, optionally followed by `)`, `.` or `:`. */
+function optionLabel(token: string): string | null {
   const cleaned = token.replace(/^(?:▁|Ġ|\s)+/u, '').trim()
-  const match = /^([A-Za-z])(?:[).:]|$)/u.exec(cleaned)
+  const match = /^\(?([A-Za-z0-9])(?:[).:]|$)/u.exec(cleaned)
   return match ? match[1]!.toUpperCase() : null
 }
 
@@ -52,7 +52,7 @@ export function scoreFromAlternatives(
     .map((alternative) => ({ token: alternative.token, probability: Math.exp(alternative.logprob) }))
 
   for (const { token, probability } of tokens) {
-    const letter = letterOf(token)
+    const letter = optionLabel(token)
     if (letter === null || !options.some((option) => option.letter.toUpperCase() === letter)) continue
     // " A" and "A" are different tokens that mean the same answer, so they add up.
     byLetter.set(letter, (byLetter.get(letter) ?? 0) + probability)

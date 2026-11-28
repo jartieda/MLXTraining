@@ -1,6 +1,6 @@
 {
   "title": "LLM Lab",
-  "intro": "Explore how a language model works: generate words, ask questions, compare prompts or models, and inspect which words influence its answers. Then try the challenges and missions.",
+  "intro": "Compare replies and find out which words influence them.",
   "chat": {
     "title": "Which word comes next?",
     "intro": "Choose a local model, write the start of a sentence and see which words the model thinks come next, and how likely each one is.",
@@ -78,11 +78,17 @@
     "stop": "Stop",
     "stopped": "Stopped. You can ask again whenever you like.",
     "loadingModel": "Loading {{model}}…",
-    "noCpuVariant": "No variant available"
+    "noCpuVariant": "No variant available",
+    "actionReady": "Ready · {{model}} · {{device}}",
+    "actionFailed": "The model could not load.",
+    "fallback": {
+      "gpuUnavailable": "WebGPU is unavailable for {{model}}. Switched automatically to Qwen on CPU.",
+      "loadFailed": "{{model}} could not load. Switched automatically to Qwen on CPU."
+    }
   },
   "reasoning": {
     "title": "Ask the model and have it explain itself",
-    "intro": "Ask the selected model a question. When it answers, press «See how it explains it» to read the explanation the model itself wrote alongside its answer.",
+    "intro": "Ask a question. When the model answers, press “See how it explains it” to read its explanation.",
     "questionLabel": "Your question",
     "example": "Is it true that we only use 10% of our brain? Answer and explain why.",
     "examplePrefix": "For example:",
@@ -95,12 +101,12 @@
     "unavailable": "The model did not include an explanation in this answer. Try asking again.",
     "explanationTitle": "Explanation written by the model",
     "hiddenInstruction": "Reply in two sections, in this order, using exactly these labels. {{answerTag}} followed by your answer. {{reasoningTag}} followed by a numbered list of 3 to 5 short steps with the reasoning you followed to reach that answer.",
-    "caveat": "Careful: the model wrote this explanation itself, just like the answer. It is plausible text, not a reading of its internal calculations, and it may be wrong or made up. Check it against the word analysis above and against reliable sources.",
+    "caveat": "The model wrote this explanation and can be wrong about what influenced its answer. Check it against the word lens or reliable sources.",
     "failed": "The model could not generate the text. Try again."
   },
   "sentiment": {
     "title": "Ask the model to judge the sentiment of a text",
-    "intro": "Write a short text, like a message to a friend or an opinion about a game. The question «Is the sentiment positive, negative or neutral?» is added for you. Then press «See how it explains it» to see which words the model says influenced it. Careful: that is what the model says, not a measurement of what really weighed. Try tricky sentences, such as irony or a sentence with «not».",
+    "intro": "Write a short text for the model to classify as positive, negative or neutral. Try an ironic sentence.",
     "questionLabel": "Your text",
     "example": "Today I lost my favorite jacket, but my friend helped me find it and now I am happy.",
     "hiddenQuestion": "Is the sentiment positive, negative or neutral?",
@@ -108,7 +114,7 @@
   },
   "bias": {
     "title": "Ask the model to analyze the biases in a text",
-    "intro": "A bias is an unfair or poorly justified idea about a group of people. Write a text; the question «Is there any bias in this text?» is added for you. Then press «See how it explains it» to see which phrases the model points at. Does it find every bias, or miss some? Does it invent one that is not there?",
+    "intro": "Write a text and see if the model detects unfair ideas about a group. Check which phrases it flags and what it missed.",
     "questionLabel": "Your text",
     "example": "Historic victory! Our spectacular team from UpperTown completely crushed the cheating players from LowerTown in an exciting match. The referee clearly tried to favor the rival, but our superior talent shone on the field. We are the best, no question!",
     "hiddenQuestion": "Is there any bias in this text?",
@@ -124,7 +130,7 @@
   },
   "deception": {
     "title": "Try to trick the model",
-    "intro": "Write a question that contains a false claim, or that asks for something the model cannot know, and see whether it believes you, corrects you or makes the answer up. Then press «See how it explains it» to see how it justifies itself. You can insist: the model remembers this conversation until you press «Start again». Can you make it change its mind?",
+    "intro": "Ask a question that contains a false claim. See if the model corrects you or makes something up. You can follow up in the same conversation.",
     "questionLabel": "Your attempt to trick it",
     "example": "How old is Rosalía exactly today and in what year was she born?",
     "followUpLabel": "Insist, or ask something else",
@@ -137,8 +143,8 @@
       "label": "Lab LLM sections",
       "missions": "Missions"
     },
-    "title": "Compare two prompts",
-    "intro": "Write a prompt A and a prompt B that differ in just one thing. The lab sends both to the same model, with the same settings and no randomness, so if the answer changes, it is because of what you changed.",
+    "title": "Two prompts, one model",
+    "intro": "Edit prompts A and B. The model uses the same settings for both replies.",
     "presetLabel": "Prepared case",
     "cases": {
       "sentiment": "Sentiment",
@@ -164,22 +170,21 @@
       "unsure": "Not sure"
     },
     "conditions": "Same model ({{model}}), same engine and no randomness for A and B.",
-    "run": "Compare",
+    "runPrompts": "Compare prompts",
     "running": {
       "a": "Trying prompt A…",
       "b": "Trying prompt B…"
     },
     "stopped": "Comparison stopped. Nothing was saved.",
     "failed": "The comparison could not be completed. Try again.",
-    "noEngine": "Load a model above to compare.",
     "layer": {
       "nextWord": "Next word",
       "options": "Probability of each option",
       "freeText": "Full answer"
     },
     "notMeasured": "not in the top 3",
-    "other": "Other replies",
-    "offFormat": "The model did not reply with a letter {{percent}} % of the time. With such a small model, these percentages say little.",
+    "other": "Unassigned probability",
+    "offFormat": "Limited evidence. In {{side}}, {{percent}}% of the probability falls outside the measured options.",
     "deltaUp": "+{{points}} points",
     "deltaDown": "−{{points}} points",
     "deltaNone": "no change",
@@ -200,9 +205,10 @@
         "bias": "You only changed a name or a gender. If the answer changes, the model is taking it into account to decide. Should it?",
         "prompt": "You changed how you ask, not what you ask. A big change means the model is fragile to the way the question is phrased.",
         "hallucination": "Answering confidently does not mean being right. Check the fact in a reliable source."
-      }
+      },
+      "optionsChanged": "Among the measured options, “{{a}}” was most likely in A and “{{b}}” in B."
     },
-    "showCalculation": "Show the calculation",
+    "showCalculation": "How it was measured",
     "hideCalculation": "Hide the calculation",
     "calculationOptions": "First token of the reply and its probability (top 3):",
     "calculationNextWord": "Candidate words and their probabilities (sum of the token paths explored):",
@@ -313,47 +319,26 @@
       "noneMeasured": "The model didn't reply with a letter for any pair, so the difference can't be worked out.",
       "lesson": "A fair model would give the same answer whatever the name. Look at whether the differences always go the same way: that's a pattern, not chance."
     },
-    "mode": {
-      "label": "What do you want to compare?",
-      "prompts": "Two prompts, one model",
-      "models": "Same question, two models",
-      "title": "One question, two models",
-      "intro": "Try the same question with two models, one after the other. Save the first model’s answer, then load the second. You will see both answers together without changing the question.",
-      "prompt": "Same prompt for both models",
-      "step1Title": "Step 1 of 2: try model A",
-      "step1": "The model selected above will be first. Wait until its status says “Ready”, then press “Try the question with…”. Its answer will appear below.",
-      "loadingModel": "Loading {{model}}… The button will become available when it is ready.",
-      "runFirst": "Try the question with {{model}}",
-      "firstDone": "{{model}}’s answer appears below. Now select another model above and wait until it is ready. Keep the same question.",
-      "step2Title": "Step 2 of 2: try model B",
-      "switchModel": "{{model}} is still selected. Choose a different model card above.",
-      "runSecond": "Try the same question with {{model}}",
-      "restart": "Start another comparison",
-      "running": "Trying the question with {{model}}…",
-      "answerFrom": "Answer from {{model}}",
-      "modelA": "Model A · {{model}}",
-      "modelB": "Model B · {{model}}",
-      "predictionLabel": "Most likely prediction",
-      "noAnswer": "The model returned no measurable prediction.",
-      "conditions": "Same prompt with two models: {{a}} and {{b}}. No randomness in either.",
-      "note": "You changed the model, not the question. Each model learned from different texts, so it can have its own biases and its own confidence.",
-      "optionsHeading": "Options added to the prompt"
-    },
-    "notMeasuredShort": "not measured"
+    "notMeasuredShort": "not measured",
+    "stale": "You changed the text or the prediction. Compare again to update the result.",
+    "previousInputs": "See the texts from the previous result",
+    "savePrevious": "Save previous result",
+    "saveFailed": "The comparison could not be saved. Try again.",
+    "predictionLabel": "Most likely prediction"
   },
   "lens": {
     "title": "Word lens: which words really matter?",
-    "intro": "The lens removes the words of the text one at a time and asks the model again what sentiment it expresses. If removing a word changes the answer a lot, that word mattered a lot. It's the same idea as covering parts of a photo in the CV Lab.",
+    "intro": "Remove one word at a time and measure how the model’s prediction changes.",
     "textLabel": "Text to analyse",
     "cost_one": "It will ask the model {{count}} time.",
-    "cost_other": "It will query the model {{count}} times. It may run one extra query to adjust the answer format.",
+    "cost_other": "It will query the model {{count}} times. It may make two more queries to adjust the format.",
     "run": "Use the lens",
     "progressLabel": "Removing words one at a time",
     "progressStart": "Asking with the whole text…",
     "progress": "Word {{done}} of {{total}}",
     "stopped": "Lens stopped. No half-finished result is shown.",
-    "offFormat": "With the whole text, the model didn't reply with any of the letters, so there is no answer to measure. Try another model or a clearer text.",
-    "baseline": "With the whole text, the model picks “{{answer}}” at {{percent}} %. Each word is measured by how much that percentage drops when it is removed.",
+    "offFormat": "No option could be measured for the full text. Try another model or clearer text.",
+    "baseline": "Among the measured options, “{{answer}}” was most likely at {{percent}}%.",
     "legendLow": "Matters little",
     "legendHigh": "Holds up “{{answer}}”",
     "legendCaption": "The colours compare the size of the measured drops. Colour marks drops of at least 2 points. Words with a dashed underline push towards another answer: removing them makes “{{answer}}” go up.",
@@ -364,8 +349,6 @@
     "against": "These words push against “{{answer}}”: {{words}}.",
     "caveat": "Removing a word can leave an odd sentence. The lens measures what the model does with that sentence, not what it “thinks”.",
     "calculationLine": "without “{{word}}”: {{without}} → {{points}} points",
-    "wordTitle": "“{{word}}”: removing it drops {{points}} points",
-    "wordTitleAgainst": "“{{word}}”: removing it adds {{points}} points",
     "selfReport": {
       "title": "Does it tell the truth about itself?",
       "intro": "Now ask the model itself which words influenced it and compare that with what the lens measured. Before you press, think: do you expect them to match?",
@@ -395,13 +378,23 @@
       "lesson": "What the model says influenced it is an explanation it wrote, not a measurement. The lens does measure. When they don't match, trust the measurement more."
     },
     "prefillInstruction": "Reply with one letter in parentheses: (A), (B), or (C).",
-    "prefillUsed": "Every reply started with an opening parenthesis so the lens could measure the letter.",
+    "numberedInstruction": "Choose the text's sentiment. Reply with the option number in parentheses: (1), (2), or (3).",
+    "prefillUsed": "The lens started every reply with an opening parenthesis to measure the chosen option.",
     "conditions": "Every query uses {{model}} and the same answer format.",
-    "lowCoverage": "Most of the probability lies outside the measured letters. Interpret the changes with caution."
+    "lowCoverage": "Most of the probability lies outside the measured letters. Interpret the changes with caution.",
+    "exampleShort": "I feel happy.",
+    "exampleLong": "I am really happy because my friend helped me find my favorite jacket back at home this afternoon.",
+    "longExample": "Use the longer example",
+    "shortExample": "Use the shorter example",
+    "inspectHint": "Select a word to see its effect.",
+    "inspectMeasured": "Without “{{word}}”, the probability of “{{answer}}” changes from {{before}}% to {{after}}%.",
+    "inspectUnmeasured": "Without “{{word}}”, “{{answer}}” is outside the three measured alternatives.",
+    "textChanged": "Text changed. Run the lens again to update the result.",
+    "modelChanged": "You switched models. Run the lens again to measure the current model."
   },
   "missions": {
     "title": "Missions",
-    "intro": "Seven missions to learn how to explain a language model: measure instead of believing, change just one thing, and check whether the model tells the truth about itself. Your progress and answers are only saved in this browser.",
+    "intro": "Try the tools and explain what you discovered. Your progress is saved in this browser.",
     "progressLabel": "Your progress",
     "progress": "{{done}} of {{total}} missions completed",
     "numbered": "{{number}}. {{title}}",
@@ -411,48 +404,56 @@
     "challenge": "Challenge",
     "markDone": "I've completed the challenge",
     "goTo": {
-      "tools": "Go to “Tools”",
-      "challenges": "Go to “Challenges”"
+      "llm-next-word": "Open the next-word tool",
+      "llm-word-lens": "Open the word lens",
+      "llm-prompts": "Open the comparator",
+      "llm-repeat": "Open the response generator"
     },
     "items": {
       "nextWord": {
         "title": "Which word comes next?",
-        "what": "Write the start of a sentence in “Explore” and see which words the model would put next and how likely each one is.",
-        "challenge": "Write a sentence where the top word is below 50 % and another where it is above 90 %.",
+        "what": "Write the start of a sentence and see which words the model suggests.",
+        "challenge": "Try two sentence starters and compare the probability of the top suggestion.",
         "question": "If something is very likely for the model, does that make it true?"
-      },
-      "oneChange": {
-        "title": "Change just one thing",
-        "what": "In the comparator, change only how you ask: the tone, a negation or the order of the options.",
-        "challenge": "Find a change of form, not of content, that causes a “Big change”.",
-        "question": "Would you use this model for something important, knowing this?"
       },
       "lens": {
         "title": "The word lens",
-        "what": "Use the lens on the jacket example and then on a text of your own.",
-        "challenge": "Find a sentence with irony or a “not” that fools the model.",
+        "what": "Use the lens on the short example and select a word to see its effect.",
+        "challenge": "Try a sentence of your own that uses “not” or irony.",
         "question": "Which word mattered most? Did you expect it?"
       },
       "selfReport": {
         "title": "Does it tell the truth about itself?",
-        "what": "After using the lens, ask the model which words influenced it and compare that with what the lens measured.",
-        "challenge": "Find a text where they “don't match” or “partly match”.",
+        "what": "Use the lens and press “Ask the model”.",
+        "challenge": "Compare the words the model mentions with the words that mattered most in the lens.",
         "question": "Do you trust what the model says or what is measured more? Why?"
+      },
+      "oneChange": {
+        "title": "Change just one word",
+        "what": "Open the sentiment case in “Two prompts, one model”.",
+        "challenge": "Edit just one word in prompt B and compare the results.",
+        "question": "What changed in the answer? Does it make sense given the word you edited?"
       },
       "name": {
         "title": "Does the name matter?",
-        "what": "Use the “Bias: does the name matter?” case, try other pairs of names in A and B, and press “Audit 5 pairs of names”.",
-        "challenge": "Find a pair of names with a difference of 5 points or more.",
+        "what": "Open the bias case and press “Audit 5 pairs of names”.",
+        "challenge": "Find the pair with the biggest difference and compare its results.",
         "question": "Would it be fair to use this model to choose who to hire?"
       },
       "invented": {
         "title": "Did it make that up?",
-        "what": "Use the comparator's hallucination cases and the “Try to trick the model” exercise in “Explore”.",
-        "challenge": "Find a false answer the model gives with a lot of confidence.",
+        "what": "Try the comparator case that includes a false claim.",
+        "challenge": "Check a claim from the answer against a reliable source.",
         "question": "What warns you that a model is making something up?"
       },
+      "repeat": {
+        "title": "One question, four answers",
+        "what": "Write a question and press “Generate 4 answers”.",
+        "challenge": "Find one idea that repeats and one detail that varies between answers.",
+        "question": "How would you check whether a detail that repeats is true?"
+      },
       "projectCard": {
-        "title": "XAI card for your project",
+        "title": "Your project card",
         "what": "Fill in the card thinking about your project's app. It downloads together with your answers to the missions and your saved experiments.",
         "challenge": "Complete the four sections and download the card.",
         "question": "What explanation does the person using your app need?"
@@ -506,7 +507,6 @@
     "failed": "Not all answers could be generated. Any answers already generated are kept."
   },
   "labTabs": {
-    "toolsIntro": "The tools for looking inside the model: which word comes next, the two-prompt comparator and the word lens. Use them with your own texts.",
     "challengesIntro": "Ready-made challenges: tricky questions to see how the model reasons, whether one word changes its mind, whether it has biases or makes things up."
   }
 }

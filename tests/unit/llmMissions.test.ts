@@ -16,8 +16,10 @@ import es from '@/locales/es/llm.json'
 import en from '@/locales/en/llm.json'
 
 describe('Lab LLM missions', () => {
-  it('are seven, each with every text in both languages', () => {
-    expect(MISSIONS).toHaveLength(7)
+  it('follow the tool order, each with every text in both languages', () => {
+    expect(MISSIONS.map(({ id }) => id)).toEqual([
+      'nextWord', 'lens', 'selfReport', 'oneChange', 'name', 'invented', 'repeat', 'projectCard',
+    ])
     for (const locale of [es, en]) {
       for (const mission of MISSIONS) {
         const item = (locale.missions.items as Record<string, Record<string, string>>)[mission.id]
@@ -32,7 +34,10 @@ describe('Lab LLM missions', () => {
   it('only point at presets that exist', () => {
     const ids = new Set(COMPARE_PRESETS.map((preset) => preset.id))
     for (const mission of MISSIONS) {
-      if (mission.target?.presetId) expect(ids.has(mission.target.presetId), mission.id).toBe(true)
+      const { target } = mission
+      if (target?.anchor === 'llm-prompts') {
+        expect(ids.has(target.presetId), mission.id).toBe(true)
+      }
     }
   })
 
@@ -72,8 +77,8 @@ describe('Lab LLM missions', () => {
       ],
       reflectionsHeading: 'Lo que he aprendido',
       reflections: [
-        { mission: '3. La lupa', question: '¿Qué palabra pesaba más?', answer: 'contenta' },
-        { mission: '4. ¿Dice la verdad?', question: '¿Te fías?', answer: '' },
+        { mission: '2. La lupa', question: '¿Qué palabra pesaba más?', answer: 'contenta' },
+        { mission: '3. ¿Dice la verdad?', question: '¿Te fías?', answer: '' },
       ],
       experimentsHeading: 'Mis experimentos',
       experiments: [experiment],
@@ -84,7 +89,7 @@ describe('Lab LLM missions', () => {
     expect(markdown).toContain('# Ficha XAI de mi proyecto')
     expect(markdown).toContain('## ¿Qué decide tu app?\n\nQué canción escuchar')
     expect(markdown).toContain('## ¿A quién afecta?\n\n_Sin completar_')
-    expect(markdown).toContain('**3. La lupa.** ¿Qué palabra pesaba más?\n\ncontenta')
+    expect(markdown).toContain('**2. La lupa.** ¿Qué palabra pesaba más?\n\ncontenta')
     // Unanswered questions are left out rather than listed empty.
     expect(markdown).not.toContain('¿Te fías?')
     expect(markdown).toContain('- biasName: La respuesta más probable es otra.')
