@@ -50,7 +50,7 @@
   },
   "project": {
     "title": "Mi ficha de proyecto",
-    "intro": "Aplica lo que probaste a tu proyecto. La ficha se guarda en este dispositivo.",
+    "intro": "Aplica lo que probaste a tu proyecto. La ficha se guarda en este dispositivo; puedes compartir una copia por separado.",
     "questions": {
       "technology": {
         "label": "¿Qué tipo de tecnología usas y para qué?"
@@ -66,9 +66,6 @@
       },
       "whatIsBias": {
         "label": "¿Qué es un sesgo?"
-      },
-      "xaiInProject": {
-        "label": "¿Cómo afecta la XAI a tu proyecto?"
       }
     },
     "progress": "{{done}} de {{total}} respondidas",
@@ -80,6 +77,14 @@
     "priorNotes": "Respuestas anteriores",
     "loading": "Abriendo la ficha…",
     "saveFailed": "No se pudo guardar la ficha. Puedes descargarla.",
+    "cloud": {
+      "title": "Compartir el cuestionario de tu proyecto",
+      "intro": "Puedes enviar una copia a Google Cloud con los campos de la ficha, las reflexiones de Misiones y los resúmenes de experimentos guardados; no se envían los prompts. La copia local se conserva y no se envían datos antiguos automáticamente.",
+      "consent": "Acepto enviar estos campos, reflexiones y resúmenes de experimentos a Google Cloud. Los prompts no se envían. Se conservarán hasta su eliminación manual. No incluyas nombres ni datos de contacto en los textos.",
+      "send": "Enviar cuestionario del proyecto",
+      "sending": "Enviando…",
+      "sent": "Cuestionario enviado y guardado en Google Cloud."
+    },
     "fields": {
       "decides": "¿Qué decide tu proyecto?",
       "affects": "¿A quién afecta?",
@@ -97,7 +102,7 @@
       "pre": "Tres preguntas y una reflexión para empezar.",
       "post": "Doce preguntas y una reflexión."
     },
-    "research": "Se envían las respuestas cerradas, las escalas, el país y el año de nacimiento si lo indicas. El código y lo que escribiste quedan en este dispositivo.",
+    "research": "Si aceptas, se enviará a Google Cloud el intento completo: códigos de participante y grupo, respuestas, escalas, reflexiones escritas, país y año de nacimiento si lo indicas. La copia local se conserva; los intentos guardados anteriormente no se envían automáticamente.",
     "participantLabel": "Tu código (opcional)",
     "groupLabel": "Código del grupo (opcional)",
     "start": "Empezar",
@@ -327,17 +332,18 @@
     "openQuestion": "Explica con tus palabras qué es la IA explicable y para qué sirve.",
     "openQuestionRubric": "Rúbrica orientativa (0–2): 0 = no lo explica o es incorrecto; 1 = dice que ayuda a entender decisiones; 2 = explica que ayuda a entender decisiones concretas y a detectar errores o sesgos.",
     "country": {
-      "consent": "Acepto compartir estos datos para un análisis agregado.",
       "label": "Selecciona tu país",
       "choose": "Selecciona un país"
     },
+    "submitConsent": "Acepto enviar el intento completo, incluidos mis códigos y respuestas escritas, a Google Cloud para su análisis. Se conservará hasta su eliminación manual. No incluyas nombres ni datos de contacto en las respuestas.",
     "finish": "Ver mi resultado",
-    "submitting": "Enviando respuestas anónimas al servidor…",
-    "submitted": "Respuestas enviadas al servidor para analizar resultados agregados.",
+    "submitting": "Enviando respuestas a Google Cloud…",
+    "submitted": "Respuestas enviadas y guardadas en Google Cloud.",
     "submitFailed": "El cuestionario sigue guardado en este dispositivo, pero no se pudo enviar al servidor.",
     "submitNotConfigured": "La conexión con el servidor no está configurada. El cuestionario no se ha enviado.",
-    "submitMigrationMissing": "El servidor del cuestionario necesita una actualización para recibir estos datos.",
-    "submitPermissions": "El servidor rechazó el envío por permisos. Revisa la configuración de la migración 0004.",
+    "submitInvalid": "El servidor no pudo validar el envío. El cuestionario sigue guardado en este dispositivo.",
+    "submitOrigin": "El servidor rechazó el origen de esta página. El cuestionario sigue guardado en este dispositivo.",
+    "submitStorageUnavailable": "La base de datos no está disponible ahora. El cuestionario sigue guardado en este dispositivo.",
     "submitNetworkError": "No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.",
     "doneTitle": "Tu resultado",
     "downloadCsv": "Descargar resultado (CSV)",
@@ -358,15 +364,14 @@
     "blank": "Sin responder",
     "yourAnswer": "Tu respuesta fue «{{answer}}».",
     "checkInResult": "En las 3 preguntas comunes pasaste de {{before}}/{{total}} a {{after}}/{{total}}.",
-    "researchTitle": "Compartir para investigación (opcional)",
-    "sendResearch": "Enviar a la investigación",
+    "researchTitle": "Enviar a Google Cloud (opcional)",
+    "sendResearch": "Enviar respuestas",
     "researchIncomplete": "Para enviar el cuestionario final, responde las 12 preguntas. Puedes elegir «No lo sé».",
     "draftUnsaved": "El navegador no pudo guardar el borrador.",
     "resultUnsaved": "El navegador no pudo guardar el resultado. Puedes descargarlo.",
-    "researchInitial": "Se envían las escalas, el país y el año de nacimiento si lo indicas. El código y tus respuestas al cuestionario quedan en este dispositivo.",
+    "researchInitial": "Si aceptas, se enviará a Google Cloud el intento inicial completo: códigos, respuestas, escalas, reflexión escrita, país y año de nacimiento si lo indicas. La copia local se conserva y los intentos anteriores no se envían automáticamente.",
     "questions": "Preguntas",
     "birthYear": "Año de nacimiento (opcional)",
-    "nextWordLink": "¿Qué palabra viene después?",
     "resume": "Continuar",
     "initialCodeHint": "Sirve para comparar tus respuestas con las del final. Escribe el código de participante que te dieron. Si lo dejas vacío, el navegador genera uno al azar de ocho caracteres al empezar.",
     "finalCodeHint": "Para comparar tus respuestas, usa el código del inicial en este mismo navegador. Si indicaste un grupo, escribe el mismo.",

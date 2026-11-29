@@ -9,7 +9,7 @@ import {
   QUIZ_ITEMS,
   QUIZ_VERSION,
   scoreAttempt,
-  toAnonymousQuizSubmission,
+  toQuizCloudSubmission,
   type QuizAttempt,
 } from '@/features/quiz/quiz'
 
@@ -66,8 +66,8 @@ describe('learning questionnaire', () => {
     const csv = attemptsToCsv([initial])
     expect(csv).toContain('pre_q2_answer,pre_q6_answer,pre_q9_answer')
     expect(csv.trim()).toContain(',b,b,idk')
-    expect(toAnonymousQuizSubmission(initial, 'submission-uuid', 'ES', true).answers).toEqual({})
-    expect(toAnonymousQuizSubmission(initial, 'submission-uuid', 'ES', true)).not.toHaveProperty('checkIn')
+    expect(toQuizCloudSubmission(initial, 'ES', true).answers).toEqual({})
+    expect(toQuizCloudSubmission(initial, 'ES', true)).toHaveProperty('checkIn', initial.checkIn)
   })
 
   it('keeps participant codes free of names, accents and spaces', () => {
@@ -75,48 +75,50 @@ describe('learning questionnaire', () => {
     expect(normalizeCode('g-2b!')).toBe('G-2B')
   })
 
-  it('only sends structured quiz data with country and birth year after consent', () => {
-    const submission = toAnonymousQuizSubmission(
+  it('includes the full attempt with country and birth year after consent', () => {
+    const submission = toQuizCloudSubmission(
       attempt({
         phase: 'post',
         language: 'es-ES',
         answers: { q1: 'b' },
         likert: { l1: 4 },
       }),
-      'submission-uuid',
       'ES',
       true,
       2012,
     )
 
     expect(submission).toEqual({
-      id: 'submission-uuid',
+      id: 'x',
       version: QUIZ_VERSION,
+      participant: 'A-01',
+      group: 'G1',
       phase: 'post',
       quizType: 'basic',
       language: 'es',
       answers: { q1: 'b' },
       likert: { l1: 4 },
+      openAnswer: 'Sirve para "entender", creo',
+      confidence: {},
+      openAnswers: { xai: '', bias: '' },
       countryCode: 'ES',
-      countryConsent: true,
       birthYear: 2012,
+      consentGiven: true,
+      consentVersion: 'questionnaire-consent-v1',
+      startedAt: '2026-11-12T10:00:00.000Z',
+      finishedAt: '2026-11-12T10:08:30.000Z',
     })
-    expect(submission).not.toHaveProperty('participant')
-    expect(submission).not.toHaveProperty('group')
-    expect(submission).not.toHaveProperty('openAnswer')
-    expect(submission).not.toHaveProperty('startedAt')
-    expect(submission).not.toHaveProperty('finishedAt')
   })
 
   it('allows an omitted year and rejects invalid years', () => {
-    expect(toAnonymousQuizSubmission(attempt(), 'submission-uuid', 'ES', true).birthYear).toBeNull()
+    expect(toQuizCloudSubmission(attempt(), 'ES', true).birthYear).toBeNull()
     for (const year of [1899, 2012.5, new Date().getUTCFullYear() + 1]) {
-      expect(() => toAnonymousQuizSubmission(attempt(), 'submission-uuid', 'ES', true, year)).toThrow(/valid birth year/i)
+      expect(() => toQuizCloudSubmission(attempt(), 'ES', true, year)).toThrow(/valid birth year/i)
     }
   })
 
-  it('refuses to create a submission without country consent', () => {
-    expect(() => toAnonymousQuizSubmission(attempt(), 'submission-uuid', 'ES', false)).toThrow(
+  it('refuses to create a submission without explicit consent', () => {
+    expect(() => toQuizCloudSubmission(attempt(), 'ES', false)).toThrow(
       /country and explicit consent are required/i,
     )
   })

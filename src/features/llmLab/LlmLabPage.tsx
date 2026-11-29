@@ -358,6 +358,7 @@ export function LlmLabPage() {
         <div className="flex flex-col gap-4">
           <fieldset className="@container min-w-0">
             <legend className="text-sm font-semibold text-ink">{t('chat.modelLabel')}</legend>
+            <p className="mt-1 max-w-prose text-sm text-ink-muted">{t('chat.modelHint')}</p>
             <div role="group" aria-label={t('chat.modelLabel')} className="mt-2 grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2 @min-[37.5rem]:grid-cols-4">
               {MODEL_ORDER.map((modelId) => {
                 const selected = selectedModel === modelId

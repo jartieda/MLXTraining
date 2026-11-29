@@ -106,13 +106,26 @@ export default tseslint.config(
   // disableTypeChecked into the same object would replace languageOptions wholesale and
   // silently drop the Node globals set alongside it.
   {
-    files: ['scripts/**/*.mjs', 'eslint-rules/**/*.js', 'eslint.config.js', '*.config.js'],
+    files: [
+      'scripts/**/*.mjs',
+      'api/**/*.mjs',
+      'public/runtime-config.js',
+      'eslint-rules/**/*.js',
+      'eslint.config.js',
+      '*.config.js',
+    ],
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ['*.config.{ts,js}', 'scripts/**/*.mjs', 'eslint-rules/**/*.js'],
+    files: ['*.config.{ts,js}', 'scripts/**/*.mjs', 'eslint-rules/**/*.js', 'api/**/*.mjs'],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    files: ['public/runtime-config.js'],
+    languageOptions: {
+      globals: globals.browser,
     },
   },
 )

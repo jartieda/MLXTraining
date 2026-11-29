@@ -80,6 +80,19 @@ jobs:
       # scenarios are contracts rather than extras.
       - run: npm run test:db
 
+  questionnaire-api:
+    name: Questionnaire API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --prefix api
+      - run: npm run test:api
+
   e2e:
     name: End-to-end, accessibility and no-egress
     runs-on: ubuntu-latest

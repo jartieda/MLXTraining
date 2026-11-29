@@ -1,7 +1,7 @@
 /**
  * The initial quiz saves a short check-in and the final quiz gives feedback. Both
  * save a written reflection locally so learners can compare their explanations.
- * The optional research payload contains only the supported structured fields.
+ * The optional cloud submission includes the full attempt only after explicit consent.
  *
  * Bump QUIZ_VERSION whenever an item, an option or the correct answer changes, so files
  * from different versions are never pooled by mistake.
@@ -9,6 +9,7 @@
 
 export const QUIZ_VERSION = '2026-11-v5'
 export const MIN_BIRTH_YEAR = 1900
+export const CONSENT_VERSION = 'questionnaire-consent-v1'
 
 export const OPTION_IDS = ['a', 'b', 'c', 'd'] as const
 export type OptionId = (typeof OPTION_IDS)[number]
@@ -99,27 +100,21 @@ export interface QuizAttempt {
   readonly openAnswers?: Readonly<Record<AdvancedOpenQuestion, string>>
 }
 
-export interface AnonymousQuizSubmission {
-  readonly id: string
-  readonly version: string
-  readonly phase: QuizPhase
-  readonly quizType: QuizType
+export interface QuizCloudSubmission extends QuizAttempt {
   readonly language: 'en' | 'es'
-  readonly answers: Readonly<Record<string, Choice | null>>
-  readonly likert: Readonly<Record<string, number | null>>
   readonly countryCode: string
-  readonly countryConsent: true
   readonly birthYear: number | null
+  readonly consentGiven: true
+  readonly consentVersion: string
 }
 
-export function toAnonymousQuizSubmission(
+export function toQuizCloudSubmission(
   attempt: QuizAttempt,
-  submissionId: string,
   countryCode: string,
-  countryConsent: boolean,
+  consentGiven: boolean,
   birthYear: number | null = null,
-): AnonymousQuizSubmission {
-  if (!countryConsent || !/^[A-Z]{2}$/.test(countryCode)) {
+): QuizCloudSubmission {
+  if (!consentGiven || !/^[A-Z]{2}$/.test(countryCode)) {
     throw new Error('A country and explicit consent are required to submit the quiz.')
   }
 
@@ -128,16 +123,12 @@ export function toAnonymousQuizSubmission(
   }
 
   return {
-    id: submissionId,
-    version: attempt.version,
-    phase: attempt.phase,
-    quizType: attempt.quizType,
+    ...attempt,
     language: attempt.language.toLowerCase().startsWith('es') ? 'es' : 'en',
-    answers: { ...attempt.answers },
-    likert: { ...attempt.likert },
     countryCode,
-    countryConsent: true,
     birthYear,
+    consentGiven: true,
+    consentVersion: CONSENT_VERSION,
   }
 }
 

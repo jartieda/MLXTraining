@@ -21,6 +21,29 @@ variable "image" {
   type        = string
 }
 
+variable "questionnaire_api_image" {
+  description = "Imagen Docker del backend de cuestionarios."
+  type        = string
+}
+
+variable "questionnaire_api_service_name" {
+  description = "Nombre del servicio API de cuestionarios en Cloud Run."
+  type        = string
+  default     = "mlxtraining-questionnaire-api"
+}
+
+variable "questionnaire_database_location" {
+  description = "Ubicación permanente de la base Firestore (default)."
+  type        = string
+  default     = "europe-west1"
+}
+
+variable "questionnaire_allowed_origins" {
+  description = "Orígenes web autorizados para enviar cuestionarios."
+  type        = list(string)
+  default     = ["https://aix-lab.org", "https://www.aix-lab.org"]
+}
+
 variable "environment" {
   description = "Entorno para la app."
   type        = string

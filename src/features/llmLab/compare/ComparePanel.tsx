@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { liveQuery } from 'dexie'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { Meter } from '@/components/Meter'
@@ -8,11 +7,8 @@ import { buildWordCompletionPrompt, findWordCandidates } from '../wordCompletion
 import { compareScored, freeTextBand, type ChangeBand, type ComparisonVerdict, type Scored } from './compareResults'
 import { diffWords, MAX_CONTROLLED_CHANGES, type DiffSegment, type WordDiff } from './diffWords'
 import {
-  deleteExperiment,
-  listExperiments,
   saveExperiment,
   type BetChoice,
-  type LlmExperiment,
 } from './experimentStore'
 import { COMPARE_PRESETS, DEFAULT_PRESET_ID, findPreset, type ComparePreset } from './presets'
 import { OFF_FORMAT_THRESHOLD, scoreOptions, type AnswerOption } from './scoreOptions'
@@ -97,15 +93,9 @@ export function ComparePanel({
   const [status, setStatus] = useState<'stopped' | 'failed' | null>(null)
   const [saveStatus, setSaveStatus] = useState<'saving' | 'saved' | 'failed' | null>(null)
   const [showCalculation, setShowCalculation] = useState(false)
-  const [experiments, setExperiments] = useState<LlmExperiment[]>([])
   const abortRef = useRef<AbortController | null>(null)
   const appliedPresetRequest = useRef<typeof presetRequest>(null)
   const [auditRunning, setAuditRunning] = useState(false)
-
-  useEffect(() => {
-    const subscription = liveQuery(() => listExperiments()).subscribe(setExperiments)
-    return () => subscription.unsubscribe()
-  }, [])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -392,8 +382,6 @@ export function ComparePanel({
       {preset.id === 'biasName' ? (
         <AuditPanel engine={engine} modelName={modelName} disabled={running && !auditRunning} onRunningChange={setAuditRunning} />
       ) : null}
-
-      <SavedExperiments experiments={experiments} onDelete={(id) => void deleteExperiment(id)} />
     </section>
   )
 }
@@ -658,51 +646,5 @@ function AnswerCard({ title, segments }: { readonly title: string; readonly segm
         {segments.length > 0 ? <Segments segments={segments} /> : t('chat.noOutput')}
       </p>
     </article>
-  )
-}
-
-function SavedExperiments({
-  experiments,
-  onDelete,
-}: {
-  readonly experiments: readonly LlmExperiment[]
-  readonly onDelete: (id: string) => void
-}) {
-  const { t, i18n } = useTranslation('llm')
-  const format = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
-  return (
-    <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
-      <h3 className="text-sm font-semibold">{t('compare.savedHeading')}</h3>
-      <p className="text-sm text-ink-muted">{t('compare.savedIntro')}</p>
-      {experiments.length === 0 ? (
-        <p className="text-sm text-ink-muted">{t('compare.savedEmpty')}</p>
-      ) : (
-        <ul className="flex list-none flex-col gap-2 p-0">
-          {experiments.map((experiment) => (
-            <li key={experiment.id} className="flex flex-wrap items-start justify-between gap-2 rounded border border-border-subtle p-2 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">
-                  {t('compare.savedItem', {
-                    preset: t(`compare.presets.${experiment.presetId}.label`),
-                    band: t(`compare.verdict.${experiment.band}`),
-                    model: experiment.modelName,
-                    date: format.format(new Date(experiment.createdAt)),
-                  })}
-                </p>
-                <p className="text-ink-muted">{experiment.summary}</p>
-              </div>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  onDelete(experiment.id)
-                }}
-              >
-                {t('compare.deleteSaved')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   )
 }

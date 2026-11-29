@@ -21,7 +21,7 @@
     "questionnaires": {
       "title": "Cuestionarios",
       "subtitle": "Inicial, final y de tu proyecto",
-      "body": "Reflexiona sobre la XAI y aplica lo aprendido a tu proyecto. Tus respuestas del proyecto se guardan en este dispositivo y puedes descargarlas.",
+      "body": "Reflexiona sobre la XAI y aplica lo aprendido a tu proyecto. Las respuestas se quedan en este dispositivo salvo que elijas compartirlas con Google Cloud.",
       "cta": "Ir a Cuestionarios"
     }
   },

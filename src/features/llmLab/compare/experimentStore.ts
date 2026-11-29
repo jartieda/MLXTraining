@@ -73,6 +73,10 @@ export async function listExperiments(limit = SHOWN_EXPERIMENTS): Promise<LlmExp
   return database.experiments.orderBy('createdAt').reverse().limit(limit).toArray()
 }
 
+export async function listAllExperiments(): Promise<LlmExperiment[]> {
+  return database.experiments.orderBy('createdAt').reverse().toArray()
+}
+
 export async function deleteExperiment(id: string): Promise<void> {
   await database.experiments.delete(id)
 }

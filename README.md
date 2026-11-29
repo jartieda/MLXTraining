@@ -14,14 +14,16 @@ default that a feature flag could change — it is the first principle of
 
 Everything else follows from it:
 
-- Training, inference, Grad-CAM and occlusion all run in the browser. There is **no first-party
-  server**, and adding one is forbidden rather than discouraged.
+- Training, inference, Grad-CAM and occlusion all run in the browser. The only first-party API is
+  the optional, write-only questionnaire service; it never receives images, models, or prompts.
 - Photographs, embeddings and weights live in IndexedDB. Supabase holds identity, classroom
   membership, project *metadata*, aggregate figures, lesson progress and reflection text — never a
-  pixel and never a weight.
-- The remote schema has no `bytea` column and no column that could hold a learner's email address,
-  full date of birth or real name. The separate research questionnaire can store a voluntarily
-  shared birth year alongside country, with explicit consent and without an account ID.
+  pixel and never a weight. Firestore holds questionnaire submissions only when a learner opts in
+  for that individual submission.
+- Questionnaire records can contain participant/group codes, country, optional birth year, answers, free text, and saved experiment
+summaries. LLM prompts are excluded. Codes and written responses are not guaranteed to be anonymous. The database has no
+  read endpoint; its API identity can only create database records, direct client access is denied,
+  and records are retained until manual deletion.
 - The Content-Security-Policy uses `connect-src *` so browser runtimes can download WebLLM models
   from any origin. This also permits outbound requests from the browser to any host; CSP is no longer
   an egress boundary. Prompts and inference remain local in the current application code.
@@ -60,9 +62,9 @@ variables at build time with `--build-arg VITE_SUPABASE_URL=...` and
 so do not pass service-role credentials.
 
 The local labs and downloadable quiz results work with no account and no Supabase configuration —
-that is FR-023, not a degraded mode. Server submission of anonymous quiz answers and the
-signed-in features require Supabase. Without it, quiz answers stay on the device and the interface
-reports that they were not sent.
+that is FR-023, not a degraded mode. Signed-in features require Supabase. Questionnaire submissions
+use the separate Cloud Run API, configured at runtime with `QUESTIONNAIRE_API_URL`; without it, all
+answers remain on the device and the interface reports that they were not sent.
 
 ```bash
 npx supabase start                     # needs Docker

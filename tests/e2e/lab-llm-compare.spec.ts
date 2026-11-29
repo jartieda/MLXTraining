@@ -130,6 +130,8 @@ test.describe('Lab LLM — compare two prompts', () => {
 
   test('the sentiment example: one word flips the answer and the verdict says so', async ({ page }) => {
     await openComparator(page)
+    await expect(page.getByText(/Elige el modelo en función de tu dispositivo|Choose the model based on your device/i)).toBeVisible()
+    await expect(page.getByText(/Los distintos modelos pueden dar resultados diferentes|Different models can produce different results/i)).toBeVisible()
     const comparator = page.locator('#llm-prompts')
 
     await expect(comparator.getByTestId('compare-diff')).toContainText(/contenta|happy/)
@@ -240,7 +242,7 @@ test.describe('Lab LLM — compare two prompts', () => {
 
     await page.getByRole('button', { name: /guardar esta comparación|save this comparison/i }).click()
     await expect(page.getByText(/comparación guardada|comparison saved/i)).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: /estereotipos|stereotypes/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /comparaciones guardadas|saved comparisons/i })).toHaveCount(0)
   })
 
   test('a free-text comparison can be stopped', async ({ page }) => {
@@ -255,6 +257,9 @@ test.describe('Lab LLM — compare two prompts', () => {
     await openComparator(page)
     await expect(page.getByText(/4 consultas|4 times/)).toBeVisible()
     await page.getByRole('button', { name: /usar el ejemplo largo|use the longer example/i }).click()
+    await expect(page.locator('#llm-word-lens').getByRole('textbox')).toHaveValue(
+      /Hoy he perdido mi chaqueta favorita, pero mi amiga me ha ayudado a encontrarla y ahora estoy contenta\.|Today I lost my favorite jacket, but my friend helped me find it and now I am happy\./,
+    )
     await expect(page.getByText(/19 consultas|19 times/)).toBeVisible()
     await page.getByRole('button', { name: /pasar la lupa|use the lens/i }).click()
     await expect(page.getByTestId('lens-summary')).toContainText(/más pesa es «contenta»|matters most is “happy”/i)
@@ -294,6 +299,9 @@ test.describe('Lab LLM — compare two prompts', () => {
       await expect(page.getByRole('tab', { name: label }).locator('img')).toHaveCount(0)
     }
     const repeat = page.getByTestId('repeat-panel')
+    await expect(repeat.getByText(/Muestreo activado|Sampling on/i)).toHaveCount(0)
+    await expect(repeat.locator('header p')).toHaveCount(1)
+    await expect(repeat.getByText(/La generación usa muestreo|Generation uses sampling/i)).toHaveCount(0)
     await repeat.getByRole('textbox', { name: /tu pregunta o prompt|your question or prompt/i })
       .fill('What might happen next?')
     await repeat.getByRole('button', { name: /generar 4 respuestas|generate 4 answers/i }).click()

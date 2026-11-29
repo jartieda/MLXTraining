@@ -45,7 +45,11 @@ test.describe('home page', () => {
   test('uses one project card and preserves older project answers', async ({ page }) => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('ml4g.projectQuestions')) {
-        localStorage.setItem('ml4g.projectQuestions', JSON.stringify({ decides: 'Clasificar residuos', technology: 'Un clasificador de fotos' }))
+        localStorage.setItem('ml4g.projectQuestions', JSON.stringify({
+          decides: 'Clasificar residuos',
+          technology: 'Un clasificador de fotos',
+          xaiInProject: 'Esta pregunta ya no se muestra',
+        }))
       }
     })
     await page.goto('/questionnaires')
@@ -58,10 +62,79 @@ test.describe('home page', () => {
     await expect(decision).toHaveValue('Elegir el contenedor')
     await page.getByText(/respuestas anteriores|previous answers/i).click()
     await expect(page.getByText('Un clasificador de fotos')).toBeVisible()
+    await expect(page.getByText('Esta pregunta ya no se muestra')).toHaveCount(0)
+  })
+
+  test('sends the project questionnaire only after consent', async ({ page }) => {
+    let submitted: Record<string, unknown> | undefined
+    await page.route('**/runtime-config.js', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.__MLX_CONFIG__ = { questionnaireApiUrl: window.location.origin };',
+    }))
+    await page.route('**/api/project-submissions', async (route) => {
+      submitted = route.request().postDataJSON() as Record<string, unknown>
+      await route.fulfill({ status: 201, contentType: 'application/json', body: '{"saved":true}' })
+    })
+    await page.goto('/questionnaires')
+    await page.getByRole('link', { name: /mi ficha de proyecto|my project card/i }).click()
+    await page.getByLabel(/qué decide tu proyecto|what does your project decide/i).fill('Clasificar residuos')
+    const send = page.getByRole('button', { name: /enviar cuestionario del proyecto|send project questionnaire/i })
+    await expect(send).toBeDisabled()
+    await page.getByLabel(/acepto enviar estos campos|i agree to send these fields/i).check()
+    await send.click()
+    await expect(page.getByRole('status')).toContainText(/cuestionario enviado|questionnaire sent/i)
+    expect(submitted?.consentGiven).toBe(true)
+    expect(submitted?.projectCard).toMatchObject({ decides: 'Clasificar residuos' })
   })
 })
 
 test.describe('learning questionnaire', () => {
+  test('sends the complete quiz attempt only after explicit consent', async ({ page }) => {
+    let submitted: Record<string, unknown> | undefined
+    let requestCount = 0
+    await page.route('**/runtime-config.js', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.__MLX_CONFIG__ = { questionnaireApiUrl: window.location.origin };',
+    }))
+    await page.route('**/api/quiz-submissions', async (route) => {
+      requestCount++
+      submitted = route.request().postDataJSON() as Record<string, unknown>
+      await route.fulfill({ status: 201, contentType: 'application/json', body: '{"saved":true}' })
+    })
+
+    await page.goto('/quiz?phase=pre')
+    await page.getByLabel(/tu código|your code/i).fill('AB12')
+    await page.locator('summary').filter({ hasText: /código del grupo|group code/i }).click()
+    await page.getByLabel(/código del grupo|group code/i).fill('GROUP1')
+    await page.getByRole('button', { name: /empezar|^start$/i }).click()
+    for (const item of [2, 6, 9]) {
+      await page.getByTestId(`quiz-q${item}`).locator('input[value="b"]').check()
+    }
+    await nextQuestionBlock(page).click()
+    await reflection(page).fill('Mi reflexión de prueba')
+    await resultButton(page).click()
+    await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
+    await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
+    const send = page.getByRole('button', { name: /enviar respuestas|send answers/i })
+    await expect(send).toBeDisabled()
+    expect(requestCount).toBe(0)
+    await page.getByLabel(/acepto enviar el intento completo|i agree to send the complete attempt/i).check()
+    await send.click()
+
+    await expect(page.getByRole('status')).toContainText(/respuestas enviadas|answers sent/i)
+    expect(requestCount).toBe(1)
+    expect(submitted).toMatchObject({
+      participant: 'AB12',
+      group: 'GROUP1',
+      checkIn: { q2: 'b', q6: 'b', q9: 'b' },
+      openAnswer: 'Mi reflexión de prueba',
+      countryCode: 'ES',
+      consentGiven: true,
+    })
+    const savedAttempts = await page.evaluate(() => localStorage.getItem('ml4g.quizAttempts'))
+    expect(JSON.parse(savedAttempts ?? '[]')).toHaveLength(1)
+  })
+
   test('selects either level from the final questionnaire and keeps both drafts', async ({ page }) => {
     const key = `ml4g.quizDraft.${QUIZ_VERSION}.post`
     await page.addInitScript((legacyKey) => {
@@ -175,13 +248,13 @@ test.describe('learning questionnaire', () => {
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: /descargar resultado|download result/i }).click()
     expect((await download).suggestedFilename()).toBe('cuestionario-AB12-pre.csv')
-    await page.getByText(/compartir para investigación|share for research/i).click()
+    await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
     const year = page.getByRole('spinbutton', { name: /año de nacimiento|birth year/i })
     await expect(year).toBeVisible()
     await expect(year).toHaveValue('')
     await year.fill('2012')
     await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
-    await expect(page.getByRole('button', { name: /enviar a la investigación|send for research/i })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /enviar respuestas|send answers/i })).toBeDisabled()
     await llmLab.click()
     await expect(page).toHaveURL(/lab-llm$/)
     await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
@@ -201,7 +274,8 @@ test.describe('learning questionnaire', () => {
     await expect(page.getByText('Mi explicación inicial')).toBeVisible()
     await expect(page.getByText('Mi explicación final con un ejemplo')).toBeVisible()
     await expect(page.getByText(/3\/3.*0\/3/)).toBeVisible()
-    await expect(page.getByText(/compartir para investigación|share for research/i)).toBeVisible()
+    await expect(page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i)).toBeVisible()
+    await expect(page.getByRole('link', { name: /¿qué palabra viene después\?|which word comes next/i })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: /selecciona tu país|select your country/i })).toBeHidden()
   })
 
@@ -215,7 +289,7 @@ test.describe('learning questionnaire', () => {
     await resultButton(page).click()
     await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 12|1 of 12/)
     await expect(page.getByText(/rúbrica de la respuesta abierta|open-response rubric/i)).toBeVisible()
-    await page.getByText(/compartir para investigación|share for research/i).click()
+    await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
     await expect(page.getByText(/para enviar el cuestionario final|answer all 12 questions/i)).toBeVisible()
   })
 })

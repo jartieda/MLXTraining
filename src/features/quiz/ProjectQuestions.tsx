@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { TextLink } from '@/components/TextLink'
-import { listExperiments } from '../llmLab/compare/experimentStore'
+import { listAllExperiments, listExperiments } from '../llmLab/compare/experimentStore'
 import {
   buildProjectCardMarkdown, EMPTY_PROJECT_CARD, isCardComplete, loadMissionProgress,
   loadProjectCard, MISSIONS, PROJECT_CARD_FIELDS, PROJECT_CARD_MISSION, saveMissionProgress,
   saveProjectCard, type ProjectCardFields,
 } from '../llmLab/missions/missions'
-import { downloadText } from './quiz'
+import { CONSENT_VERSION, downloadText } from './quiz'
+import { QuizSubmissionError, submitProjectToCloud, type QuizSubmissionFailure } from './remoteQuiz'
 
-const LEGACY_FIELDS = ['technology', 'decides', 'affects', 'whatIsXai', 'whatIsBias', 'xaiInProject'] as const
+const LEGACY_FIELDS = ['technology', 'decides', 'affects', 'whatIsXai', 'whatIsBias'] as const
 
 type LegacyAnswers = Partial<Record<(typeof LEGACY_FIELDS)[number], string>>
 
@@ -29,6 +30,9 @@ export function ProjectQuestions() {
   const [downloaded, setDownloaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
+  const [consent, setConsent] = useState(false)
+  const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'sending' | 'sent' | QuizSubmissionFailure>('idle')
+  const submissionId = useRef<string | null>(null)
   const priorNotes = LEGACY_FIELDS.flatMap((field) => {
     const value = legacy[field]?.trim()
     return value ? [{ label: t(`project.questions.${field}.label`), value }] : []
@@ -41,7 +45,6 @@ export function ProjectQuestions() {
       ...EMPTY_PROJECT_CARD,
       decides: legacy.decides ?? '',
       affects: legacy.affects ?? '',
-      explanation: legacy.xaiInProject ?? '',
     }
     void loadProjectCard(initial).then(
       (value) => { if (active) setCard(value) },
@@ -55,6 +58,8 @@ export function ProjectQuestions() {
     const next = { ...card, [field]: value }
     setCard(next)
     setDownloaded(false)
+    if (submissionStatus === 'sent') setSubmissionStatus('idle')
+    submissionId.current = null
     void saveProjectCard(next).catch(() => setError(true))
   }
 
@@ -98,6 +103,34 @@ export function ProjectQuestions() {
     }
   }
 
+  async function sendProject() {
+    if (!card || !consent || saving || submissionStatus === 'sending' || submissionStatus === 'sent') return
+    setSaving(true)
+    setSubmissionStatus('sending')
+    try {
+      const [missionProgress, experiments] = await Promise.all([
+        loadMissionProgress(),
+        listAllExperiments(),
+      ])
+      submissionId.current ??= crypto.randomUUID()
+      await submitProjectToCloud({
+        id: submissionId.current,
+        consentGiven: true,
+        consentVersion: CONSENT_VERSION,
+        projectCard: { ...card },
+        missionProgress,
+        experiments: experiments.map(({ id, presetId, modelName, bet, band, summary, createdAt }) => ({
+          id, presetId, modelName, bet, band, summary, createdAt,
+        })),
+      })
+      setSubmissionStatus('sent')
+    } catch (submitError) {
+      setSubmissionStatus(submitError instanceof QuizSubmissionError ? submitError.reason : 'submitFailed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 wrap-anywhere" aria-labelledby="project-questions">
       <header className="flex flex-col gap-1">
@@ -136,6 +169,42 @@ export function ProjectQuestions() {
           {downloaded ? t('project.downloaded') : t('project.progress', { done: answered, total: PROJECT_CARD_FIELDS.length })}
         </p>
       </div>
+      <form className="flex flex-col gap-3 rounded border border-border-subtle p-3 text-sm" onSubmit={(event) => {
+        event.preventDefault()
+        void sendProject()
+      }}>
+        <p className="font-medium">{t('project.cloud.title')}</p>
+        <p className="text-ink-muted">{t('project.cloud.intro')}</p>
+        {submissionStatus === 'sent' ? (
+          <p role="status">{t('project.cloud.sent')}</p>
+        ) : (
+          <>
+            <label className="flex min-h-touch items-start gap-2">
+              <input
+                type="checkbox"
+                required
+                disabled={!card || saving}
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+                className="mt-1"
+              />
+              {t('project.cloud.consent')}
+            </label>
+            {submissionStatus !== 'idle' && submissionStatus !== 'sending'
+              ? <p role="alert">{t(`quiz.${submissionStatus}`)}</p>
+              : null}
+            <Button
+              variant="secondary"
+              type="submit"
+              busy={submissionStatus === 'sending'}
+              disabled={!card || !consent || saving}
+              className="self-start"
+            >
+              {t(submissionStatus === 'sending' ? 'project.cloud.sending' : 'project.cloud.send')}
+            </Button>
+          </>
+        )}
+      </form>
       {error ? <p role="alert" className="text-sm">{t('project.saveFailed')}</p> : null}
       <TextLink to="/quiz?phase=post" className="self-start">{t('flow.after')}</TextLink>
     </section>

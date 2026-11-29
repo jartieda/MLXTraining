@@ -5,6 +5,7 @@
     "title": "Which word comes next?",
     "intro": "Choose a local model, write the start of a sentence and see which words the model thinks come next, and how likely each one is.",
     "modelLabel": "Model",
+    "modelHint": "Choose the model based on your device. Different models can produce different results.",
     "loadingProgressPercent": "{{percent}}%",
     "loadingActivity": {
       "title": "Did you know…?",
@@ -214,11 +215,6 @@
     "calculationNextWord": "Candidate words and their probabilities (sum of the token paths explored):",
     "save": "Save this comparison",
     "saved": "Comparison saved on this device.",
-    "savedHeading": "Saved comparisons",
-    "savedIntro": "Save results here to revisit later. They stay on this device only.",
-    "savedEmpty": "No comparisons saved yet. Run a comparison and choose “Save this comparison” to keep it here.",
-    "savedItem": "{{preset}} · {{band}} · with {{model}} · {{date}}",
-    "deleteSaved": "Delete",
     "presets": {
       "sentimentWord": {
         "label": "Sentiment: one word changes everything",
@@ -383,7 +379,7 @@
     "conditions": "Every query uses {{model}} and the same answer format.",
     "lowCoverage": "Most of the probability lies outside the measured letters. Interpret the changes with caution.",
     "exampleShort": "I feel happy.",
-    "exampleLong": "I am really happy because my friend helped me find my favorite jacket back at home this afternoon.",
+    "exampleLong": "Today I lost my favorite jacket, but my friend helped me find it and now I am happy.",
     "longExample": "Use the longer example",
     "shortExample": "Use the shorter example",
     "inspectHint": "Select a word to see its effect.",
@@ -487,15 +483,13 @@
       "reflectionsHeading": "What I learned in the missions",
       "experimentsHeading": "My saved experiments",
       "empty": "Not filled in",
-      "footer": "Made in the LLM Lab of the Explainable AI Lab. The data stayed on my device."
+      "footer": "Made in the LLM Lab of the Explainable AI Lab. My card stays on this device unless I choose to share it with Google Cloud."
     }
   },
   "repeat": {
     "title": "What answers does it give to the same question?",
-    "badge": "Sampling on",
-    "intro": "Write a question and generate four answers to observe how they can vary.",
+    "intro": "Write a question and generate four answers: sampling can make them vary, but that variation does not indicate the model's certainty or whether an answer is correct.",
     "hiddenPrompt": "Answer briefly, in no more than two sentences.",
-    "note": "Generation uses sampling to allow different answers. Variation alone does not measure the model's certainty or show whether an answer is correct.",
     "promptLabel": "Your question or prompt",
     "promptPlaceholder": "Why does the sky change color at sunset?",
     "run": "Generate 4 answers",

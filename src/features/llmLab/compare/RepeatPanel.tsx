@@ -85,19 +85,10 @@ export function RepeatPanel({
       data-testid="repeat-panel"
       className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id={headingId} className="font-display text-xl">{t('repeat.title')}</h2>
-          <p className="max-w-prose text-sm text-ink-muted">{t('repeat.intro')}</p>
-        </div>
-        <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-blue-ink">
-          {t('repeat.badge')}
-        </span>
+      <header className="flex flex-col gap-1">
+        <h2 id={headingId} className="font-display text-xl">{t('repeat.title')}</h2>
+        <p className="max-w-prose text-sm text-ink-muted">{t('repeat.intro')}</p>
       </header>
-
-      <p className="rounded-xl border border-border-subtle bg-surface-sunken p-3 text-sm leading-6 text-ink">
-        {t('repeat.note')}
-      </p>
 
       <label htmlFor={promptId} className="flex flex-col gap-1">
         <span className="text-sm font-medium">{t('repeat.promptLabel')}</span>

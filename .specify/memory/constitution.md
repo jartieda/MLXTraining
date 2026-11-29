@@ -1,5 +1,49 @@
 <!--
 SYNC IMPACT REPORT
+Version change: 4.0.0 → 5.0.0 (MAJOR)
+
+Rationale: The questionnaire-storage exception changes its required database from PostgreSQL
+and row-level security to Firestore and IAM, redefining existing architectural obligations.
+Consent, local processing, and the write-only API remain required.
+
+Modified principles:
+  - II. Client-Side Computation: replaces Cloud SQL authentication and table rules with
+    Firestore IAM and client access restrictions.
+  - VII. Simplicity (YAGNI): replaces the managed PostgreSQL database with Firestore.
+Modified sections:
+  - Additional Constraints / Technology constraints: specifies Firestore security requirements.
+Added sections: none.
+Removed sections: none.
+Follow-up TODOs: none.
+Downstream artifacts requiring alignment: questionnaire API, its dependencies and tests,
+Terraform resources and documentation, database migration, and README.md.
+-->
+
+<!--
+SYNC IMPACT REPORT
+Version change: 3.1.0 → 4.0.0 (MAJOR)
+
+Rationale: Principle II previously prohibited all first-party server-side code. This amendment
+permits one narrowly scoped questionnaire-storage API and changes the allowed deployment
+architecture, a backward-incompatible governance change. The local-only guarantee for images,
+models, prompts, and inference remains unchanged.
+
+Modified principles:
+  - I. Privacy First: governs consented questionnaire submissions and their retention.
+  - II. Client-Side Computation: permits only the write-only questionnaire-storage API.
+  - VII. Simplicity (YAGNI): permits the API and database required for that exception.
+Modified sections:
+  - Additional Constraints / Data-protection constraints: defines permitted fields, consent,
+    access, and retention requirements.
+Added sections: none.
+Removed sections: none.
+Follow-up TODOs: none.
+Downstream artifacts requiring alignment: README.md, Terraform documentation and resources,
+questionnaire API, database migration, and questionnaire UI/locales/tests.
+-->
+
+<!--
+SYNC IMPACT REPORT
 Version change: 2.0.0 → 3.1.0 (two amendments applied in sequence, recorded together)
 
 === Amendment 2 of 2: 3.0.0 → 3.1.0 (MINOR) ===
@@ -99,15 +143,18 @@ explicitly initiates and that names the destination.
 The non-negotiable core of this principle is that locality guarantee. It may be clarified or
 strengthened but MUST NOT be weakened.
 
-Remote storage is limited to identity, classroom membership, project metadata, aggregate
-metrics, lesson progress, and learner-authored reflection text. Beyond that:
+Remote storage is limited to identity, classroom membership, project metadata, aggregate metrics,
+lesson progress, learner-authored reflection text, and questionnaire submissions that meet the
+requirements in Data-protection constraints. Beyond that:
 
-- The application MUST NOT collect any personal data from a learner — no email address, no date of
-  birth, no real name. A learner account is created by an educator inside a classroom and is
-  identified only by an educator-assigned username and a self-chosen alias.
+- The application MUST NOT request direct identifiers from a learner, including an email address,
+  full date of birth, or real name. A learner account is created by an educator inside a classroom
+  and is identified only by an educator-assigned username and a self-chosen alias. Questionnaire
+  codes, country, optional birth year, and written responses are permitted only under the
+  separately consented questionnaire workflow; they MUST NOT be described as anonymous.
 - Learner password recovery MUST go through the learner's educator. The application MUST NOT send
   email to a learner, because it holds no address to send one to.
-- An educator's email address is the only item of personal data the application may collect, and it
+- An educator's email address is the only direct identifier the application may collect, and it
   MUST be used only for authentication and password recovery. It MUST NOT be displayed to learners,
   used for marketing, or shared with a third party.
 - Every display surface — rosters, exports, leaderboards, shared views — MUST identify a learner by
@@ -121,29 +168,37 @@ metrics, lesson progress, and learner-authored reflection text. Beyond that:
   to learn a learner's password. Registration gated on a valid invitation is not self sign-up; what
   this principle forbids is an account that nobody authorised.
 - An unauthenticated visitor MUST retain the complete local lab experience — capture, train, test,
-  and explain — with no account and with nothing persisted remotely.
+  and explain — with no account. Questionnaire data MUST NOT be persisted remotely unless the
+  learner explicitly opts in for that submission.
 
 *Rationale*: The primary users are 12–18 year olds pointing a camera at their own faces and homes.
 Under GDPR the images are the sensitive part, and the only defensible design is one where they never
-leave the device — hence the absolute locality rule. Around that rule, the strongest available
-position is to hold nothing personal about a minor at all. A username and password issued by an
-educator carry a learner's progress across sessions just as well as an email address would, so the
-email address is not worth its cost. Educator provisioning also restores the classroom-level control
-the program actually runs on, and it removes an entire class of risk — a consent exchange with a
-third party the application can neither verify nor supervise.
+leave the device — hence the absolute locality rule. The application avoids direct identifiers and
+allows only the explicitly consented questionnaire fields described below. A username and password
+issued by an educator carry a learner's progress across sessions just as well as an email address
+would, so the email address is not worth its cost. Educator provisioning also restores the
+classroom-level control the program actually runs on; the in-product opt-in does not replace the
+school's responsibility for any required parental permission.
 
 ### II. Client-Side Computation
 
 Inference, training, and explanation generation MUST execute entirely in the browser. The
-project MUST NOT introduce server-side code that it owns and operates; a managed BaaS covering
-only identity and progress persistence is the sole permitted backend dependency.
+project MUST NOT send images, video frames, model weights, learner prompts, or inference inputs to
+a server. The sole permitted first-party server-side feature is a minimal, write-only API that
+stores questionnaire submissions after explicit consent, including the project questionnaire's
+card fields, mission reflections, and experiment summaries/metadata. LLM prompt text MUST NOT be
+included in those submissions. That API MUST validate payloads, enforce size limits, authenticate
+to Firestore with IAM, and expose no read endpoint. Its service identity MUST have only the
+database permissions needed to insert submissions. Firestore Security Rules MUST deny direct
+client access to questionnaire records. The API MUST NOT perform or support model inference,
+training, explanation, or prompt processing.
 
-Any feature proposal that requires a request/response round trip to compute a prediction or an
-explanation MUST be rejected or redesigned.
+Any other feature proposal that requires a request/response round trip to compute a prediction or
+an explanation MUST be rejected or redesigned.
 
-*Rationale*: Zero-server operation keeps hosting free and reliable for schools, works when a
-classroom's connection is poor, and makes Principle I structurally true rather than merely
-promised — data cannot leak over a channel that does not exist.
+*Rationale*: Client-side computation keeps the core lab usable on school networks and prevents
+images, prompts, and model data from reaching a backend. The narrow questionnaire exception lets
+learners deliberately share research responses without changing where model work happens.
 
 ### III. Explainability Is First-Class
 
@@ -210,14 +265,16 @@ learners, which is worse than shipping none.
 
 ### VII. Simplicity (YAGNI)
 
-The project MUST remain a single deployable static site with a single package manifest — no
-monorepo, no workspaces. Abstraction layers over third-party services MUST NOT be introduced
-while only one provider is in use. New dependencies MUST be justified against what the platform
-already provides.
+The deployment MUST remain limited to the static learner site, the questionnaire-storage API, and
+the managed Firestore database required by that API. The API MUST remain separately packaged and
+limited to questionnaire validation and insertion; no other first-party backend or workspace
+structure is permitted. Abstraction layers over third-party services MUST NOT be introduced while
+only one provider is in use. New dependencies MUST be justified against what the platform already
+provides.
 
 *Rationale*: The codebase will be read and extended by students, mentors, and volunteers, not by
-a dedicated engineering team. Indirection that a professional codebase would absorb easily is a
-hard barrier here.
+a dedicated engineering team. A single-purpose API is the smallest addition that satisfies the
+consented questionnaire-storage requirement.
 
 ## Additional Constraints
 
@@ -229,13 +286,27 @@ hard barrier here.
 - Transfer learning MUST freeze the pretrained backbone and train only a small classification
   head, so training completes in seconds on classroom hardware.
 - Local persistence: IndexedDB for samples and saved models.
-- Remote persistence: managed Postgres with row-level security enabled on every table. No table
-  containing learner data may be readable without a policy that names the permitted role.
+- Remote persistence: Firestore with direct client access denied by Security Rules. The
+  questionnaire API MUST authenticate with IAM and have only the database permissions needed
+  to insert submissions. No questionnaire read endpoint, dashboard, or automatic historical
+  synchronization is permitted.
 
 **Data-protection constraints**
 
-- The application MUST NOT store any personal data belonging to a learner. An automated test MUST
-  prove that no table holds a learner email address, date of birth, or real name.
+- The application MUST NOT request direct identifiers from a learner, including an email address,
+  full date of birth, or real name. Questionnaire submissions may contain participant/group codes,
+  country, optional birth year, selected answers, Likert ratings, written reflections, project-card
+  answers, and experiment summaries/metadata (not LLM prompts) only after explicit consent for each
+  submission. The consent
+  text MUST name Google Cloud, disclose that codes and written responses are included, state that
+  submissions are retained until manual deletion, and warn learners not to include names or contact
+  details in free text. An automated test MUST prove that questionnaire storage cannot receive
+  image data, model weights, or learner prompts.
+- Questionnaire consent MUST be optional and separate for each quiz attempt and project
+  questionnaire. Local copies MUST remain available regardless of consent or network failure.
+  Previously stored browser data MUST NOT be uploaded automatically.
+- Questionnaire records MUST be retained without automatic expiry and MUST be removable manually
+  by an authorised database operator. The API MUST provide no read or delete endpoint.
 - A learner account MUST originate from an invitation issued by an educator within a classroom she
   owns, and that educator MUST be able to issue a password reset for it without any email exchange.
   The learner sets and holds her own password; the educator never learns it.
@@ -247,8 +318,7 @@ hard barrier here.
   invitations and deactivating educator accounts.
 - The school or program operating a classroom is the data controller for its learners and is
   responsible for obtaining whatever parental permission its jurisdiction requires, outside this
-  application. The project's defensible position rests on collecting no learner personal data at
-  all, not on recording a consent decision it cannot verify.
+  application. The in-product questionnaire opt-in does not replace those obligations.
 - An educator MUST be able to delete a learner's account, and deletion MUST remove every remote row
   belonging to that account.
 - Educator access is scoped to their own classroom and MUST expose progress, metrics, and
@@ -294,7 +364,8 @@ states the rationale, and identifies every downstream artifact requiring an upda
 MUST NOT be merged without an explicit approval from the project owner. The non-negotiable core
 of Principle I — that captured images and trained models never leave the learner's device other
 than through an explicit, destination-named learner action — may be clarified or strengthened, but
-any proposal to weaken it MUST be rejected.
+any proposal to weaken it MUST be rejected. The questionnaire API exception MUST NOT be expanded
+to accept images, models, prompts, or inference inputs.
 
 **Versioning policy**: This document uses semantic versioning. MAJOR for removing or redefining a
 principle in a backward-incompatible way, MINOR for adding a principle or materially expanding
@@ -306,4 +377,4 @@ release via a checklist run over the primary learner journey. Violations found a
 be logged as defects and either remediated or recorded in the plan's Complexity Tracking table
 with the simpler alternative that was rejected and why.
 
-**Version**: 3.1.0 | **Ratified**: 2026-08-17 | **Last Amended**: 2026-08-17
+**Version**: 5.0.0 | **Ratified**: 2026-08-17 | **Last Amended**: 2026-11-29

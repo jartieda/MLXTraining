@@ -19,6 +19,7 @@
     "test:ml": "vitest run tests/unit --environment node",
     "test:i18n": "vitest run tests/unit/i18n.test.ts",
     "test:db": "vitest run tests/db",
+    "test:api": "npm --prefix api test",
     "test:e2e": "playwright test",
     "test:e2e:nowebgl": "NO_WEBGL=1 playwright test --project=chromium-nowebgl",
     "test:a11y": "playwright test tests/e2e/a11y.spec.ts",

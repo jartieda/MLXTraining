@@ -1,12 +1,34 @@
-import { getSupabase, supabaseProblem } from '@/lib/supabase'
-import type { AnonymousQuizSubmission } from './quiz'
+import type { LlmExperiment, LlmMissionProgress } from '../llmLab/compare/experimentStore'
+import type { ProjectCardFields } from '../llmLab/missions/missions'
+import type { QuizCloudSubmission } from './quiz'
+
+declare global {
+  interface Window {
+    __MLX_CONFIG__?: { questionnaireApiUrl?: string }
+  }
+}
 
 export type QuizSubmissionFailure =
   | 'submitNotConfigured'
-  | 'submitMigrationMissing'
-  | 'submitPermissions'
+  | 'submitInvalid'
+  | 'submitOrigin'
+  | 'submitStorageUnavailable'
   | 'submitNetworkError'
   | 'submitFailed'
+
+export interface ProjectCloudSubmission {
+  readonly id: string
+  readonly consentGiven: true
+  readonly consentVersion: string
+  readonly projectCard: ProjectCardFields
+  readonly missionProgress: Readonly<Record<string, LlmMissionProgress>>
+  readonly experiments: readonly ProjectCloudExperiment[]
+}
+
+export type ProjectCloudExperiment = Pick<
+  LlmExperiment,
+  'id' | 'presetId' | 'modelName' | 'bet' | 'band' | 'summary' | 'createdAt'
+>
 
 export class QuizSubmissionError extends Error {
   readonly reason: QuizSubmissionFailure
@@ -18,32 +40,37 @@ export class QuizSubmissionError extends Error {
   }
 }
 
-export async function submitAnonymousQuiz(submission: AnonymousQuizSubmission): Promise<void> {
-  const supabase = await getSupabase()
-  if (!supabase) {
-    console.warn(supabaseProblem() ?? 'Supabase is not configured.')
+async function postSubmission(path: string, submission: QuizCloudSubmission | ProjectCloudSubmission): Promise<void> {
+  const configuredUrl = window.__MLX_CONFIG__?.questionnaireApiUrl ?? ''
+  const baseUrl = configuredUrl.replace(/\/+$/, '')
+  if (!baseUrl) {
     throw new QuizSubmissionError('submitNotConfigured')
   }
 
-  const { error } = await supabase.rpc('submit_anonymous_quiz', {
-    p_submission_id: submission.id,
-    p_quiz_version: submission.version,
-    p_phase: submission.phase,
-    p_quiz_type: submission.quizType,
-    p_language: submission.language,
-    p_answers: { ...submission.answers },
-    p_likert: { ...submission.likert },
-    p_country_code: submission.countryCode,
-    p_country_consent: submission.countryConsent,
-    ...(submission.birthYear === null ? {} : { p_birth_year: submission.birthYear }),
-  })
-
-  if (!error) return
-
-  console.warn('Anonymous quiz RPC failed:', error)
-  if (['PGRST202', '42883', '42P01'].includes(error.code)) {
-    throw new QuizSubmissionError('submitMigrationMissing')
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(submission),
+    })
+  } catch {
+    throw new QuizSubmissionError('submitNetworkError')
   }
-  if (error.code === '42501') throw new QuizSubmissionError('submitPermissions')
+
+  if (response.ok) return
+  if (response.status === 400 || response.status === 413 || response.status === 415) {
+    throw new QuizSubmissionError('submitInvalid')
+  }
+  if (response.status === 403) throw new QuizSubmissionError('submitOrigin')
+  if (response.status === 503) throw new QuizSubmissionError('submitStorageUnavailable')
   throw new QuizSubmissionError('submitFailed')
+}
+
+export function submitQuizToCloud(submission: QuizCloudSubmission): Promise<void> {
+  return postSubmission('/api/quiz-submissions', submission)
+}
+
+export function submitProjectToCloud(submission: ProjectCloudSubmission): Promise<void> {
+  return postSubmission('/api/project-submissions', submission)
 }

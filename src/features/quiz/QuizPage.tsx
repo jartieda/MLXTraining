@@ -6,11 +6,11 @@ import { CopyToClipboard } from '@/components/CopyToClipboard'
 import { LearningPath } from '@/components/LearningPath'
 import { TextLink } from '@/components/TextLink'
 import { getCountryOptions } from './countries'
-import { QuizSubmissionError, submitAnonymousQuiz, type QuizSubmissionFailure } from './remoteQuiz'
+import { QuizSubmissionError, submitQuizToCloud, type QuizSubmissionFailure } from './remoteQuiz'
 import {
   attemptFileName, attemptsToCsv, ADVANCED_QUIZ_ITEMS, CHECK_IN_ITEMS,
   downloadText, IDK, LIKERT_ITEMS, LIKERT_SCALE, loadAttempts, MIN_BIRTH_YEAR, normalizeCode, orderedChoices,
-  QUIZ_ITEMS, QUIZ_VERSION, saveAttempt, scoreAttempt, toAnonymousQuizSubmission,
+  QUIZ_ITEMS, QUIZ_VERSION, saveAttempt, scoreAttempt, toQuizCloudSubmission,
   type Choice, type QuizAttempt, type QuizPhase, type QuizType,
 } from './quiz'
 
@@ -404,7 +404,6 @@ function QuizDone({ attempt }: { readonly attempt: QuizAttempt }) {
       {post ? (
         <div className="flex flex-wrap gap-2">
           <TextLink variant="button" to="/project-xai">{t('flow.project')}</TextLink>
-          <TextLink variant="button" to="/lab-llm#llm-next-word">{t('quiz.nextWordLink')}</TextLink>
         </div>
       ) : (
         <section className="flex flex-col gap-2">
@@ -438,18 +437,16 @@ function ResearchSubmission({ attempt, canSend }: { readonly attempt: QuizAttemp
   const [birthYear, setBirthYear] = useState('')
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | QuizSubmissionFailure>('idle')
-  const submissionId = useRef<string | null>(null)
 
   async function send() {
     if (!canSend || !country || !consent || status === 'sending' || status === 'sent') return
     setStatus('sending')
     try {
-      submissionId.current ??= crypto.randomUUID()
       const year = birthYear === '' ? null : Number(birthYear)
-      await submitAnonymousQuiz(toAnonymousQuizSubmission(attempt, submissionId.current, country, consent, year))
+      await submitQuizToCloud(toQuizCloudSubmission(attempt, country, consent, year))
       setStatus('sent')
     } catch (error) {
-      setStatus(error instanceof QuizSubmissionError ? error.reason : error instanceof TypeError ? 'submitNetworkError' : 'submitFailed')
+      setStatus(error instanceof QuizSubmissionError ? error.reason : 'submitFailed')
     }
   }
 
@@ -489,7 +486,7 @@ function ResearchSubmission({ attempt, canSend }: { readonly attempt: QuizAttemp
             </label>
             <label className="flex min-h-touch items-start gap-2">
               <input type="checkbox" required disabled={status === 'sending'} checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1" />
-              {t('quiz.country.consent')}
+              {t('quiz.submitConsent')}
             </label>
             {status !== 'idle' && status !== 'sending' ? <p role="alert">{t(`quiz.${status}`)}</p> : null}
             <Button variant="secondary" type="submit" busy={status === 'sending'} disabled={!country || !consent || status === 'sending'} className="self-start">

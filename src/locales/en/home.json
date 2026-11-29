@@ -50,7 +50,7 @@
   },
   "project": {
     "title": "My project card",
-    "intro": "Apply what you tested to your project. The card stays on this device.",
+    "intro": "Apply what you tested to your project. The card stays on this device; you can share a copy separately.",
     "questions": {
       "technology": {
         "label": "What kind of technology do you use, and what for?"
@@ -66,9 +66,6 @@
       },
       "whatIsBias": {
         "label": "What is a bias?"
-      },
-      "xaiInProject": {
-        "label": "How does XAI affect your project?"
       }
     },
     "progress": "{{done}} of {{total}} answered",
@@ -80,6 +77,14 @@
     "priorNotes": "Previous answers",
     "loading": "Opening your card…",
     "saveFailed": "The card could not be saved. You can download it.",
+    "cloud": {
+      "title": "Share your project questionnaire",
+      "intro": "You can send a copy to Google Cloud with the card fields, mission reflections, and saved experiment summaries; prompts are not sent. The local copy stays on this device, and older data is not sent automatically.",
+      "consent": "I agree to send these fields, reflections, and experiment summaries to Google Cloud. Prompts are not sent. They will be retained until manually deleted. Do not include names or contact details in your answers.",
+      "send": "Send project questionnaire",
+      "sending": "Sending…",
+      "sent": "Questionnaire sent and saved in Google Cloud."
+    },
     "fields": {
       "decides": "What does your project decide?",
       "affects": "Who does it affect?",
@@ -97,7 +102,7 @@
       "pre": "Start with three questions and a reflection.",
       "post": "Twelve questions and a reflection."
     },
-    "research": "Sharing sends your closed answers, ratings, country, and birth year if you enter it. Your code and written answers stay on this device.",
+    "research": "If you agree, the complete attempt is sent to Google Cloud: participant and group codes, answers, ratings, written reflections, country, and birth year if you enter it. The local copy stays on this device; earlier attempts are not sent automatically.",
     "participantLabel": "Your code (optional)",
     "groupLabel": "Group code (optional)",
     "start": "Start",
@@ -327,17 +332,18 @@
     "openQuestion": "Explain in your own words what explainable AI is and what it is for.",
     "openQuestionRubric": "Suggested rubric (0–2): 0 = no or incorrect explanation; 1 = says it helps understand decisions; 2 = explains that it helps understand specific decisions and detect errors or bias.",
     "country": {
-      "consent": "I agree to share these data for aggregate analysis.",
       "label": "Select your country",
       "choose": "Choose a country"
     },
+    "submitConsent": "I agree to send the complete attempt, including my codes and written answers, to Google Cloud for analysis. It will be retained until manually deleted. Do not include names or contact details in your answers.",
     "finish": "See my result",
-    "submitting": "Sending anonymous answers to the server…",
-    "submitted": "Answers sent to the server for aggregate analysis.",
+    "submitting": "Sending answers to Google Cloud…",
+    "submitted": "Answers sent and saved in Google Cloud.",
     "submitFailed": "The quiz is still saved on this device, but it could not be sent to the server.",
     "submitNotConfigured": "The server connection is not configured. The quiz was not sent.",
-    "submitMigrationMissing": "The quiz server needs an update before it can receive these data.",
-    "submitPermissions": "The server rejected the submission due to permissions. Check migration 0004.",
+    "submitInvalid": "The server could not validate the submission. The quiz is still saved on this device.",
+    "submitOrigin": "The server rejected this page's origin. The quiz is still saved on this device.",
+    "submitStorageUnavailable": "The database is not available right now. The quiz is still saved on this device.",
     "submitNetworkError": "Could not connect to the server. Check your connection and try again.",
     "doneTitle": "Your result",
     "downloadCsv": "Download result (CSV)",
@@ -358,15 +364,14 @@
     "blank": "Unanswered",
     "yourAnswer": "You answered “{{answer}}”.",
     "checkInResult": "On the 3 shared questions, you went from {{before}}/{{total}} to {{after}}/{{total}}.",
-    "researchTitle": "Share for research (optional)",
-    "sendResearch": "Send for research",
+    "researchTitle": "Send to Google Cloud (optional)",
+    "sendResearch": "Send answers",
     "researchIncomplete": "Answer all 12 questions to share the final quiz. You can choose “I don’t know”.",
     "draftUnsaved": "The browser could not save the draft.",
     "resultUnsaved": "The browser could not save your result. You can download it.",
-    "researchInitial": "Sharing sends your ratings, country, and birth year if you enter it. Your code and quiz answers stay on this device.",
+    "researchInitial": "If you agree, the complete initial attempt is sent to Google Cloud: codes, answers, ratings, written reflection, country, and birth year if you enter it. The local copy stays on this device and earlier attempts are not sent automatically.",
     "questions": "Questions",
     "birthYear": "Birth year (optional)",
-    "nextWordLink": "Which word comes next?",
     "resume": "Continue",
     "initialCodeHint": "This lets you compare your answers with the final quiz. Enter your assigned participant code. If you leave it blank, your browser generates a random eight-character code when you start.",
     "finalCodeHint": "To compare your answers, use the code from the initial quiz in this browser. If you entered a group code, use the same one.",

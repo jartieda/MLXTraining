@@ -5,6 +5,7 @@
     "title": "¿Qué palabra viene después?",
     "intro": "Elige un modelo local, escribe el principio de una frase y mira qué palabras cree el modelo que vienen después y con qué probabilidad.",
     "modelLabel": "Modelo",
+    "modelHint": "Elige el modelo en función de tu dispositivo. Los distintos modelos pueden dar resultados diferentes.",
     "loadingProgressPercent": "{{percent}} %",
     "loadingActivity": {
       "title": "¿Sabías que…?",
@@ -214,11 +215,6 @@
     "calculationNextWord": "Palabras candidatas con sus probabilidades (suma de las rutas de tokens exploradas):",
     "save": "Guardar esta comparación",
     "saved": "Comparación guardada en este dispositivo.",
-    "savedHeading": "Comparaciones guardadas",
-    "savedIntro": "Guarda aquí los resultados que quieras revisar más tarde. Se conservan solo en este dispositivo.",
-    "savedEmpty": "Aún no hay comparaciones guardadas. Ejecuta una comparación y pulsa «Guardar esta comparación» para verla aquí.",
-    "savedItem": "{{preset}} · {{band}} · con {{model}} · {{date}}",
-    "deleteSaved": "Eliminar",
     "presets": {
       "sentimentWord": {
         "label": "Sentimiento: una palabra lo cambia todo",
@@ -383,7 +379,7 @@
     "conditions": "Todas las consultas usan {{model}} y el mismo formato de respuesta.",
     "lowCoverage": "La mayor parte de la probabilidad queda fuera de las letras medidas. Interpreta los cambios con cautela.",
     "exampleShort": "Me siento feliz.",
-    "exampleLong": "Estoy muy contenta porque mi amiga me ha ayudado a recuperar mi chaqueta favorita esta tarde en casa.",
+    "exampleLong": "Hoy he perdido mi chaqueta favorita, pero mi amiga me ha ayudado a encontrarla y ahora estoy contenta.",
     "longExample": "Usar el ejemplo largo",
     "shortExample": "Usar el ejemplo corto",
     "inspectHint": "Selecciona una palabra para ver su efecto.",
@@ -487,15 +483,13 @@
       "reflectionsHeading": "Lo que he aprendido en las misiones",
       "experimentsHeading": "Mis experimentos guardados",
       "empty": "Sin completar",
-      "footer": "Hecha en el Lab LLM del Laboratorio de IA explicable. Los datos se han quedado en mi dispositivo."
+      "footer": "Hecha en el Lab LLM del Laboratorio de IA explicable. Mi ficha se queda en este dispositivo salvo que elija compartirla con Google Cloud."
     }
   },
   "repeat": {
     "title": "¿Qué respuestas da a la misma pregunta?",
-    "badge": "Muestreo activado",
-    "intro": "Escribe una pregunta y genera cuatro respuestas para observar cómo pueden variar.",
+    "intro": "Escribe una pregunta y genera cuatro respuestas: el muestreo puede hacer que varíen, pero esa variación no indica la certeza del modelo ni si una respuesta es correcta.",
     "hiddenPrompt": "Responde de forma breve, en un máximo de dos frases.",
-    "note": "La generación usa muestreo para permitir respuestas distintas. La variación por sí sola no mide la certeza del modelo ni indica si una respuesta es correcta.",
     "promptLabel": "Tu pregunta o prompt",
     "promptPlaceholder": "¿Por qué cambia el color del cielo al atardecer?",
     "run": "Generar 4 respuestas",
