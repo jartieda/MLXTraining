@@ -11,7 +11,7 @@
       "title": "¿Sabías que…?",
       "items": {
         "tokens": {
-          "title": "Las palabras pueden dividirse en tokens",
+          "title": "Las palabras pueden dividirse en varios tokens",
           "text": "El modelo procesa fragmentos de texto llamados tokens. Una palabra puede ser un token o dividirse en varios."
         },
         "explanation": {
@@ -67,24 +67,26 @@
     "models": {
       "gemma": "Gemma",
       "llama": "Llama",
-      "qwen": "Qwen",
-      "gemma4": "Gemma 4 E2B"
+      "qwen": "Qwen"
     },
     "modelDetails": {
       "gemma": "Google",
-      "gemma4": "Google",
       "llama": "Meta",
       "qwen": "Alibaba"
     },
     "stop": "Parar",
     "stopped": "Parado. Puedes volver a preguntar cuando quieras.",
     "loadingModel": "Cargando {{model}}…",
-    "noCpuVariant": "Sin variante disponible",
     "actionReady": "Listo · {{model}} · {{device}}",
     "actionFailed": "No se pudo cargar el modelo.",
     "fallback": {
-      "gpuUnavailable": "WebGPU no está disponible para {{model}}. Cambio automático a Qwen en CPU.",
-      "loadFailed": "No se pudo cargar {{model}}. Cambio automático a Qwen en CPU."
+      "gpuUnavailable": "WebGPU no está disponible para {{model}}. Cambio automático a {{target}} en {{device}}.",
+      "loadFailed": "No se pudo cargar {{model}} como se pidió. Cambio automático a {{target}} en {{device}}."
+    },
+    "download": {
+      "notice": "Este dispositivo es móvil o tiene poca memoria. Para usar {{model}} en {{device}} se descargan unos {{size}} MB, salvo que ya estén guardados.",
+      "accept": "Descargar ({{size}} MB)",
+      "size": "Descarga: {{size}} MB"
     }
   },
   "reasoning": {

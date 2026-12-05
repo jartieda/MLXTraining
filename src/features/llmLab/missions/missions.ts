@@ -29,11 +29,13 @@ export const MISSIONS: readonly Mission[] = [
 
 export const PROJECT_CARD_MISSION = 'projectCard'
 
-export type ProjectCardFields = Pick<LlmProjectCard, 'decides' | 'affects' | 'biasTested' | 'explanation'>
+export type ProjectCardFields = Pick<LlmProjectCard, 'decides' | 'affects' | 'biasTested' | 'explanation'> & {
+  readonly technology: string
+}
 
-export const PROJECT_CARD_FIELDS = ['decides', 'affects', 'biasTested', 'explanation'] as const
+export const PROJECT_CARD_FIELDS = ['technology', 'decides', 'affects', 'biasTested', 'explanation'] as const
 
-export const EMPTY_PROJECT_CARD: ProjectCardFields = { decides: '', affects: '', biasTested: '', explanation: '' }
+export const EMPTY_PROJECT_CARD: ProjectCardFields = { technology: '', decides: '', affects: '', biasTested: '', explanation: '' }
 
 export function isCardComplete(card: ProjectCardFields): boolean {
   return PROJECT_CARD_FIELDS.every((field) => card[field].trim().length > 0)
@@ -65,7 +67,13 @@ export async function saveMissionProgress(id: string, change: Partial<Pick<LlmMi
 export async function loadProjectCard(initial: ProjectCardFields = EMPTY_PROJECT_CARD): Promise<ProjectCardFields> {
   const card = await llmLabDatabase.projectCard.get('current')
   if (!card) return initial
-  return { decides: card.decides, affects: card.affects, biasTested: card.biasTested, explanation: card.explanation }
+  return {
+    technology: card.technology ?? initial.technology,
+    decides: card.decides,
+    affects: card.affects,
+    biasTested: card.biasTested,
+    explanation: card.explanation,
+  }
 }
 
 export async function saveProjectCard(fields: ProjectCardFields): Promise<void> {

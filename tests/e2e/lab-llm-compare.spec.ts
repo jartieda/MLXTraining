@@ -330,10 +330,10 @@ test.describe('Lab LLM — compare two prompts', () => {
     await page.setViewportSize({ width: 320, height: 740 })
     await openComparator(page)
     const gemma = page.getByRole('button', { name: 'Gemma', exact: true })
-    const gemma4 = page.getByRole('button', { name: 'Gemma 4 E2B', exact: true })
+    const llama = page.getByRole('button', { name: 'Llama', exact: true })
 
     const first = await gemma.boundingBox()
-    const second = await gemma4.boundingBox()
+    const second = await llama.boundingBox()
     expect(second?.x).toBe(first?.x)
     expect(second?.y).toBeGreaterThan(first?.y ?? 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -347,13 +347,13 @@ test.describe('Lab LLM — compare two prompts', () => {
     expect(await message.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
 
     await page.setViewportSize({ width: 390, height: 740 })
-    expect((await gemma4.boundingBox())?.y).toBe((await gemma.boundingBox())?.y)
+    expect((await llama.boundingBox())?.y).toBe((await gemma.boundingBox())?.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 
     const modelPanel = page.getByRole('region', { name: /^(modelo|model)$/i })
-    const cards = modelPanel.getByRole('button', { name: /^(gemma|gemma 4 e2b|llama|qwen)$/i })
+    const cards = modelPanel.getByRole('button', { name: /^(gemma|llama|qwen)$/i })
     const status = modelPanel.getByRole('complementary', { name: /estado del modelo|model status/i })
-    await expect(cards).toHaveCount(4)
+    await expect(cards).toHaveCount(3)
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       const gridBox = (await modelPanel.locator('[role="group"]').boundingBox())!

@@ -1,8 +1,8 @@
-import type { RawLlmEngine } from './llmEngine'
-import type { LabModelId } from './webllm'
+import type { LlmBackend, RawLlmEngine } from './llmEngine'
+import type { LabModelId } from './models'
 
 export type OnnxRequest =
-  | { type: 'load'; model: LabModelId; bypassCache: boolean }
+  | { type: 'load'; model: LabModelId; backend: LlmBackend; bypassCache: boolean }
   | { type: 'generate'; args: Parameters<RawLlmEngine['generate']> }
   | { type: 'tokens'; args: Parameters<RawLlmEngine['nextTokenAlternatives']> }
   | { type: 'interrupt' }
@@ -22,20 +22,22 @@ class OnnxLoadError extends Error {
 
 export async function createOnnxWorkerEngine(
   model: LabModelId,
+  backend: LlmBackend,
   onProgress: (progress: number) => void,
 ): Promise<RawLlmEngine> {
   try {
-    return await loadWorker(model, onProgress, false)
+    return await loadWorker(model, backend, onProgress, false)
   } catch (error) {
     if (!(error instanceof OnnxLoadError && error.retryable)) throw error
     console.warn('Retrying model download without the browser cache:', error.message)
     onProgress(0)
-    return loadWorker(model, onProgress, true)
+    return loadWorker(model, backend, onProgress, true)
   }
 }
 
 async function loadWorker(
   model: LabModelId,
+  backend: LlmBackend,
   onProgress: (progress: number) => void,
   bypassCache: boolean,
 ): Promise<RawLlmEngine> {
@@ -81,7 +83,7 @@ async function loadWorker(
 
   try {
     resetLoadTimer()
-    await request({ type: 'load', model, bypassCache })
+    await request({ type: 'load', model, backend, bypassCache })
   } catch (error) {
     worker.terminate()
     throw error
@@ -90,7 +92,7 @@ async function loadWorker(
     clearTimeout(loadTimer)
   }
   return {
-    backend: model === 'gemma4' ? 'gpu' : 'cpu',
+    backend,
     generate: (...args) => request({ type: 'generate', args }),
     nextTokenAlternatives: (...args) => request({ type: 'tokens', args }),
     interrupt: () => worker.postMessage({ type: 'interrupt' }),

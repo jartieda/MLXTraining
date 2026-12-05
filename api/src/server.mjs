@@ -36,6 +36,7 @@ const projectSubmission = z.object({
   consentGiven: z.literal(true),
   consentVersion: z.string().min(1).max(80),
   projectCard: z.object({
+    technology: z.string().max(20_000).optional(),
     decides: z.string().max(20_000),
     affects: z.string().max(20_000),
     biasTested: z.string().max(20_000),

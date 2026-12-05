@@ -49,8 +49,8 @@
     }
   },
   "project": {
-    "title": "Mi ficha de proyecto",
-    "intro": "Aplica lo que probaste a tu proyecto. La ficha se guarda en este dispositivo; puedes compartir una copia por separado.",
+    "title": "Cuestionario de tu proyecto",
+    "intro": "Piensa en la app o el proyecto que estás construyendo y responde. Puedes descargar tus respuestas.",
     "questions": {
       "technology": {
         "label": "¿Qué tipo de tecnología usas y para qué?"
@@ -86,10 +86,18 @@
       "sent": "Cuestionario enviado y guardado en Google Cloud."
     },
     "fields": {
-      "decides": "¿Qué decide tu proyecto?",
-      "affects": "¿A quién afecta?",
+      "technology": "¿Qué tipo de tecnología usas y para qué?",
+      "decides": "¿Qué decide o recomienda tu proyecto?",
+      "affects": "¿A quién afecta esta decisión?",
       "biasTested": "¿Qué posible sesgo probaste y qué observaste?",
       "explanation": "¿Cómo explicarías la decisión a quien lo usa?"
+    },
+    "hints": {
+      "technology": "Por ejemplo: un modelo que reconoce imágenes para clasificar residuos, o un chatbot que responde dudas.",
+      "decides": "Por ejemplo: qué contenedor usar, qué canción escuchar o si un mensaje es ofensivo.",
+      "affects": "Quién usa tu proyecto y quién puede salir perjudicado si se equivoca.",
+      "biasTested": "Cuenta qué comparaste y si el proyecto se equivocó más o trató de forma distinta a algún grupo. Si aún no lo has probado, explica qué sesgo te gustaría investigar.",
+      "explanation": "Explica de forma sencilla en qué información se basó la decisión y qué límites o posibles errores tiene."
     }
   },
   "quiz": {

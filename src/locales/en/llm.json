@@ -67,24 +67,26 @@
     "models": {
       "gemma": "Gemma",
       "llama": "Llama",
-      "qwen": "Qwen",
-      "gemma4": "Gemma 4 E2B"
+      "qwen": "Qwen"
     },
     "modelDetails": {
       "gemma": "Google",
-      "gemma4": "Google",
       "llama": "Meta",
       "qwen": "Alibaba"
     },
     "stop": "Stop",
     "stopped": "Stopped. You can ask again whenever you like.",
     "loadingModel": "Loading {{model}}…",
-    "noCpuVariant": "No variant available",
     "actionReady": "Ready · {{model}} · {{device}}",
     "actionFailed": "The model could not load.",
     "fallback": {
-      "gpuUnavailable": "WebGPU is unavailable for {{model}}. Switched automatically to Qwen on CPU.",
-      "loadFailed": "{{model}} could not load. Switched automatically to Qwen on CPU."
+      "gpuUnavailable": "WebGPU is unavailable for {{model}}. Switched automatically to {{target}} on {{device}}.",
+      "loadFailed": "{{model}} could not load as requested. Switched automatically to {{target}} on {{device}}."
+    },
+    "download": {
+      "notice": "This is a mobile or low-memory device. Using {{model}} on the {{device}} downloads about {{size}} MB, unless already saved.",
+      "accept": "Download ({{size}} MB)",
+      "size": "Download: {{size}} MB"
     }
   },
   "reasoning": {

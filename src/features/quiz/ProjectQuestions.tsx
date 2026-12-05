@@ -11,9 +11,9 @@ import {
 import { CONSENT_VERSION, downloadText } from './quiz'
 import { QuizSubmissionError, submitProjectToCloud, type QuizSubmissionFailure } from './remoteQuiz'
 
-const LEGACY_FIELDS = ['technology', 'decides', 'affects', 'whatIsXai', 'whatIsBias'] as const
+const LEGACY_FIELDS = ['decides', 'affects', 'whatIsXai', 'whatIsBias'] as const
 
-type LegacyAnswers = Partial<Record<(typeof LEGACY_FIELDS)[number], string>>
+type LegacyAnswers = Partial<Record<(typeof LEGACY_FIELDS)[number] | 'technology', string>>
 
 function legacyAnswers(): LegacyAnswers {
   try {
@@ -43,6 +43,7 @@ export function ProjectQuestions() {
     let active = true
     const initial = {
       ...EMPTY_PROJECT_CARD,
+      technology: legacy.technology ?? '',
       decides: legacy.decides ?? '',
       affects: legacy.affects ?? '',
     }
@@ -142,6 +143,7 @@ export function ProjectQuestions() {
           {PROJECT_CARD_FIELDS.map((field) => (
             <label key={field} className="flex min-w-0 flex-col gap-1 text-sm">
               <span className="font-medium">{t(`project.fields.${field}`)}</span>
+              <span className="text-ink-muted">{t(`project.hints.${field}`)}</span>
               <textarea
                 rows={3}
                 value={card[field]}

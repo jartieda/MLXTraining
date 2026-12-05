@@ -1,6 +1,6 @@
-import type { RawLlmEngine } from './llmEngine'
+import type { LlmBackend, RawLlmEngine } from './llmEngine'
 import type { OnnxRequest } from './onnxWorkerEngine'
-import { CPU_DTYPE_MAP, GEMMA4_ONNX_ID, getCpuModelId, stripControlTokens, type LabModelId } from './webllm'
+import { LAB_MODELS, stripControlTokens, type LabModelId } from './models'
 import { cleanTurns, REPETITION_PENALTY, TOP_K } from './generation'
 
 let engine: RawLlmEngine | undefined
@@ -14,6 +14,7 @@ self.onmessage = async ({ data }: MessageEvent<OnnxRequest>) => {
     if (data.type === 'load') {
       engine = await createOnnxEngine(
         data.model,
+        data.backend,
         data.bypassCache,
         progress => self.postMessage({ progress }),
         local => { loadingLocal = local },
@@ -35,18 +36,19 @@ self.onmessage = async ({ data }: MessageEvent<OnnxRequest>) => {
 
 async function createOnnxEngine(
   model: LabModelId,
+  backend: LlmBackend,
   bypassCache: boolean,
   onProgress: (progress: number) => void,
   onSource: (local: boolean) => void,
 ): Promise<RawLlmEngine> {
-  const { AutoTokenizer, AutoModelForCausalLM, InterruptableStoppingCriteria, Tensor, env } = await import(
+  const { AutoTokenizer, AutoModelForCausalLM, InterruptableStoppingCriteria, env } = await import(
     '@huggingface/transformers'
   )
 
   // The ONNX Runtime WebAssembly files are served from this origin. The default is a CDN,
   // which the Content-Security-Policy (`script-src 'self'`) would block.
-  const gemma4 = model === 'gemma4'
-  const modelId = gemma4 ? GEMMA4_ONNX_ID : getCpuModelId(model)
+  const { repo: modelId, dtype } = LAB_MODELS[model]
+  const gpu = backend === 'gpu'
   const modelPath = new URL(`${import.meta.env.BASE_URL}models/`, self.location.origin).pathname
   const mirror = (import.meta.env.VITE_LLM_MODEL_BASE_URL as string | undefined)?.trim()
   const modelBase = mirror ? `${mirror.replace(/\/+$/, '')}/` : modelPath
@@ -84,8 +86,8 @@ async function createOnnxEngine(
   if (onnx.wasm) {
     // This worker already keeps inference off the UI thread. A single WASM thread
     // also works on hosts without cross-origin isolation.
-    if (!gemma4 && !self.crossOriginIsolated) onnx.wasm.numThreads = 1
-    onnx.wasm.wasmPaths = gemma4 ? {
+    if (!gpu && !self.crossOriginIsolated) onnx.wasm.numThreads = 1
+    onnx.wasm.wasmPaths = gpu ? {
       mjs: new URL('../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs', import.meta.url).href,
       wasm: new URL('../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm', import.meta.url).href,
     } : {
@@ -114,34 +116,27 @@ async function createOnnxEngine(
   }
 
   const tokenizer = await AutoTokenizer.from_pretrained(modelId, { progress_callback: progressCallback })
-  // See CPU_DTYPE_MAP: q4 builds (and Gemma's q8) use GatherBlockQuantized, which the
-  // onnxruntime-web WebAssembly backend does not implement.
   const causalLm = await AutoModelForCausalLM.from_pretrained(modelId, {
-    dtype: gemma4 ? 'q4' : CPU_DTYPE_MAP[model],
-    device: gemma4 ? 'webgpu' : 'wasm',
+    dtype,
+    device: gpu ? 'webgpu' : 'wasm',
     progress_callback: progressCallback,
   })
   onProgress(1)
 
   // One criterion for the engine's lifetime: requests are serialised, so at most one
   // generation reads it at a time, and it is reset before each one.
-  const chatTemplateOptions = {
-    add_generation_prompt: true, tokenize: false, ...(gemma4 ? { enable_thinking: false } : {}),
-  } as const
+  const chatTemplateOptions = { add_generation_prompt: true, tokenize: false } as const
   const stopping = new InterruptableStoppingCriteria()
-  // Gemma 4 can return just the final position instead of a vocabulary-sized
-  // vector for every prompt token. The lens only scores the next token.
-  const lastLogits = gemma4 ? { num_logits_to_keep: new Tensor('int64', [1n], []) } : {}
 
   return {
-    backend: gemma4 ? 'gpu' : 'cpu',
+    backend,
     async nextTokenAlternatives(userMessage, assistantPrefix = '') {
       const prompt = tokenizer.apply_chat_template(
         [{ role: 'user', content: stripControlTokens(userMessage) }],
         chatTemplateOptions,
       )
       const inputs = tokenizer(`${prompt}${assistantPrefix}`, { add_special_tokens: false })
-      const outputs = (await causalLm({ ...inputs, ...lastLogits })) as {
+      const outputs = (await causalLm(inputs)) as {
         [name: string]: { dispose(): void }
         logits: { dims: number[]; data: ArrayLike<number>; dispose(): void }
       }

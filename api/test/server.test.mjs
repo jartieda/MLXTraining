@@ -52,7 +52,7 @@ const project = {
   id: '550e8400-e29b-41d4-a716-446655440001',
   consentGiven: true,
   consentVersion: 'questionnaire-consent-v1',
-  projectCard: { decides: '', affects: '', biasTested: '', explanation: '' },
+  projectCard: { technology: 'Image classifier', decides: '', affects: '', biasTested: '', explanation: '' },
   missionProgress: {},
   experiments: [{
     id: 'experiment-1',
@@ -100,9 +100,21 @@ test('stores project reflections and experiments', async () => {
   assert.equal(response.status, 201)
   assert.equal(inserted?.collection, 'project_submissions')
   assert.equal(inserted?.id, project.id)
+  assert.equal(inserted?.payload.projectCard.technology, 'Image classifier')
   assert.deepEqual(inserted?.payload.experiments, project.experiments)
   assert.ok(inserted)
   assert.equal(Object.hasOwn(inserted.payload.experiments[0], 'promptA'), false)
+})
+
+test('accepts project submissions from older clients without a technology field', async () => {
+  const projectCard = { decides: '', affects: '', biasTested: '', explanation: '' }
+  const baseUrl = await startServer(fakeFirestore(async () => {}))
+  const response = await fetch(`${baseUrl}/api/project-submissions`, {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...project, projectCard }),
+  })
+  assert.equal(response.status, 201)
 })
 
 test('rejects invalid payloads without writing to the database', async () => {

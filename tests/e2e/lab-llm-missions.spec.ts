@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 
 /**
@@ -88,14 +89,16 @@ test.describe('Lab LLM — missions', () => {
     await card.getByRole('link', { name: /mi ficha de proyecto|my project card/i }).click()
     await expect(page).toHaveURL(/project-xai$/)
     const fields = page.getByRole('textbox')
-    await expect(fields).toHaveCount(4)
-    for (const [index, value] of ['Qué canción escuchar', 'Quien la usa', 'Cambié el nombre', 'Te la recomiendo porque…'].entries()) {
+    await expect(fields).toHaveCount(5)
+    for (const [index, value] of ['Un recomendador', 'Qué canción escuchar', 'Quien la usa', 'Cambié el nombre', 'Te la recomiendo porque…'].entries()) {
       await fields.nth(index).fill(value)
     }
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', { name: /descargar ficha|download card/i }).click()
     const download = await downloadPromise
     expect(download.suggestedFilename()).toMatch(/\.md$/)
+    const filePath = await download.path()
+    expect(await readFile(filePath, 'utf8')).toContain('Un recomendador')
     await expect(page.getByText(/ficha descargada|card downloaded/i)).toBeVisible()
     await page.goto('/lab-llm')
     await page.getByRole('tab', { name: /misiones|missions/i }).click()

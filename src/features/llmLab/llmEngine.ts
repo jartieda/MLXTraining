@@ -1,11 +1,5 @@
 import { createOnnxWorkerEngine } from './onnxWorkerEngine'
-import { cleanTurns, REPETITION_PENALTY, TOP_K } from './generation'
-import {
-  buildRawChatPrompt,
-  getWebLlmModelId,
-  type WebLlmModelId,
-  type LabModelId,
-} from './webllm'
+import type { LabModelId } from './models'
 import type { ModelTokenAlternative } from './wordCompletion'
 
 export type LlmBackend = 'gpu' | 'cpu'
@@ -72,7 +66,7 @@ interface GpuNavigator {
 export type WebGpuProblem = 'insecure' | 'unsupported' | 'noAdapter'
 
 /** Returns why WebGPU cannot be used, or `null` when an adapter is available. */
-async function findWebGpuProblem(): Promise<WebGpuProblem | null> {
+export async function findWebGpuProblem(): Promise<WebGpuProblem | null> {
   const gpu = (navigator as unknown as GpuNavigator).gpu
   if (!gpu) return window.isSecureContext ? 'unsupported' : 'insecure'
   // Chrome can hide the discrete GPU from a default request when the integrated one is
@@ -98,23 +92,17 @@ export class WebGpuUnavailableError extends Error {
   }
 }
 
-/**
- * Create the engine for one load attempt. The lab handles fallback to the CPU if the
- * GPU attempt fails.
- */
+/** Create the engine for one load attempt. Fallbacks are decided by `loadPlan.ts`. */
 export async function createLlmEngine(
   model: LabModelId,
   backend: LlmBackend,
   onProgress: (progress: number) => void,
 ): Promise<LlmEngine> {
-  if (backend === 'cpu') {
-    if (model === 'gemma4') throw new Error('Gemma 4 E2B requires WebGPU')
-    return serialize(await createOnnxWorkerEngine(model, onProgress))
+  if (backend === 'gpu') {
+    const problem = await findWebGpuProblem()
+    if (problem) throw new WebGpuUnavailableError(problem)
   }
-  const problem = await findWebGpuProblem()
-  if (problem) throw new WebGpuUnavailableError(problem)
-  if (model === 'gemma4') return serialize(await createOnnxWorkerEngine(model, onProgress))
-  return serialize(await createGpuEngine(model, onProgress))
+  return serialize(await createOnnxWorkerEngine(model, backend, onProgress))
 }
 
 /**
@@ -153,59 +141,5 @@ export function serialize(engine: RawLlmEngine): LlmEngine {
     generate: (messages, maxTokens, signal, options) =>
       enqueue(() => engine.generate(messages, maxTokens, options), signal),
     unload: () => engine.unload(),
-  }
-}
-
-async function createGpuEngine(
-  model: WebLlmModelId,
-  onProgress: (progress: number) => void,
-): Promise<RawLlmEngine> {
-  const { MLCEngine } = await import('@mlc-ai/web-llm')
-  const engine = new MLCEngine({
-    initProgressCallback: (report) => {
-      onProgress(report.progress)
-    },
-  })
-  try {
-    await engine.reload(getWebLlmModelId(model))
-  } catch (error) {
-    await engine.unload().catch(() => undefined)
-    throw error
-  }
-
-  return {
-    backend: 'gpu',
-    async nextTokenAlternatives(userMessage, assistantPrefix = '') {
-      const completion = await engine.completions.create({
-        prompt: buildRawChatPrompt(model, userMessage, assistantPrefix),
-        // WebLLM clamps temperature 0 to 1e-6, which turns the softmax into a one-hot
-        // distribution (every token reported at 100%). Temperature 1 keeps the model's
-        // real probabilities; only the first token's top_logprobs are used, not the sample.
-        temperature: 1,
-        top_p: 1,
-        max_tokens: 1,
-        logprobs: true,
-        top_logprobs: TOP_K,
-      })
-      return completion.choices[0]?.logprobs?.content?.[0]?.top_logprobs ?? []
-    },
-    async generate(messages, maxTokens, options) {
-      const temperature = options?.temperature ?? 0
-      const completion = await engine.chat.completions.create({
-        messages: cleanTurns(messages),
-        // Default to greedy; callers can opt into sampling for repeated-answer analysis.
-        temperature,
-        top_p: temperature > 0 ? 0.9 : 1,
-        repetition_penalty: REPETITION_PENALTY,
-        max_tokens: maxTokens,
-      })
-      return completion.choices[0]?.message.content?.trim() ?? ''
-    },
-    interrupt() {
-      void engine.interruptGenerate()
-    },
-    async unload() {
-      await engine.unload()
-    },
   }
 }

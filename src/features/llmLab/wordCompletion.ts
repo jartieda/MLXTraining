@@ -1,4 +1,4 @@
-import { stripControlTokens } from './webllm'
+import { stripControlTokens } from './models'
 
 export interface ModelTokenAlternative {
   readonly token: string

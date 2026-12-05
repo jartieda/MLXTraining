@@ -23,7 +23,7 @@
 # ─────────────────────────────────────────────────────────────── security headers
 #
 # The CSP limits script execution and embeds. `connect-src *` is deliberately broad so
-# browser runtimes such as WebLLM can download model artifacts from any host. It also
+# browser runtimes such as Transformers.js can download model artifacts from any host. It also
 # permits JavaScript to send requests to any origin; do not treat CSP as an egress
 # boundary while this directive is enabled.
 #
@@ -45,9 +45,9 @@
   [headers.values]
     Content-Security-Policy = """
       default-src 'self';
-      script-src 'self' 'wasm-unsafe-eval';
+      script-src 'self' 'wasm-unsafe-eval' https://www.googletagmanager.com;
       style-src 'self' 'unsafe-inline';
-      img-src 'self' blob: data:;
+      img-src 'self' blob: data: https://www.googletagmanager.com https://*.google-analytics.com;
       media-src 'self' blob:;
       font-src 'self';
       connect-src *;

@@ -78,5 +78,12 @@
     "required": "required",
     "dialogTitle": "Dialogue",
     "progress": "Progress: {{percent}}%"
+  },
+  "analytics": {
+    "title": "Visit analytics",
+    "notice": "May we count visits with Google Tag Manager? If you accept, Google receives data about your visit and may store cookies. The lab works the same if you refuse. If you are under age, ask an adult first.",
+    "accept": "Accept analytics",
+    "reject": "Reject analytics",
+    "settings": "Analytics preferences"
   }
 }

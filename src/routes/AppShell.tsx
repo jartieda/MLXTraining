@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react'
 import { NavigationType, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { AnalyticsConsentNotice } from '@/features/analytics/AnalyticsConsentNotice'
 import { OfflineNotice } from '@/components/OfflineNotice'
 import { signOutSession, useSession } from '@/features/auth/session'
 import type { AccountRole } from '@/lib/database.types'
@@ -113,6 +114,8 @@ export function AppShell() {
           </div>
         </div>
       </header>
+
+      <AnalyticsConsentNotice />
 
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {/* Lazy-loaded routes keep TensorFlow.js and the lesson content out of the

@@ -24,7 +24,7 @@ Everything else follows from it:
 summaries. LLM prompts are excluded. Codes and written responses are not guaranteed to be anonymous. The database has no
   read endpoint; its API identity can only create database records, direct client access is denied,
   and records are retained until manual deletion.
-- The Content-Security-Policy uses `connect-src *` so browser runtimes can download WebLLM models
+- The Content-Security-Policy uses `connect-src *` so browser runtimes can download model weights
   from any origin. This also permits outbound requests from the browser to any host; CSP is no longer
   an egress boundary. Prompts and inference remain local in the current application code.
 
@@ -36,13 +36,13 @@ or redesigned. That is Principle II, and it is why the project can be free to ru
 ```bash
 npm install
 npm run fetch:backbone   # ~11 MB of MobileNet weights into public/models/
-npm run fetch:llm        # optional: host Qwen 0.5B locally (~512 MB of weights)
-npm run fetch:llm -- --gemma4  # optional: also host Gemma 4 E2B for WebGPU (3.65 GB more)
+npm run fetch:llm        # optional: host the three lab models locally (~2.9 GB)
+npm run fetch:llm -- qwen  # optional: only some of them (qwen, gemma, llama)
 npm run dev
 ```
 
 If the browser cannot download model weights from Hugging Face, `npm run fetch:llm`
-prepares a copy of Qwen under `public/models/`. Serve those files from the site's
+prepares a copy of the models under `public/models/`. Serve those files from the site's
 `/models/` path, or from a static file host that permits CORS requests from the
 site. For a separate host, set `VITE_LLM_MODEL_BASE_URL` at build time to the URL
 of that directory, for example `https://models.example.org/models/`. Keep the

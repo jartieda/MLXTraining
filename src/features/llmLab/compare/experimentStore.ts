@@ -37,6 +37,7 @@ export interface LlmMissionProgress {
 /** The XAI card of the learner's own project (mission 7). One per device. */
 export interface LlmProjectCard {
   readonly id: 'current'
+  readonly technology?: string
   readonly decides: string
   readonly affects: string
   readonly biasTested: string

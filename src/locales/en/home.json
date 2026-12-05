@@ -49,8 +49,8 @@
     }
   },
   "project": {
-    "title": "My project card",
-    "intro": "Apply what you tested to your project. The card stays on this device; you can share a copy separately.",
+    "title": "Your project questionnaire",
+    "intro": "Think about the app or project you are building and answer the questions. You can download your answers.",
     "questions": {
       "technology": {
         "label": "What kind of technology do you use, and what for?"
@@ -86,10 +86,18 @@
       "sent": "Questionnaire sent and saved in Google Cloud."
     },
     "fields": {
-      "decides": "What does your project decide?",
-      "affects": "Who does it affect?",
+      "technology": "What kind of technology do you use, and what for?",
+      "decides": "What does your project decide or recommend?",
+      "affects": "Who is affected by this decision?",
       "biasTested": "What possible bias did you test and what did you notice?",
       "explanation": "How would you explain the decision to a user?"
+    },
+    "hints": {
+      "technology": "For example: a model that recognises images to sort waste, or a chatbot that answers questions.",
+      "decides": "For example: which bin to use, which song to listen to, or whether a message is offensive.",
+      "affects": "Who uses your project and who could be harmed if it makes a mistake.",
+      "biasTested": "Describe what you compared and whether the project made more mistakes or treated a group differently. If you have not tested it yet, explain what bias you would like to investigate.",
+      "explanation": "Explain simply what information the decision was based on and what limits or possible errors it has."
     }
   },
   "quiz": {

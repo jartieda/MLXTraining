@@ -1,5 +1,5 @@
 import type { ChatTurn } from './llmEngine'
-import { stripControlTokens } from './webllm'
+import { stripControlTokens } from './models'
 
 /** Learner-written text never reaches a template or tokenizer with control tokens in it. */
 export function cleanTurns(messages: readonly ChatTurn[]): { role: ChatTurn['role']; content: string }[] {

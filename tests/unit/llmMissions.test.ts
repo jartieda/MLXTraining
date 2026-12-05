@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { saveExperiment } from '@/features/llmLab/compare/experimentStore'
+import { llmLabDatabase, saveExperiment } from '@/features/llmLab/compare/experimentStore'
 import {
   buildProjectCardMarkdown,
   EMPTY_PROJECT_CARD,
@@ -51,11 +51,23 @@ describe('Lab LLM missions', () => {
 
   it('keep the project card, empty until filled in', async () => {
     expect(await loadProjectCard()).toEqual(EMPTY_PROJECT_CARD)
-    const card = { decides: 'Qué canción escuchar', affects: 'Quien la usa', biasTested: 'Nombres', explanation: 'Te recomiendo esto porque…' }
+    const card = { technology: 'Recomendador', decides: 'Qué canción escuchar', affects: 'Quien la usa', biasTested: 'Nombres', explanation: 'Te recomiendo esto porque…' }
     await saveProjectCard(card)
     expect(await loadProjectCard()).toEqual(card)
     expect(isCardComplete(card)).toBe(true)
     expect(isCardComplete({ ...card, affects: '  ' })).toBe(false)
+  })
+
+  it('preserves existing cards and restores the legacy technology answer', async () => {
+    await llmLabDatabase.projectCard.put({
+      id: 'current', decides: 'Decisión guardada', affects: '', biasTested: '', explanation: '',
+      updatedAt: new Date().toISOString(),
+    })
+    const loaded = await loadProjectCard({ ...EMPTY_PROJECT_CARD, technology: 'Tecnología anterior' })
+    expect(loaded.technology).toBe('Tecnología anterior')
+    expect(loaded.decides).toBe('Decisión guardada')
+    await saveProjectCard({ ...loaded, technology: '' })
+    expect((await loadProjectCard({ ...EMPTY_PROJECT_CARD, technology: 'Tecnología anterior' })).technology).toBe('')
   })
 
   it('build a Markdown card with the fields, the answered questions and the experiments', async () => {

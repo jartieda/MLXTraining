@@ -55,6 +55,9 @@ Solo después de la aprobación explícita aplica el plan. El estado existente p
 recursos ajenos a este cambio y no debe sobrescribirse. Se necesita construir y publicar ambas
 imágenes antes de desplegar.
 
+Al añadir campos al cuestionario, despliega la imagen actualizada de la API antes de publicar
+la imagen web para que la validación del servidor acepte los nuevos campos.
+
 ## Acceso
 
 La URL se devolverá al final del apply. Los documentos se guardan en las colecciones

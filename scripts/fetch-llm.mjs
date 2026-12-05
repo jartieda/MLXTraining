@@ -9,27 +9,33 @@ import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
 const root = fileURLToPath(new URL('../public/models/', import.meta.url))
-const models = ['onnx-community/Qwen2.5-0.5B-Instruct']
+// Keep in step with LAB_MODELS in src/features/llmLab/models.ts.
+const MODELS = {
+  qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', weights: 'model_quantized' },
+  gemma: { id: 'onnx-community/gemma-3-270m-it-ONNX', weights: 'model' },
+  llama: { id: 'onnx-community/Llama-3.2-1B-Instruct-ONNX', weights: 'model_quantized' },
+}
 
-const gemma4 = 'onnx-community/gemma-4-E2B-it-ONNX'
-if (process.argv.includes('--gemma4')) models.push(gemma4)
+// All models by default, or only those named: `npm run fetch:llm -- qwen gemma`.
+const requested = process.argv.slice(2)
+const unknown = requested.filter(name => !Object.hasOwn(MODELS, name))
+if (unknown.length > 0) throw Error('Unknown model: ' + unknown.join(', ') + '. Use ' + Object.keys(MODELS).join(', '))
+const names = requested.length > 0 ? requested : Object.keys(MODELS)
 
-async function fetchModel(id) {
+async function fetchModel({ id, weights }) {
   const dest = path.join(root, id)
   if (await access(path.join(dest, 'ready.json')).then(() => true, () => false)) return
   await mkdir(path.dirname(dest), { recursive: true })
   const staging = await mkdtemp(dest + '-')
   try {
-    const revision = id === gemma4 ? '/revision/6f21c99d7e18237f8d2ce92aadfdbfeba877f63a' : ''
-    const { stdout } = await exec('curl', ['-fsSL', '--retry', '2', 'https://huggingface.co/api/models/' + id + revision + '?blobs=true'])
+    const { stdout } = await exec('curl', ['-fsSL', '--retry', '2', 'https://huggingface.co/api/models/' + id + '?blobs=true'])
     const { sha, siblings } = JSON.parse(stdout)
-    const weights = id === gemma4
-      ? ['onnx/embed_tokens_q4.onnx', 'onnx/embed_tokens_q4.onnx_data',
-         'onnx/decoder_model_merged_q4.onnx', 'onnx/decoder_model_merged_q4.onnx_data']
-      : ['onnx/model_quantized.onnx']
+    // Large weights live next to the graph, in `.onnx_data` files.
+    const weightFile = new RegExp('^onnx/' + weights + '\\.onnx(_data(_\\d+)?)?$')
     const files = siblings.filter(({ rfilename }) =>
-      weights.includes(rfilename) || /^(config|generation_config|tokenizer|tokenizer_config|special_tokens_map|added_tokens)\.json$/.test(rfilename))
-    if (!weights.every(name => files.some(file => file.rfilename === name && file.lfs?.sha256))) throw Error('Missing weight metadata for ' + id)
+      weightFile.test(rfilename) || rfilename === 'chat_template.jinja' ||
+      /^(config|generation_config|tokenizer|tokenizer_config|special_tokens_map|added_tokens)\.json$/.test(rfilename))
+    if (!files.some(file => file.rfilename === 'onnx/' + weights + '.onnx' && file.lfs?.sha256)) throw Error('Missing weight metadata for ' + id)
     for (const { rfilename, lfs, size } of files) {
       console.log(id, rfilename)
       const target = path.join(staging, rfilename)
@@ -51,4 +57,5 @@ async function fetchModel(id) {
   }
 }
 
-await Promise.all(models.map(fetchModel))
+// One at a time: parallel gigabyte downloads only compete for the same connection.
+for (const name of names) await fetchModel(MODELS[name])

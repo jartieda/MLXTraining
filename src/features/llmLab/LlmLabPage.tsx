@@ -6,17 +6,16 @@ import { Button } from '@/components/Button'
 import {
   createLlmEngine,
   LlmAbortedError,
-  WebGpuUnavailableError,
-  type LlmBackend,
   type LlmEngine,
 } from './llmEngine'
+import { detectDeviceProfile, loadFirstAvailable, planAttempts, type LoadAttempt } from './loadPlan'
 import { ReasoningChat } from './ReasoningChat'
 import { ComparePanel } from './compare/ComparePanel'
 import { WordLens } from './compare/WordLens'
 import { RepeatPanel } from './compare/RepeatPanel'
 import { LlmMissions } from './missions/LlmMissions'
 import type { MissionTarget } from './missions/missions'
-import { modelDisplayName, type LabModelId } from './webllm'
+import { LAB_MODELS, type LabModelId } from './models'
 import {
   buildWordCompletionPrompt,
   findWordCandidates,
@@ -28,6 +27,7 @@ import {
 
 type ModelId = LabModelId
 type ModelFallback = { readonly model: ModelId; readonly reason: 'gpuUnavailable' | 'loadFailed' }
+type ModelRequest = { readonly model: ModelId; readonly nonce: number }
 
 type ChatRole = 'user' | 'assistant'
 
@@ -42,7 +42,7 @@ interface ChatMessage {
   readonly open: boolean
 }
 
-const MODEL_ORDER: readonly ModelId[] = ['gemma', 'gemma4', 'llama', 'qwen']
+const MODEL_ORDER: readonly ModelId[] = ['gemma', 'llama', 'qwen']
 const LOADING_INSIGHT_ORDER = ['tokens', 'explanation', 'probability', 'prompt', 'bias'] as const
 const INSIGHT_ROTATION_MS = 5_000
 /** The same three tabs as the Lab CV: tools, challenges and missions. */
@@ -109,8 +109,8 @@ function LoadingInsight() {
 // "Unable to find a compatible GPU", so every load/unload is chained on this queue.
 let engineQueue: Promise<unknown> = Promise.resolve()
 let retainedEngine: {
-  readonly model: ModelId
-  readonly backend: LlmBackend
+  readonly request: ModelRequest
+  readonly attempt: LoadAttempt
   readonly engine: LlmEngine
   readonly fallback: ModelFallback | null
 } | null = null
@@ -168,15 +168,14 @@ export function LlmLabPage() {
     openToolAnchor(target.anchor)
   }
 
-  const [{ model: selectedModel, backend: selectedBackend, fallback }, setModelSelection] = useState<{
-    model: ModelId
-    backend: LlmBackend
-    fallback: ModelFallback | null
-  }>(() => ({
-    model: retainedEngine?.model ?? 'qwen',
-    backend: retainedEngine?.backend ?? 'gpu',
-    fallback: retainedEngine?.fallback ?? null,
-  }))
+  const [request, setRequest] = useState<ModelRequest>(
+    () => retainedEngine?.request ?? { model: 'qwen', nonce: 0 },
+  )
+  /** What is being loaded, or is loaded: it differs from the request after a fallback. */
+  const [attempt, setAttempt] = useState<LoadAttempt | null>(null)
+  const [fallback, setFallback] = useState<ModelFallback | null>(null)
+  const [pendingDownload, setPendingDownload] = useState<LoadAttempt | null>(null)
+  const answerDownloadRef = useRef<((accepted: boolean) => void) | null>(null)
   const [loadingModel, setLoadingModel] = useState(false)
   const [engine, setEngine] = useState<LlmEngine | null>(null)
   const [engineError, setEngineError] = useState<string | null>(null)
@@ -186,23 +185,40 @@ export function LlmLabPage() {
   const [isProcessingPrompt, setIsProcessingPrompt] = useState(false)
   const [generationProgress, setGenerationProgress] = useState<WordSearchProgress | null>(null)
   const [loadProgress, setLoadProgress] = useState<number | null>(null)
-  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     let active = true
 
     setEngine(null)
+    setAttempt(null)
+    setFallback(null)
+    setPendingDownload(null)
     setLoadingModel(true)
     setLoadProgress(0)
     setEngineError(null)
     setGenerationError(null)
+
+    function confirmDownload(next: LoadAttempt): Promise<boolean> {
+      setPendingDownload(next)
+      setLoadingModel(false)
+      return new Promise((resolve) => {
+        answerDownloadRef.current = (accepted) => {
+          answerDownloadRef.current = null
+          if (accepted) {
+            setPendingDownload(null)
+            setLoadingModel(true)
+          }
+          resolve(accepted)
+        }
+      })
+    }
 
     async function initializeEngine() {
       if (!active) return
       try {
         if (
           retainedEngine &&
-          (retainedEngine.model !== selectedModel || retainedEngine.backend !== selectedBackend)
+          (retainedEngine.request.model !== request.model || retainedEngine.request.nonce !== request.nonce)
         ) {
           const previousEngine = retainedEngine.engine
           retainedEngine = null
@@ -211,37 +227,47 @@ export function LlmLabPage() {
 
         if (!active) return
 
-        const nextEngine =
-          retainedEngine?.engine ??
-          injectedTestEngine() ??
-          (await createLlmEngine(selectedModel, selectedBackend, (progress) => {
-            if (active) setLoadProgress(progress)
-          }))
+        const injected = injectedTestEngine()
+        if (!retainedEngine && injected) {
+          retainedEngine = { request, attempt: { model: request.model, backend: injected.backend }, engine: injected, fallback: null }
+        }
 
-        retainedEngine ??= { model: selectedModel, backend: selectedBackend, engine: nextEngine, fallback }
-        if (active) setEngine(nextEngine)
-      } catch (error) {
-        if (active) {
-          setEngine(null)
-          console.warn(`Could not load ${selectedModel} on ${selectedBackend.toUpperCase()}:`, error)
-          if (selectedBackend === 'gpu' || selectedModel !== 'qwen') {
-            // Qwen is the lightweight fallback when the selected model fails to load.
-            setModelSelection({
-              model: 'qwen',
-              backend: 'cpu',
-              fallback: {
-                model: selectedModel,
-                reason: error instanceof WebGpuUnavailableError ? 'gpuUnavailable' : 'loadFailed',
-              },
-            })
-            return
+        if (!retainedEngine) {
+          const profile = await detectDeviceProfile()
+          const loaded = await loadFirstAvailable(planAttempts(request.model, profile), {
+            isActive: () => active,
+            confirm: (next) => (profile.constrained ? confirmDownload(next) : Promise.resolve(true)),
+            create: (next) => {
+              setAttempt(next)
+              setLoadProgress(0)
+              return createLlmEngine(next.model, next.backend, (progress) => {
+                if (active) setLoadProgress(progress)
+              })
+            },
+            onFailure: (failed, error) => {
+              console.warn(`Could not load ${failed.model} on ${failed.backend.toUpperCase()}:`, error)
+            },
+          })
+          if (!loaded) return
+          const asRequested = loaded.attempt.model === request.model && loaded.attempt.backend === 'gpu'
+          retainedEngine = {
+            request,
+            ...loaded,
+            fallback: asRequested
+              ? null
+              : { model: request.model, reason: profile.webGpuProblem ? 'gpuUnavailable' : 'loadFailed' },
           }
-          setEngineError(error instanceof Error ? error.message : String(error))
         }
-      } finally {
+
         if (active) {
-          setLoadingModel(false)
+          setAttempt(retainedEngine.attempt)
+          setFallback(retainedEngine.fallback)
+          setEngine(retainedEngine.engine)
         }
+      } catch (error) {
+        if (active) setEngineError(error instanceof Error ? error.message : String(error))
+      } finally {
+        if (active) setLoadingModel(false)
       }
     }
 
@@ -250,8 +276,10 @@ export function LlmLabPage() {
 
     return () => {
       active = false
+      // Release the queue if it is waiting for an answer that can no longer come.
+      answerDownloadRef.current?.(false)
     }
-  }, [selectedModel, selectedBackend, fallback, retryKey])
+  }, [request])
 
   async function handleSubmitPrompt() {
     const trimmed = prompt.trim()
@@ -261,7 +289,7 @@ export function LlmLabPage() {
       return
     }
 
-    const submittedModel = selectedModel
+    const submittedModel = shownModel
     const controller = new AbortController()
     abortRef.current = controller
     setStopped(false)
@@ -298,7 +326,7 @@ export function LlmLabPage() {
       if (error instanceof LlmAbortedError) {
         setStopped(true)
       } else {
-        console.warn('WebLLM generation failed:', error)
+        console.warn('Generation failed:', error)
         setGenerationError(t('chat.generationFailed'))
       }
     } finally {
@@ -318,16 +346,38 @@ export function LlmLabPage() {
     )
   }
 
-  const modelName = modelDisplayName(engine?.backend ?? selectedBackend, selectedModel)
+  const shownModel = (pendingDownload ?? attempt)?.model ?? request.model
+  const modelName = LAB_MODELS[shownModel].displayName
   const modelControlsLocked = isProcessingPrompt || compareRunning || lensRunning || repeatRunning
+  function reload(model: ModelId) {
+    setRequest((current) => ({ model, nonce: current.nonce + 1 }))
+  }
   function selectModel(model: ModelId) {
-    if (model === selectedModel) return
-    setModelSelection({ model, backend: 'gpu', fallback: null })
+    // After a fallback, pressing the loaded model again asks for it from the GPU.
+    if (model === shownModel && model === request.model && !fallback) return
+    reload(model)
   }
 
-  const fallbackMessage = fallback ? t(`chat.fallback.${fallback.reason}`, {
+  const fallbackMessage = fallback && attempt ? t(`chat.fallback.${fallback.reason}`, {
     model: t(`chat.models.${fallback.model}`),
+    target: t(`chat.models.${attempt.model}`),
+    device: attempt.backend.toUpperCase(),
   }) : null
+
+  const downloadPrompt = pendingDownload ? (
+    <div className="flex flex-wrap items-center gap-2">
+      <p>
+        {t('chat.download.notice', {
+          model: LAB_MODELS[pendingDownload.model].displayName,
+          device: pendingDownload.backend.toUpperCase(),
+          size: LAB_MODELS[pendingDownload.model].downloadMb,
+        })}
+      </p>
+      <Button variant="secondary" onClick={() => answerDownloadRef.current?.(true)}>
+        {t('chat.download.accept', { size: LAB_MODELS[pendingDownload.model].downloadMb })}
+      </Button>
+    </div>
+  ) : null
 
   const actionStatus = (
     <div className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
@@ -339,8 +389,9 @@ export function LlmLabPage() {
             : t(engineError ? 'chat.actionFailed' : 'chat.status.waiting')}
         {fallbackMessage ? <span className="block text-xs">{fallbackMessage}</span> : null}
       </p>
+      {downloadPrompt}
       {engineError && !loadingModel ? (
-        <Button variant="ghost" onClick={() => setRetryKey((key) => key + 1)}>{t('chat.retry')}</Button>
+        <Button variant="ghost" onClick={() => reload(request.model)}>{t('chat.retry')}</Button>
       ) : null}
     </div>
   )
@@ -359,9 +410,9 @@ export function LlmLabPage() {
           <fieldset className="@container min-w-0">
             <legend className="text-sm font-semibold text-ink">{t('chat.modelLabel')}</legend>
             <p className="mt-1 max-w-prose text-sm text-ink-muted">{t('chat.modelHint')}</p>
-            <div role="group" aria-label={t('chat.modelLabel')} className="mt-2 grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2 @min-[37.5rem]:grid-cols-4">
+            <div role="group" aria-label={t('chat.modelLabel')} className="mt-2 grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2 @min-[37.5rem]:grid-cols-3">
               {MODEL_ORDER.map((modelId) => {
-                const selected = selectedModel === modelId
+                const selected = shownModel === modelId
                 const descriptionId = `llm-model-description-${modelId}`
                 return (
                   <button
@@ -386,11 +437,9 @@ export function LlmLabPage() {
                       <span className="text-xs text-ink-muted">
                         {t(`chat.modelDetails.${modelId}`)}
                       </span>
-                      <span className="text-xs font-medium text-blue-ink">
-                        GPU · {modelDisplayName('gpu', modelId)}
-                      </span>
-                      <span className="text-xs font-medium text-blue-ink">
-                        CPU · {modelId === 'gemma4' ? t('chat.noCpuVariant') : modelDisplayName('cpu', modelId)}
+                      <span className="text-xs font-medium text-blue-ink">{LAB_MODELS[modelId].displayName}</span>
+                      <span className="text-xs text-ink-muted">
+                        {t('chat.download.size', { size: LAB_MODELS[modelId].downloadMb })}
                       </span>
                     </span>
                   </button>
@@ -417,7 +466,7 @@ export function LlmLabPage() {
             <div className="text-sm leading-6 text-ink-muted" aria-live="polite">
               {loadingModel ? (
                 <p>
-                  {t('chat.loadingModel', { model: modelDisplayName(selectedBackend, selectedModel) })}
+                  {t('chat.loadingModel', { model: modelName })}
                   <span className="ml-2 tabular-nums" aria-hidden="true">
                     {t('chat.loadingProgressPercent', { percent: Math.round((loadProgress ?? 0) * 100) })}
                   </span>
@@ -426,16 +475,17 @@ export function LlmLabPage() {
                 <p>{t('chat.modelError', { error: engineError })}</p>
               ) : engine ? (
                 <p>{t(engine.backend === 'cpu' ? 'chat.modelReadyCpu' : 'chat.modelReady', {
-                  model: modelDisplayName(engine.backend, selectedModel),
+                  model: modelName,
                 })}</p>
               ) : null}
+              {downloadPrompt}
             </div>
             {engineError && !loadingModel ? (
               <Button
                 type="button"
                 variant="secondary"
                 className="self-start"
-                onClick={() => setRetryKey((key) => key + 1)}
+                onClick={() => reload(request.model)}
               >
                 {t('chat.retry')}
               </Button>
@@ -614,23 +664,23 @@ export function LlmLabPage() {
               <div className="mt-2">{modelPanel}</div>
             </details>
           ) : null}
-          <ReasoningChat key={`${selectedModel}-${selectedBackend}-${retryKey}`} engine={engine} loadingModel={loadingModel} actionStatus={actionStatus} />
+          <ReasoningChat key={`${shownModel}-${attempt?.backend}-${request.nonce}`} engine={engine} loadingModel={loadingModel} actionStatus={actionStatus} />
           <ReasoningChat
-            key={`sentiment-${selectedModel}-${selectedBackend}-${retryKey}`}
+            key={`sentiment-${shownModel}-${attempt?.backend}-${request.nonce}`}
             variant="sentiment"
             engine={engine}
             loadingModel={loadingModel}
             actionStatus={actionStatus}
           />
           <ReasoningChat
-            key={`bias-${selectedModel}-${selectedBackend}-${retryKey}`}
+            key={`bias-${shownModel}-${attempt?.backend}-${request.nonce}`}
             variant="bias"
             engine={engine}
             loadingModel={loadingModel}
             actionStatus={actionStatus}
           />
           <ReasoningChat
-            key={`deception-${selectedModel}-${selectedBackend}-${retryKey}`}
+            key={`deception-${shownModel}-${attempt?.backend}-${request.nonce}`}
             variant="deception"
             engine={engine}
             loadingModel={loadingModel}
