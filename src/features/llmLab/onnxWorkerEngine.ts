@@ -5,6 +5,7 @@ export type OnnxRequest =
   | { type: 'load'; model: LabModelId; backend: LlmBackend; bypassCache: boolean }
   | { type: 'generate'; args: Parameters<RawLlmEngine['generate']> }
   | { type: 'tokens'; args: Parameters<RawLlmEngine['nextTokenAlternatives']> }
+  | { type: 'rawTokens'; args: Parameters<RawLlmEngine['nextTokens']> }
   | { type: 'interrupt' }
 
 type OnnxReply = { progress: number } | { result: unknown } | { error: string; retryable?: boolean }
@@ -95,6 +96,7 @@ async function loadWorker(
     backend,
     generate: (...args) => request({ type: 'generate', args }),
     nextTokenAlternatives: (...args) => request({ type: 'tokens', args }),
+    nextTokens: (...args) => request({ type: 'rawTokens', args }),
     interrupt: () => worker.postMessage({ type: 'interrupt' }),
     unload() {
       close(new Error('ONNX model unloaded'))

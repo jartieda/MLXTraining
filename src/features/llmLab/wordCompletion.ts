@@ -4,6 +4,8 @@ export interface ModelTokenAlternative {
   readonly token: string
   readonly logprob: number
   readonly bytes?: readonly number[] | null
+  /** Vocabulary id, when the engine reports it (needed to continue a path by ids). */
+  readonly id?: number
 }
 
 export interface WordTokenScore {
@@ -54,12 +56,8 @@ interface WordSearchOptions {
  * User message for a word-completion request. The partial word is not part of it: engines
  * feed the partial word as the start of the assistant reply, so the model really continues it.
  */
-export function buildWordCompletionPrompt(
-  prompt: string,
-  instruction: string,
-  outputInstruction: string,
-): string {
-  return `${instruction}: ${prompt.trim()}\n${outputInstruction}`
+export function buildWordCompletionPrompt(prompt: string, instruction: string): string {
+  return `${instruction} ${prompt.trim()}`
 }
 
 /**
@@ -198,6 +196,116 @@ export async function findWordCandidates(
   for (const state of frontier) rememberUnfinished(state)
   reportProgress()
 
+  return buildCandidates(completed, limit)
+}
+
+/**
+ * Word search for raw text: the model continues the text exactly as written, with no chat
+ * template. Paths are token ids, so the model is asked about the very tokens it produced and
+ * nothing is decoded and re-encoded in between. Whitespace and symbols before the word (a
+ * "\n\n" or a "# ") are part of the path but not of the word; a token that starts with
+ * whitespace after the word closes it.
+ */
+export async function findRawWordCandidates(
+  getNextTokens: (continuation: readonly number[]) => Promise<readonly ModelTokenAlternative[]>,
+  options: WordSearchOptions = {},
+): Promise<readonly WordCandidate[]> {
+  const limit = options.limit ?? 3
+  const topK = options.topK ?? 3
+  const beamWidth = options.beamWidth ?? 9
+  const maxTokenDepth = options.maxTokenDepth ?? 12
+  const maxModelCalls = options.maxModelCalls ?? 120
+
+  interface RawState extends SearchState {
+    readonly ids: readonly number[]
+    readonly raw: string
+  }
+  const wordOf = (raw: string) => raw.replace(LEADING_NOISE, '')
+
+  let modelCalls = 0
+  let frontier: RawState[] = [{ ids: [], raw: '', text: '', tokens: [], probability: 1 }]
+  const completed = new Map<string, WordCandidatePath[]>()
+  const unfinished = new Map<string, RawState>()
+  const queryCache = new Map<string, readonly ModelTokenAlternative[]>()
+
+  const report = (extra: readonly RawState[] = []) => {
+    options.onProgress?.({
+      modelCalls,
+      candidates: buildCandidates(completed, limit),
+      partials: [...unfinished.values(), ...extra]
+        .filter(state => state.text.length > 0)
+        .sort((left, right) => right.probability - left.probability)
+        .slice(0, beamWidth)
+        .map(({ text, tokens, probability }) => ({ text, tokens, probability })),
+    })
+  }
+  const remember = (state: RawState) => {
+    if (state.tokens.length > 0) unfinished.set(state.ids.join(','), state)
+  }
+
+  search: for (let depth = 0; depth < maxTokenDepth && frontier.length > 0; depth += 1) {
+    const nextFrontier: RawState[] = []
+    for (let index = 0; index < frontier.length; index += 1) {
+      const state = frontier[index]!
+      const cacheKey = state.ids.join(',')
+      let alternatives = queryCache.get(cacheKey)
+      if (alternatives === undefined) {
+        if (modelCalls >= maxModelCalls) {
+          for (const pending of [...frontier.slice(index), ...nextFrontier]) remember(pending)
+          frontier = []
+          break search
+        }
+        modelCalls += 1
+        try {
+          alternatives = await getNextTokens(state.ids)
+        } catch (error) {
+          if (completed.size === 0 && unfinished.size === 0 && nextFrontier.length === 0 && state.tokens.length === 0) {
+            throw error
+          }
+          for (const pending of [...frontier.slice(index), ...nextFrontier]) remember(pending)
+          frontier = []
+          break search
+        }
+        queryCache.set(cacheKey, alternatives)
+      }
+
+      const stateWord = state.text
+      let advanced = false
+      for (const alternative of alternatives.slice(0, topK)) {
+        if (!Number.isFinite(alternative.logprob) || alternative.id === undefined) continue
+        const tokenText = decodeModelToken(alternative)
+        const tokenScore: WordTokenScore = { token: alternative.token, probability: Math.exp(alternative.logprob) }
+
+        if (tokenText.length === 0 || isEndToken(tokenText)) {
+          if (stateWord.length > 0) addCompletedPath(completed, closeWith(state, tokenScore))
+          continue
+        }
+        if (stripControlTokens(tokenText) !== tokenText) continue
+        if (stateWord.length > 0 && /^\s/u.test(tokenText)) {
+          addCompletedPath(completed, closeWith(state, tokenScore))
+          continue
+        }
+
+        const raw = `${state.raw}${tokenText}`
+        const word = wordOf(raw)
+        const tokens = [...state.tokens, tokenScore]
+        const probability = state.probability * tokenScore.probability
+        const boundary = findWordBoundary(word)
+        if (boundary >= 0) {
+          const closed = word.slice(0, boundary)
+          if (closed.length > 0) addCompletedPath(completed, { text: closed, tokens, probability })
+          continue
+        }
+        nextFrontier.push({ ids: [...state.ids, alternative.id], raw, text: word, tokens, probability })
+        advanced = true
+      }
+      if (!advanced && state.tokens.length > 0) remember(state)
+      report(nextFrontier)
+    }
+    frontier = nextFrontier.sort((left, right) => right.probability - left.probability).slice(0, beamWidth)
+  }
+  for (const state of frontier) remember(state)
+  report()
   return buildCandidates(completed, limit)
 }
 

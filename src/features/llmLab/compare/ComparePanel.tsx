@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { Meter } from '@/components/Meter'
 import { LlmAbortedError, type LlmEngine } from '../llmEngine'
-import { buildWordCompletionPrompt, findWordCandidates } from '../wordCompletion'
+import { buildWordCompletionPrompt, findRawWordCandidates } from '../wordCompletion'
 import { compareScored, freeTextBand, type ChangeBand, type ComparisonVerdict, type Scored } from './compareResults'
 import { diffWords, MAX_CONTROLLED_CHANGES, type DiffSegment, type WordDiff } from './diffWords'
 import {
@@ -145,13 +145,8 @@ export function ComparePanel({
       }
     }
     if (preset.layer === 'nextWord') {
-      const candidates = await findWordCandidates((partialWord) =>
-        engine.nextTokenAlternatives(
-          buildWordCompletionPrompt(prompt, t('chat.wordCompletionInstruction'), t('chat.wordCompletionOutputInstruction')),
-          partialWord,
-          signal,
-        ),
-      )
+      const text = buildWordCompletionPrompt(prompt, t('chat.wordCompletionInstruction')).trim()
+      const candidates = await findRawWordCandidates((continuation) => engine.nextTokens(text, continuation, signal))
       return {
         scored: candidates.map((candidate) => ({ label: candidate.word, probability: candidate.probability })),
         calculation: candidates.map(

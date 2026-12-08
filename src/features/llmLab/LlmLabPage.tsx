@@ -19,7 +19,7 @@ import { LAB_TABS, LLM_LAB_BASE, labTabPath, parseLabRoute, type LabTab } from '
 import { LAB_MODELS, type LabModelId } from './models'
 import {
   buildWordCompletionPrompt,
-  findWordCandidates,
+  findRawWordCandidates,
   type WordCandidate,
   type WordPartialPath,
   type WordSearchProgress,
@@ -861,17 +861,8 @@ async function buildChatTurn(
   let latestProgress: WordSearchProgress = { modelCalls: 0, candidates: [], partials: [] }
   // Stopping makes the next query reject; the search then returns what it already found
   // (or rethrows if it had found nothing), so a stop keeps the work done so far.
-  const candidates = await findWordCandidates(async (partialWord) => {
-    return engine.nextTokenAlternatives(
-      buildWordCompletionPrompt(
-        prompt,
-        t('chat.wordCompletionInstruction'),
-        t('chat.wordCompletionOutputInstruction'),
-      ),
-      partialWord,
-      signal,
-    )
-  }, {
+  const text = buildWordCompletionPrompt(prompt, t('chat.wordCompletionInstruction')).trim()
+  const candidates = await findRawWordCandidates(continuation => engine.nextTokens(text, continuation, signal), {
     onProgress: (progress) => {
       latestProgress = progress
       onProgress(progress)

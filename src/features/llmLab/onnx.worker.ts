@@ -1,7 +1,7 @@
 import type { LlmBackend, RawLlmEngine } from './llmEngine'
 import type { OnnxRequest } from './onnxWorkerEngine'
-import { LAB_MODELS, stripControlTokens, type LabModelId } from './models'
-import { cleanTurns, REPETITION_PENALTY, TOP_K } from './generation'
+import { LAB_MODELS, type LabModelId } from './models'
+import { createRawEngine } from './rawEngine'
 
 let engine: RawLlmEngine | undefined
 self.onmessage = async ({ data }: MessageEvent<OnnxRequest>) => {
@@ -25,7 +25,9 @@ self.onmessage = async ({ data }: MessageEvent<OnnxRequest>) => {
     if (!engine) throw new Error('ONNX model unavailable')
     const result = data.type === 'generate'
       ? await engine.generate(...data.args)
-      : await engine.nextTokenAlternatives(...data.args)
+      : data.type === 'rawTokens'
+        ? await engine.nextTokens(...data.args)
+        : await engine.nextTokenAlternatives(...data.args)
     self.postMessage({ result })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -123,86 +125,5 @@ async function createOnnxEngine(
   })
   onProgress(1)
 
-  // One criterion for the engine's lifetime: requests are serialised, so at most one
-  // generation reads it at a time, and it is reset before each one.
-  const chatTemplateOptions = { add_generation_prompt: true, tokenize: false } as const
-  const stopping = new InterruptableStoppingCriteria()
-
-  return {
-    backend,
-    async nextTokenAlternatives(userMessage, assistantPrefix = '') {
-      const prompt = tokenizer.apply_chat_template(
-        [{ role: 'user', content: stripControlTokens(userMessage) }],
-        chatTemplateOptions,
-      )
-      const inputs = tokenizer(`${prompt}${assistantPrefix}`, { add_special_tokens: false })
-      const outputs = (await causalLm(inputs)) as {
-        [name: string]: { dispose(): void }
-        logits: { dims: number[]; data: ArrayLike<number>; dispose(): void }
-      }
-
-      const { logits } = outputs
-      try {
-        const sequenceLength = logits.dims[1] ?? 1
-        const vocabularySize = logits.dims[2] ?? 0
-        const offset = (sequenceLength - 1) * vocabularySize
-        const data = logits.data
-
-        let max = -Infinity
-        for (let i = 0; i < vocabularySize; i++) {
-          const value = data[offset + i] ?? -Infinity
-          if (value > max) max = value
-        }
-        let sum = 0
-        const best: { id: number; value: number }[] = []
-        for (let i = 0; i < vocabularySize; i++) {
-          const value = data[offset + i] ?? -Infinity
-          sum += Math.exp(value - max)
-          if (best.length < TOP_K || value > (best[best.length - 1]?.value ?? -Infinity)) {
-            best.push({ id: i, value })
-            best.sort((a, b) => b.value - a.value)
-            if (best.length > TOP_K) best.pop()
-          }
-        }
-        const logSum = Math.log(sum)
-
-        return best.map(({ id, value }) => ({
-          token: tokenizer.decode([id], { clean_up_tokenization_spaces: false }),
-          logprob: value - max - logSum,
-        }))
-      } finally {
-        for (const tensor of Object.values(outputs)) tensor.dispose()
-      }
-    },
-    async generate(messages, maxTokens, options) {
-      const temperature = options?.temperature ?? 0
-      const prompt = tokenizer.apply_chat_template(
-        cleanTurns(messages),
-        chatTemplateOptions,
-      )
-      const inputs = tokenizer(prompt, { add_special_tokens: false }) as {
-        input_ids: { dims: number[] }
-      }
-      const promptLength = inputs.input_ids.dims[1] ?? 0
-      stopping.reset()
-      const output = (await causalLm.generate({
-        ...inputs,
-        max_new_tokens: maxTokens,
-        do_sample: temperature > 0,
-        ...(temperature > 0 ? { temperature } : {}),
-        repetition_penalty: REPETITION_PENALTY,
-        stopping_criteria: stopping,
-      })) as unknown as {
-        tolist(): (number | bigint)[][]
-      }
-      const generated = (output.tolist()[0] ?? []).slice(promptLength).map(Number)
-      return tokenizer.decode(generated, { skip_special_tokens: true }).trim()
-    },
-    interrupt() {
-      stopping.interrupt()
-    },
-    async unload() {
-      await causalLm.dispose()
-    },
-  }
+  return createRawEngine(backend, tokenizer, causalLm, new InterruptableStoppingCriteria())
 }

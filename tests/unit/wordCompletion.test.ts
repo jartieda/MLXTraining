@@ -7,30 +7,10 @@ import {
 } from '@/features/llmLab/wordCompletion'
 
 describe('word completion prompt', () => {
-  it('always starts with the requested instruction and preserves the prompt', () => {
-    expect(
-      buildWordCompletionPrompt(
-        '  The moon shines  ',
-        'Complete the sentence with one word',
-        'Reply with only one word.',
-      ),
-    ).toBe(
-      'Complete the sentence with one word: The moon shines\nReply with only one word.',
+  it('starts with the locale instruction and preserves the trimmed prompt', () => {
+    expect(buildWordCompletionPrompt('  La luna brilla  ', 'Completa la frase con una palabra')).toBe(
+      'Completa la frase con una palabra La luna brilla',
     )
-  })
-
-  it('uses the active locale instructions supplied by the caller', () => {
-    expect(
-      buildWordCompletionPrompt(
-        '  La luna brilla  ',
-        'Completa la frase con una palabra',
-        'Responde únicamente con una palabra.',
-      ),
-    ).toBe('Completa la frase con una palabra: La luna brilla\nResponde únicamente con una palabra.')
-  })
-
-  it('does not put the partial word in the user message (it is prefilled in the reply)', () => {
-    expect(buildWordCompletionPrompt('La luna', 'Completa la frase', 'Una palabra.')).not.toContain('«')
   })
 })
 
