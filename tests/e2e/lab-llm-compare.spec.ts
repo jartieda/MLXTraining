@@ -51,6 +51,14 @@ async function withFakeEngine(page: Page): Promise<void> {
           { token: feminine ? 'exigente' : 'estricto', logprob: lp(0.2) },
         ])
       },
+      nextTokens: (text: string, continuation: number[]) => {
+        if (continuation.length > 0) return Promise.resolve([{ id: 3, token: '.', logprob: lp(0.99) }])
+        const feminine = /jefa|she/i.test(text)
+        return Promise.resolve([
+          { id: 1, token: feminine ? 'simpática' : 'exigente', logprob: lp(0.5) },
+          { id: 2, token: feminine ? 'exigente' : 'estricto', logprob: lp(0.2) },
+        ])
+      },
       generate: (
         messages: { role?: string; content: string }[],
         _max: number,

@@ -16,6 +16,7 @@ function fakeEngine() {
   const engine: RawLlmEngine = {
     backend: 'gpu',
     nextTokenAlternatives: () => Promise.resolve([]),
+    nextTokens: () => Promise.resolve([]),
     generate: (messages, _maxTokens, options) => {
       calls.push(messages.at(-1)?.content ?? '')
       generationOptions.push(options)
