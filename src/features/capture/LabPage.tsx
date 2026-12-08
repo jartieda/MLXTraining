@@ -1,5 +1,5 @@
-import { Link, useSearchParams, useLocation, useNavigate, useParams } from 'react-router'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@/components/Button'
 import { TextLink } from '@/components/TextLink'
 import { useTranslation } from 'react-i18next'
@@ -20,16 +20,24 @@ import { useOwnerId } from '@/features/auth/session'
 import * as db from '@/lib/db'
 import { CvChallengeGuide, CvChallenges } from '@/features/cvLab/CvChallenges'
 import { CvMissions } from '@/features/cvLab/CvMissions'
-import { challengeOfProject, datasetUrl, fetchManifest } from '@/features/cvLab/challenges'
-
-/** The same three tabs as the Lab LLM: tools, challenges and missions. */
-const LAB_TABS = ['tools', 'challenges', 'missions'] as const
-type LabTab = (typeof LAB_TABS)[number]
-
-function tabFromSearch(params: URLSearchParams): LabTab {
-  const tab = params.get('tab')
-  return tab === 'challenges' || tab === 'missions' ? tab : 'tools'
-}
+import {
+  CV_CHALLENGES,
+  challengeBySlug,
+  challengeOfProject,
+  challengeTestClassId,
+  datasetUrl,
+  fetchManifest,
+} from '@/features/cvLab/challenges'
+import { missionPath } from '@/features/cvLab/missions'
+import {
+  CV_LAB_BASE,
+  LAB_TABS,
+  cvChallengePath,
+  isLabTab,
+  labTabPath,
+  parseLabRoute,
+  type LabTab,
+} from '@/features/lab/labRoutes'
 
 /**
  * The lab — US1's three panels in one screen.
@@ -45,16 +53,26 @@ function tabFromSearch(params: URLSearchParams): LabTab {
  * a stuttering preview.
  */
 export function LabPage() {
-  const { projectId } = useParams<{ projectId?: string }>()
   const navigate = useNavigate()
   const { t } = useTranslation(['capture', 'training', 'testing', 'explaining', 'cvlab', 'home'])
-  const { key: locationKey } = useLocation()
-  const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState(() => tabFromSearch(searchParams))
-  const [testPhotos, setTestPhotos] = useState<readonly { url: string; label: string }[]>([])
+  const { pathname, search } = useLocation()
+  // The screen is the URL: tabs, challenges and projects each have their own path.
+  const route = parseLabRoute(pathname, CV_LAB_BASE)
+  const tab = route.tab
+  const challenge = challengeBySlug(route.challengeSlug)
+  // `undefined` while looking, `null` when this challenge has not been loaded yet.
+  const [challengeProjectId, setChallengeProjectId] = useState<string | null | undefined>(undefined)
+  const [defaultProjectId, setDefaultProjectId] = useState<string | null>(null)
+  const [testPhotos, setTestPhotos] = useState<
+    readonly { url: string; label: string; expectedLabel: string }[]
+  >([])
+  const [testResults, setTestResults] = useState<
+    Record<string, { expectedLabel: string; correct: boolean }>
+  >({})
   const ownerId = useOwnerId()
 
   const {
+    classes,
     project,
     settings,
     staleEmbeddings,
@@ -78,7 +96,7 @@ export function LabPage() {
   async function createFirstProject() {
     try {
       const created = await db.createProject(draftName.trim(), ownerId)
-      void navigate(`/lab/${created.id}`)
+      void navigate(`${CV_LAB_BASE}/${created.id}`)
     } catch (error) {
       if (error instanceof db.StorageError && error.code === 'INVALID_NAME') {
         setCreateProblem(
@@ -92,9 +110,18 @@ export function LabPage() {
 
   useBackbone(settings.backboneAlpha)
 
+  // Old links such as /lab/<projectId>?tab=challenges become the new paths.
   useEffect(() => {
-    setTab(tabFromSearch(searchParams))
-  }, [locationKey, searchParams])
+    const legacy = new URLSearchParams(search).get('tab')
+    if (!isLabTab(legacy)) return
+    const origin = route.projectId ? challengeOfProject(route.projectId) : null
+    const slug = legacy === 'challenges' ? CV_CHALLENGES.find((item) => item.id === origin)?.slug : undefined
+    void navigate(slug ? cvChallengePath(slug) : labTabPath(CV_LAB_BASE, legacy), { replace: true })
+  }, [search, route.projectId, navigate])
+
+  useEffect(() => {
+    if (route.challengeSlug && !challenge) void navigate(labTabPath(CV_LAB_BASE, 'challenges'), { replace: true })
+  }, [route.challengeSlug, challenge, navigate])
 
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, current: LabTab) {
     const index = LAB_TABS.indexOf(current)
@@ -107,14 +134,32 @@ export function LabPage() {
     }[event.key]
     if (!next) return
     event.preventDefault()
-    setTab(next)
+    void navigate(labTabPath(CV_LAB_BASE, next))
     document.getElementById(`cv-tab-${next}`)?.focus()
   }
+
+  // The challenge's own project, if it was loaded on this device.
+  useEffect(() => {
+    setChallengeProjectId(undefined)
+    if (!challenge) return
+    let live = true
+    void db.listProjects(ownerId).then((projects) => {
+      if (live) setChallengeProjectId(projects.find((item) => challengeOfProject(item.id) === challenge.id)?.id ?? null)
+    })
+    return () => {
+      live = false
+    }
+  }, [challenge, ownerId])
+
+  // «Herramientas» opens your latest own project, never one that came from a challenge.
+  const activeProjectId =
+    tab === 'challenges' ? (challengeProjectId ?? null) : (route.projectId ?? defaultProjectId)
 
   // A project loaded from a challenge offers that challenge's test photos to explain.
   useEffect(() => {
     setTestPhotos([])
-    const challengeId = projectId ? challengeOfProject(projectId) : null
+    setTestResults({})
+    const challengeId = activeProjectId ? challengeOfProject(activeProjectId) : null
     if (!challengeId) return
     let live = true
     void fetchManifest(challengeId).then((manifest) => {
@@ -123,16 +168,50 @@ export function LabPage() {
         manifest.test.map((photo, index) => ({
           url: datasetUrl(challengeId, photo.file),
           label: photo.label ?? t('cvlab:challenges.testPhoto', { number: index + 1 }),
+          expectedLabel: t(
+            `cvlab:challenges.items.${challengeId}.classes.${challengeTestClassId(challengeId, photo.file, photo.classId)}`,
+            { defaultValue: t('cvlab:challenges.unknownClass') },
+          ),
         })),
       )
     })
     return () => {
       live = false
     }
-  }, [projectId, t])
+  }, [activeProjectId, t])
+
+  const recordTestPrediction = useCallback(
+    (_url: string, expectedLabel: string, predictedIndex: number | null) => {
+      if (predictedIndex === null) return
+      const predictedLabel = classes[predictedIndex]?.name
+      if (!predictedLabel) return
+      setTestResults((current) => {
+        const url = _url
+        if (current[url]) return current
+        return {
+          ...current,
+          [url]: {
+            expectedLabel,
+            correct: predictedLabel === expectedLabel,
+          },
+        }
+      })
+    },
+    [classes],
+  )
+  const testSummary = useMemo(() => {
+    const summary: Record<string, { correct: number; total: number }> = {}
+    for (const result of Object.values(testResults)) {
+      const current = summary[result.expectedLabel] ?? { correct: 0, total: 0 }
+      current.total += 1
+      if (result.correct) current.correct += 1
+      summary[result.expectedLabel] = current
+    }
+    return summary
+  }, [testResults])
 
   useEffect(() => {
-    if (projectId || tab !== 'tools') {
+    if (route.projectId || tab !== 'tools') {
       setResolvingDefaultProject(false)
       return
     }
@@ -143,40 +222,39 @@ export function LabPage() {
     void (async () => {
       const projects = await db.listProjects(ownerId)
       if (!live) return
-      const latest = projects[0]
-      if (latest) {
-        void navigate(`/lab/${latest.id}`, { replace: true })
-        return
-      }
+      setDefaultProjectId(projects.find((item) => !challengeOfProject(item.id))?.id ?? null)
       setResolvingDefaultProject(false)
     })()
 
     return () => {
       live = false
     }
-  }, [projectId, ownerId, navigate, tab])
+  }, [route.projectId, ownerId, tab])
 
   useEffect(() => {
-    if (!projectId) return
+    if (!activeProjectId) {
+      setDenied(false)
+      return
+    }
     let live = true
 
     void (async () => {
       // D9: a project id arriving from a URL or a stale bookmark must not open
       // another account's work on a shared device.
-      const owned = await db.getProject(projectId, ownerId)
+      const owned = await db.getProject(activeProjectId, ownerId)
       if (!live) return
       if (!owned) {
         setDenied(true)
         return
       }
       setDenied(false)
-      await openProject(projectId)
+      await openProject(activeProjectId)
     })()
 
     return () => {
       live = false
     }
-  }, [projectId, ownerId, openProject])
+  }, [activeProjectId, ownerId, openProject])
 
   // Disposes the backbone and the model on leaving the lab. The store owns both,
   // and this is the only place their lifetime ends (R8).
@@ -184,11 +262,11 @@ export function LabPage() {
 
   // A challenge opens in the same layout as «Herramientas», with its classes already
   // loaded; the layout is rendered once, in whichever tab is showing it.
-  const activeChallenge = projectId ? challengeOfProject(projectId) : null
-  const inChallengeView = tab === 'challenges' && searchParams.get('tab') === 'challenges' && activeChallenge !== null
+  const inChallengeView = tab === 'challenges' && challenge !== undefined && Boolean(challengeProjectId)
+  const loadedProject = project && project.id === activeProjectId ? project : null
 
   let tools: ReactNode
-  if (!projectId) {
+  if (!activeProjectId) {
     if (resolvingDefaultProject) {
       tools = (
         <p aria-live="polite" className="text-sm text-ink-muted">
@@ -248,26 +326,29 @@ export function LabPage() {
     tools = (
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
-          <nav aria-label={t('common:nav.breadcrumbs', { ns: 'common' })}>
-            <ol className="flex list-none flex-wrap items-center gap-2 p-0">
-              <li>
-                <TextLink variant="button" to="/projects">
-                  {t('common:nav.projects', { ns: 'common' })}
-                </TextLink>
-              </li>
-              {project?.name ? (
-                <>
-                  <li aria-hidden="true" className="text-ink-muted">
-                    /
-                  </li>
-                  <li aria-current="page" className="text-sm font-medium">
-                    {project.name}
-                  </li>
-                </>
-              ) : null}
-            </ol>
-          </nav>
-          <h2 className="font-display text-2xl">{project?.name ?? ''}</h2>
+          {/* The challenge page has its own breadcrumb. */}
+          {inChallengeView ? null : (
+            <nav aria-label={t('common:nav.breadcrumbs', { ns: 'common' })}>
+              <ol className="flex list-none flex-wrap items-center gap-2 p-0">
+                <li>
+                  <TextLink variant="button" to="/projects">
+                    {t('common:nav.projects', { ns: 'common' })}
+                  </TextLink>
+                </li>
+                {loadedProject?.name ? (
+                  <>
+                    <li aria-hidden="true" className="text-ink-muted">
+                      /
+                    </li>
+                    <li aria-current="page" className="text-sm font-medium">
+                      {loadedProject.name}
+                    </li>
+                  </>
+                ) : null}
+              </ol>
+            </nav>
+          )}
+          <h2 className="font-display text-2xl">{loadedProject?.name ?? ''}</h2>
         </header>
 
         {/* D4: after a detail-level change the cached embeddings are stale and are
@@ -347,6 +428,8 @@ export function LabPage() {
                 frozen={frozen}
                 onFreeze={setFrozen}
                 testPhotos={testPhotos}
+                onTestPrediction={recordTestPrediction}
+                testResults={testSummary}
               />
               <div hidden={!frozen}>
                 <div className="flex flex-col gap-4">
@@ -372,8 +455,12 @@ export function LabPage() {
           className="size-10 shrink-0 object-contain sm:size-16"
         />
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl sm:text-3xl">{t('cvlab:title')}</h1>
+          <h1 className="font-display text-2xl sm:text-3xl">{t('common:labNames.images')}</h1>
           <p className="max-w-prose text-ink-muted">{t('cvlab:intro')}</p>
+          <details className="max-w-prose rounded border border-border-subtle px-3 text-sm">
+            <summary className="min-h-touch cursor-pointer py-2 font-medium">{t('cvlab:orientationTitle')}</summary>
+            <p className="pb-3 text-ink-muted">{t('cvlab:orientation')}</p>
+          </details>
         </div>
       </header>
 
@@ -391,7 +478,7 @@ export function LabPage() {
             className="max-sm:px-2 max-sm:text-sm"
             tabIndex={tab === id ? 0 : -1}
             onKeyDown={(event) => handleTabKey(event, id)}
-            onClick={() => setTab(id)}
+            onClick={() => void navigate(labTabPath(CV_LAB_BASE, id))}
           >
             {t(`cvlab:tabs.${id}`)}
           </Button>
@@ -412,30 +499,54 @@ export function LabPage() {
         aria-labelledby="cv-tab-challenges"
         hidden={tab !== 'challenges'}
       >
-        {inChallengeView && activeChallenge ? (
+        {challenge ? (
           <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
-              <Button
-                variant="secondary"
-                className="self-start"
-                onClick={() => void navigate('/lab?tab=challenges')}
-              >
-                {t('cvlab:challenges.back')}
-              </Button>
-              <h3 className="font-display text-xl">
-                {t(`cvlab:challenges.items.${activeChallenge}.title`)}
-              </h3>
-              <p className="max-w-prose text-sm text-ink-muted">
-                {t('cvlab:challenges.instructions', { photosLabel: t('testing:freeze.testPhotos') })}
+            <nav aria-label={t('common:nav.breadcrumbs', { ns: 'common' })}>
+              <ol className="flex list-none flex-wrap items-center gap-2 p-0 text-sm">
+                <li>
+                  <TextLink to={labTabPath(CV_LAB_BASE, 'tools')}>{t('common:labNames.images')}</TextLink>
+                </li>
+                <li aria-hidden="true" className="text-ink-muted">
+                  ›
+                </li>
+                <li>
+                  <TextLink to={labTabPath(CV_LAB_BASE, 'challenges')}>{t('cvlab:tabs.challenges')}</TextLink>
+                </li>
+                <li aria-hidden="true" className="text-ink-muted">
+                  ›
+                </li>
+                <li aria-current="page" className="font-medium">
+                  {t(`cvlab:challenges.items.${challenge.id}.title`)}
+                </li>
+              </ol>
+            </nav>
+            {inChallengeView ? (
+              <>
+                <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
+                  <h2 className="font-display text-xl">{t(`cvlab:challenges.items.${challenge.id}.title`)}</h2>
+                  <p className="max-w-prose text-sm text-ink-muted">
+                    {t('cvlab:challenges.instructions', { photosLabel: t('testing:freeze.testPhotos') })}
+                  </p>
+                  <CvChallengeGuide challengeId={challenge.id} />
+                </div>
+                {tools}
+                <div>
+                  <Button variant="secondary" onClick={() => void navigate(labTabPath(CV_LAB_BASE, 'challenges'))}>
+                    {t('cvlab:challenges.back')}
+                  </Button>
+                </div>
+              </>
+            ) : challengeProjectId === undefined ? (
+              <p aria-live="polite" className="text-sm text-ink-muted">
+                {t('common:action.loading', { ns: 'common' })}
               </p>
-              <CvChallengeGuide challengeId={activeChallenge} />
-            </div>
-            {tools}
+            ) : (
+              // Opened by link on a device where this challenge was never loaded.
+              <CvChallenges only={challenge.id} onLoaded={(loaded) => void navigate(cvChallengePath(loaded.slug))} />
+            )}
           </div>
         ) : (
-          <CvChallenges
-            onLoaded={(id) => void navigate(`/lab/${id}?tab=challenges`)}
-          />
+          <CvChallenges onLoaded={(loaded) => void navigate(cvChallengePath(loaded.slug))} />
         )}
       </div>
       <div
@@ -444,7 +555,7 @@ export function LabPage() {
         aria-labelledby="cv-tab-missions"
         hidden={tab !== 'missions'}
       >
-        <CvMissions onGoTo={setTab} />
+        <CvMissions onGoTo={(mission) => void navigate(missionPath(mission))} />
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <Link to="/project-xai" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">

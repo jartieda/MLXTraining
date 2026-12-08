@@ -30,6 +30,8 @@ export interface FrozenFrame {
   /** For display and for `HeatmapCanvas`. */
   readonly canvas: HTMLCanvasElement
   readonly source: 'camera' | 'photo' | 'test'
+  readonly testPhotoUrl?: string
+  readonly expectedLabel?: string
 }
 
 export interface FreezeFrameProps {
@@ -37,7 +39,9 @@ export interface FreezeFrameProps {
   readonly frozen: FrozenFrame | null
   readonly onFreeze: (frame: FrozenFrame | null) => void
   /** Test photos of the challenge this project came from, if any. */
-  readonly testPhotos?: readonly { readonly url: string; readonly label: string }[]
+  readonly testPhotos?: readonly { readonly url: string; readonly label: string; readonly expectedLabel: string }[]
+  readonly onTestPrediction?: (url: string, expectedLabel: string, predictedIndex: number | null) => void
+  readonly testResults?: Readonly<Record<string, { readonly correct: number; readonly total: number }>>
 }
 
 type FrozenConfidence =
@@ -48,7 +52,14 @@ type FrozenConfidence =
       readonly probabilities: readonly ClassProbability[]
     }
 
-export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: FreezeFrameProps) {
+export function FreezeFrame({
+  video,
+  frozen,
+  onFreeze,
+  testPhotos = [],
+  onTestPrediction,
+  testResults = {},
+}: FreezeFrameProps) {
   const { t } = useTranslation('testing')
   const { classes, model, backbone } = useLab()
   const displayRef = useRef<HTMLCanvasElement>(null)
@@ -73,7 +84,12 @@ export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: Freeze
     // asynchronously updated live bars.
     void classify(model, backbone, frozen.image)
       .then((probabilities) => {
-        if (active) setConfidence({ hash: frozen.hash, status: 'ready', probabilities })
+        if (active) {
+          setConfidence({ hash: frozen.hash, status: 'ready', probabilities })
+          if (frozen.source === 'test' && frozen.testPhotoUrl && frozen.expectedLabel) {
+            onTestPrediction?.(frozen.testPhotoUrl, frozen.expectedLabel, topClass(probabilities)?.classIndex ?? null)
+          }
+        }
       })
       .catch(() => {
         if (active) setConfidence({ hash: frozen.hash, status: 'error' })
@@ -82,7 +98,7 @@ export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: Freeze
     return () => {
       active = false
     }
-  }, [frozen, model, backbone])
+  }, [frozen, model, backbone, onTestPrediction])
 
   const currentConfidence = frozen && confidence?.hash === frozen.hash ? confidence : null
   const confidenceStatus =
@@ -141,7 +157,7 @@ export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: Freeze
 
   /** Explain a photo instead of a camera frame: a file of hers or a challenge photo. */
   const freezePhoto = useCallback(
-    async (blob: Blob, source: 'photo' | 'test') => {
+    async (blob: Blob, source: 'photo' | 'test', url?: string, expectedLabel?: string) => {
       const decoded = await decodeImage(blob)
       if (!decoded) {
         setProblem(true)
@@ -153,16 +169,19 @@ export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: Freeze
         hash: hashFrame(decoded.image.data),
         canvas: decoded.canvas,
         source,
+        ...(source === 'test' && url && expectedLabel
+          ? { testPhotoUrl: url, expectedLabel }
+          : {}),
       })
     },
     [onFreeze],
   )
 
-  async function freezeUrl(url: string) {
+  async function freezeUrl(url: string, expectedLabel: string) {
     try {
       const response = await fetch(url)
       if (!response.ok) throw new Error(String(response.status))
-      await freezePhoto(await response.blob(), 'test')
+      await freezePhoto(await response.blob(), 'test', url, expectedLabel)
     } catch {
       setProblem(true)
     }
@@ -211,15 +230,28 @@ export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: Freeze
               <li key={photo.url} className="min-w-0">
                 <button
                   type="button"
-                  onClick={() => void freezeUrl(photo.url)}
+                  onClick={() => void freezeUrl(photo.url, photo.expectedLabel)}
                   className="flex w-full min-w-0 flex-col items-center gap-1 rounded border border-border-subtle p-1 text-center text-xs"
                 >
                   <img src={photo.url} alt="" className="aspect-square w-full rounded object-cover" />
-                  {photo.label}
+                  <span>{photo.label}</span>
+                  <span className="text-ink-muted">{t('freeze.realLabel', { label: photo.expectedLabel })}</span>
                 </button>
               </li>
             ))}
           </ul>
+          {Object.keys(testResults).length > 0 ? (
+            <div className="rounded border border-border-subtle bg-surface-sunken p-2 text-sm">
+              <p className="font-semibold">{t('freeze.summaryTitle')}</p>
+              <ul className="mt-1 list-none space-y-1 p-0">
+                {Object.entries(testResults).map(([label, result]) => (
+                  <li key={label}>
+                    {label}: {result.correct}/{result.total} ({Math.round((result.correct / result.total) * 100)}%)
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </>
@@ -280,6 +312,21 @@ export function FreezeFrame({ video, frozen, onFreeze, testPhotos = [] }: Freeze
                   ))}
                 </div>
                 <p className="text-sm text-ink-muted">{t('confidence.sumNote')}</p>
+                {frozen.source === 'test' && frozen.expectedLabel ? (
+                  <p
+                    className={
+                      leader && classes[leader.classIndex]?.name === frozen.expectedLabel
+                        ? 'font-semibold text-green-700'
+                        : 'font-semibold text-magenta'
+                    }
+                  >
+                    {t('freeze.result', {
+                      expected: frozen.expectedLabel,
+                      predicted: leader ? classes[leader.classIndex]?.name ?? '' : '',
+                      correct: leader && classes[leader.classIndex]?.name === frozen.expectedLabel ? '✓' : '✗',
+                    })}
+                  </p>
+                ) : null}
               </>
             ) : null}
           </div>

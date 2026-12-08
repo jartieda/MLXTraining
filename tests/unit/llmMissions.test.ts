@@ -51,7 +51,7 @@ describe('Lab LLM missions', () => {
 
   it('keep the project card, empty until filled in', async () => {
     expect(await loadProjectCard()).toEqual(EMPTY_PROJECT_CARD)
-    const card = { technology: 'Recomendador', decides: 'Qué canción escuchar', affects: 'Quien la usa', biasTested: 'Nombres', explanation: 'Te recomiendo esto porque…' }
+    const card = { technology: 'Recomendador', decides: 'Qué canción escuchar', affects: 'Quien la usa', personalData: 'No usa datos personales', biasTested: 'Nombres', explanation: 'Te recomiendo esto porque…' }
     await saveProjectCard(card)
     expect(await loadProjectCard()).toEqual(card)
     expect(isCardComplete(card)).toBe(true)

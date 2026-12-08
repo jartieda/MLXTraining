@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { HeatmapCanvas } from '@/components/HeatmapCanvas'
+import { OcclusionPreview } from '@/components/OcclusionPreview'
 import { Legend } from '@/components/Legend'
 import { Meter } from '@/components/Meter'
 import { ProgressBar } from '@/components/ProgressBar'
@@ -482,19 +483,33 @@ export function CompareView({ frozen }: CompareViewProps) {
         <figure className="m-0 flex flex-col gap-2">
           <h4 className="text-sm font-semibold">{t('compare.occlusionTitle')}</h4>
           {occlusionMap && occlusionOverlay ? (
-            <HeatmapCanvas
-              base={frozen.canvas}
-              overlay={occlusionOverlay}
-              mapWidth={occlusionMap.width}
-              mapHeight={occlusionMap.height}
-              textAlternative={describe(occlusionMap)}
-            />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-medium">{t('compare.occlusionPhoto')}</span>
+                <OcclusionPreview
+                  base={frozen.canvas}
+                  gridSize={occlusionMap.width}
+                  label={t('compare.occlusionPhotoAlt')}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-medium">{t('compare.occlusionMap')}</span>
+                <HeatmapCanvas
+                  base={frozen.canvas}
+                  overlay={occlusionOverlay}
+                  mapWidth={occlusionMap.width}
+                  mapHeight={occlusionMap.height}
+                  textAlternative={describe(occlusionMap)}
+                />
+              </div>
+            </div>
           ) : (
             <div className="aspect-square w-full max-w-[224px] rounded border border-border-subtle bg-surface-sunken" />
           )}
           <figcaption className="text-sm text-ink-muted">
             {t('compare.occlusionHow', { count: variants })}
           </figcaption>
+          <p className="text-sm text-ink-muted">{t('compare.occlusionHint')}</p>
           {occlusionMap ? (
             <p data-testid="occlusion-description" className="text-sm">
               {describe(occlusionMap)}

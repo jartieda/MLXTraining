@@ -16,7 +16,14 @@ import {
 /**
  * Each challenge sets up a comparison and loads the training photos into a project.
  */
-export function CvChallenges({ onLoaded }: { readonly onLoaded: (projectId: string) => void }) {
+export function CvChallenges({
+  onLoaded,
+  only,
+}: {
+  readonly onLoaded: (challenge: CvChallenge) => void
+  /** Show a single challenge (its own page) instead of the whole list. */
+  readonly only?: string
+}) {
   const { t } = useTranslation('cvlab')
   const loadingModel = useLab((state) => state.backboneLoading)
   const modelError = useLab((state) => state.backboneError)
@@ -47,7 +54,7 @@ export function CvChallenges({ onLoaded }: { readonly onLoaded: (projectId: stri
         </p>
       ) : null}
       <ul className="grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
-        {CV_CHALLENGES.map((challenge) => (
+        {CV_CHALLENGES.filter((challenge) => !only || challenge.id === only).map((challenge) => (
           <ChallengeCard
             key={challenge.id}
             challenge={challenge}
@@ -68,7 +75,7 @@ function ChallengeCard({
   readonly challenge: CvChallenge
   /** `undefined` while checking, `null` when the photos are not in place. */
   readonly manifest: ChallengeManifest | null | undefined
-  readonly onLoaded: (projectId: string) => void
+  readonly onLoaded: (challenge: CvChallenge) => void
 }) {
   const { t } = useTranslation('cvlab')
   const ownerId = useOwnerId()
@@ -83,8 +90,8 @@ function ChallengeCard({
     setProgress({ done: 0, total: 1 })
     try {
       const classes = Object.fromEntries(challenge.classes.map((id) => [id, t(`${base}.classes.${id}`)]))
-      const result = await loadChallenge(challenge, manifest, { project: t(`${base}.projectName`), classes }, backbone, ownerId, setProgress)
-      onLoaded(result.projectId)
+      await loadChallenge(challenge, manifest, { project: t(`${base}.projectName`), classes }, backbone, ownerId, setProgress)
+      onLoaded(challenge)
     } catch (error) {
       console.warn('Challenge failed to load:', error)
       setFailed(true)

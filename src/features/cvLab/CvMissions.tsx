@@ -6,7 +6,7 @@ import { CV_MISSIONS, loadCvMissions, saveCvMission, type CvMission, type CvMiss
 
 const EMPTY: CvMissionProgress = { done: false, reflection: '' }
 
-export function CvMissions({ onGoTo }: { readonly onGoTo: (tab: CvMission['target']) => void }) {
+export function CvMissions({ onGoTo }: { readonly onGoTo: (mission: CvMission) => void }) {
   const { t } = useTranslation('cvlab')
   const [progress, setProgress] = useState(loadCvMissions)
   const done = CV_MISSIONS.filter((mission) => progress[mission.id]?.done).length
@@ -50,7 +50,7 @@ function MissionCard({
   readonly mission: CvMission
   readonly number: number
   readonly progress: CvMissionProgress
-  readonly onGoTo: (tab: CvMission['target']) => void
+  readonly onGoTo: (mission: CvMission) => void
   readonly onChange: (progress: CvMissionProgress) => void
 }) {
   const { t } = useTranslation('cvlab')
@@ -65,7 +65,7 @@ function MissionCard({
         <Button
           variant="secondary"
           onClick={() => {
-            onGoTo(mission.target)
+            onGoTo(mission)
           }}
         >
           {t(`missions.goTo.${mission.target}`)}

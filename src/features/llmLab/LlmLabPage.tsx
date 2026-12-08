@@ -1,4 +1,4 @@
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +15,7 @@ import { WordLens } from './compare/WordLens'
 import { RepeatPanel } from './compare/RepeatPanel'
 import { LlmMissions } from './missions/LlmMissions'
 import type { MissionTarget } from './missions/missions'
+import { LAB_TABS, LLM_LAB_BASE, labTabPath, parseLabRoute, type LabTab } from '@/features/lab/labRoutes'
 import { LAB_MODELS, type LabModelId } from './models'
 import {
   buildWordCompletionPrompt,
@@ -45,15 +46,6 @@ interface ChatMessage {
 const MODEL_ORDER: readonly ModelId[] = ['gemma', 'llama', 'qwen']
 const LOADING_INSIGHT_ORDER = ['tokens', 'explanation', 'probability', 'prompt', 'bias'] as const
 const INSIGHT_ROTATION_MS = 5_000
-/** The same three tabs as the Lab CV: tools, challenges and missions. */
-const LAB_TABS = ['tools', 'challenges', 'missions'] as const
-type LabTab = (typeof LAB_TABS)[number]
-
-function tabFromSearch(search: URLSearchParams): LabTab {
-  const requested = search.get('tab')
-  return requested === 'challenges' || requested === 'missions' ? requested : 'tools'
-}
-
 function openToolAnchor(anchor: MissionTarget['anchor']) {
   requestAnimationFrame(() => {
     const element = document.getElementById(anchor)
@@ -130,9 +122,11 @@ export function LlmLabPage() {
   const { t } = useTranslation(['llm', 'common', 'home'])
   const abortRef = useRef<AbortController | null>(null)
   const [stopped, setStopped] = useState(false)
-  const { key: locationKey, hash } = useLocation()
-  const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState<LabTab>(() => tabFromSearch(searchParams))
+  const navigate = useNavigate()
+  const { pathname, hash } = useLocation()
+  // The tab is the URL (/lab-llm/tools, /challenges, /missions), so «atrás» and reloads work.
+  const tab = parseLabRoute(pathname, LLM_LAB_BASE).tab
+  const pendingAnchor = useRef<MissionTarget['anchor'] | null>(null)
   const [compareRunning, setCompareRunning] = useState(false)
   const [lensRunning, setLensRunning] = useState(false)
   const [repeatRunning, setRepeatRunning] = useState(false)
@@ -140,12 +134,17 @@ export function LlmLabPage() {
 
   useEffect(() => {
     if (hash === '#llm-compare' || hash === '#llm-prompts' || hash === '#llm-next-word') {
-      setTab('tools')
-      openToolAnchor(hash === '#llm-next-word' ? 'llm-next-word' : 'llm-prompts')
-    } else {
-      setTab(tabFromSearch(searchParams))
+      if (tab === 'tools') openToolAnchor(hash === '#llm-next-word' ? 'llm-next-word' : 'llm-prompts')
+      else void navigate(`${labTabPath(LLM_LAB_BASE, 'tools')}${hash}`, { replace: true })
     }
-  }, [locationKey, searchParams, hash])
+  }, [hash, tab, navigate])
+
+  // A mission opened another tab: scroll to its tool once the tools panel is showing.
+  useEffect(() => {
+    if (tab !== 'tools' || !pendingAnchor.current) return
+    openToolAnchor(pendingAnchor.current)
+    pendingAnchor.current = null
+  }, [tab])
 
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, current: LabTab) {
     const index = LAB_TABS.indexOf(current)
@@ -158,14 +157,18 @@ export function LlmLabPage() {
     }[event.key]
     if (!next) return
     event.preventDefault()
-    setTab(next)
+    void navigate(labTabPath(LLM_LAB_BASE, next))
     document.getElementById(`llm-tab-${next}`)?.focus()
   }
 
   function goToMissionTarget(target: MissionTarget) {
-    setTab('tools')
     if (target.anchor === 'llm-prompts') setPresetRequest({ id: target.presetId })
-    openToolAnchor(target.anchor)
+    if (tab === 'tools') {
+      openToolAnchor(target.anchor)
+      return
+    }
+    pendingAnchor.current = target.anchor
+    void navigate(labTabPath(LLM_LAB_BASE, 'tools'))
   }
 
   const [request, setRequest] = useState<ModelRequest>(
@@ -506,8 +509,12 @@ export function LlmLabPage() {
           className="size-10 shrink-0 object-contain sm:size-16"
         />
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl sm:text-3xl">{t('title')}</h1>
+          <h1 className="font-display text-2xl sm:text-3xl">{t('common:labNames.text')}</h1>
           <p className="max-w-prose text-ink-muted">{t('intro')}</p>
+          <details className="max-w-prose rounded border border-border-subtle px-3 text-sm">
+            <summary className="min-h-touch cursor-pointer py-2 font-medium">{t('orientationTitle')}</summary>
+            <p className="pb-3 text-ink-muted">{t('orientation')}</p>
+          </details>
         </div>
       </header>
 
@@ -525,7 +532,7 @@ export function LlmLabPage() {
             className="max-sm:px-2 max-sm:text-sm"
             tabIndex={tab === id ? 0 : -1}
             onKeyDown={(event) => handleTabKey(event, id)}
-            onClick={() => setTab(id)}
+            onClick={() => void navigate(labTabPath(LLM_LAB_BASE, id))}
           >
             {t(`compare.tab.${id}`)}
           </Button>

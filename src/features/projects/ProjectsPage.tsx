@@ -31,7 +31,7 @@ import {
  */
 
 export function ProjectsPage() {
-  const { t, i18n } = useTranslation('projects')
+  const { t, i18n } = useTranslation(['projects', 'common'])
   const navigate = useNavigate()
   const ownerId = useOwnerId()
   const status = useSession((state) => state.status)

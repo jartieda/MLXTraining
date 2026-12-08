@@ -6,6 +6,7 @@ test-results
 blob-report
 .playwright
 .git
+public/models/
 .gitignore
 .env*
 *.tsbuildinfo

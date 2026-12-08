@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { LearningPath } from '@/components/LearningPath'
@@ -38,7 +38,12 @@ const THEORY = ['whatIsAi', 'whatIsXai', 'whatIsBias', 'howToExplain', 'limits']
  */
 export function Landing() {
   const { t } = useTranslation(['common', 'projects', 'home'])
+  const { hash } = useLocation()
   const [deviceStorage, setDeviceStorage] = useState<dbTypes.StorageEstimate | null>(null)
+
+  useEffect(() => {
+    if (hash === '#xai-tracks') document.getElementById('xai-tracks')?.scrollIntoView()
+  }, [hash])
 
   useEffect(() => {
     let active = true
@@ -57,12 +62,6 @@ export function Landing() {
       <section className="flex flex-col gap-3">
         <h1 className="font-display text-3xl leading-tight md:text-4xl">{t('home:hero.title')}</h1>
         <p className="max-w-prose text-lg text-ink-muted">{t('home:hero.body')}</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <Link to="/quiz?phase=pre" className={START_LINK}>{t('home:flow.start')}</Link>
-          <a href="#xai-tracks" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
-            {t('home:flow.labs')}
-          </a>
-        </div>
       </section>
 
       <LearningPath />
@@ -75,12 +74,12 @@ export function Landing() {
               <div className="flex items-center gap-3">
                 <img src={`/icons/${lab.icon}`} alt="" aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-sky-100 p-1.5 object-contain" />
                 <div className="min-w-0">
-                  <h3 className="font-display text-lg">{t(`home:labs.${lab.id}.title`)}</h3>
+                  <h3 className="font-display text-lg">{t(`common:labNames.${lab.id === 'cv' ? 'images' : 'text'}`)}</h3>
                   <p className="text-sm font-semibold text-blue-ink">{t(`home:labs.${lab.id}.subtitle`)}</p>
                 </div>
               </div>
               <p className="max-w-prose text-sm text-ink-muted">{t(`home:labs.${lab.id}.description`)}</p>
-              <Link to={lab.to} className={`${START_LINK} mt-auto`}>{t(`home:labs.${lab.id}.action`)}</Link>
+              <Link to={lab.to} className={`${START_LINK} mt-auto`}>{t(`common:labNames.${lab.id === 'cv' ? 'images' : 'text'}`)}</Link>
             </article>
           ))}
         </div>

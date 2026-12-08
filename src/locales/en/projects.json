@@ -1,27 +1,27 @@
 {
   "title": "My projects",
   "intro": "A project is one thing you are teaching the computer to recognise. Each one keeps its own classes, photos and trained model.",
-  "xaiTitle": "Why does Explainable AI (XAI) matter?",
-  "xaiQuote": "Don't trust AI blindly: learn to see how it works inside.",
-  "xaiWhy": "Explainable AI (XAI) helps you understand why a model decides something. That way you can spot errors, bias, or hallucinations before trusting an answer and make transparent, responsible decisions.",
+  "xaiTitle": "How can we see what a model looks at?",
+  "xaiQuote": "Do not trust AI blindly: learn to test what information it uses.",
+  "xaiWhy": "Tests and maps give clues about what influenced a decision. They also help you spot errors and bias before trusting an answer.",
   "tracksTitle": "Choose a section",
   "tracks": {
     "cv": {
-      "title": "Lab CV",
+      "title": "Image Lab",
       "subtitle": "Computer vision",
       "body": "Image classification, heat maps, occlusion and shortcuts.",
-      "cta": "Go to Lab CV"
+      "cta": "Image Lab"
     },
     "llm": {
-      "title": "Lab LLM",
+      "title": "Text Lab",
       "subtitle": "Language models",
       "body": "Next-word probabilities, prompt comparator, word lens, biases and hallucinations.",
-      "cta": "Go to Lab LLM"
+      "cta": "Text Lab"
     },
     "questionnaires": {
       "title": "Questionnaires",
       "subtitle": "Initial, final and your project",
-      "body": "Reflect on XAI and apply what you have learned to your project. Answers stay on this device unless you choose to share them with Google Cloud.",
+      "body": "Apply what you have learned to your project. Answers stay on this device unless you choose to share them with Google Cloud.",
       "cta": "Go to questionnaires"
     }
   },

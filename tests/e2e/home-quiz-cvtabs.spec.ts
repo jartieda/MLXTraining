@@ -6,6 +6,38 @@ const resultButton = (page: Page) => page.getByRole('button', { name: /ver mi re
 const reflection = (page: Page) => page.getByLabel(/explica con tus palabras qué es la ia explicable|explain in your own words what explainable ai is/i)
 
 test.describe('home page', () => {
+  for (const language of ['es', 'en'] as const) {
+    test(`orders the home sections and opens the labs from the initial quiz (${language})`, async ({ page }) => {
+      await page.goto('/')
+      await page.getByRole('combobox', { name: /idioma|language/i }).selectOption(language)
+      const path = page.getByRole('region', { name: /tu recorrido|your learning path/i })
+      const labs = page.locator('#xai-tracks')
+      const theory = page.locator('#xai-theory')
+      const device = page.locator('#on-device')
+      const positions = await Promise.all([path, labs, theory, device].map(async (element) => (await element.boundingBox())?.y))
+      expect(positions.every((position) => position !== undefined)).toBe(true)
+      expect(positions).toEqual([...positions].sort((a, b) => (a ?? 0) - (b ?? 0)))
+
+      await page.goto('/quiz?phase=pre')
+      await page.getByRole('region', { name: /tu recorrido|your learning path/i })
+        .getByRole('link', { name: /ver los labs|see the labs/i }).click()
+      await expect(page).toHaveURL(/\/#xai-tracks$/)
+      await expect(labs).toBeInViewport()
+    })
+  }
+
+  test('shows each project question on its own row', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.goto('/project-xai')
+    const questions = page.locator('main textarea')
+    await expect(questions).toHaveCount(6)
+    const positions = await Promise.all((await questions.all()).map(async (question) => (await question.boundingBox())?.y))
+    expect(positions.every((position) => position !== undefined)).toBe(true)
+    for (let i = 1; i < positions.length; i++) {
+      expect(positions[i]).toBeGreaterThan(positions[i - 1]!)
+    }
+  })
+
   test('shows the next step and one language selector on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/')
@@ -86,7 +118,7 @@ test.describe('home page', () => {
     await page.getByLabel(/qué tipo de tecnología usas|what kind of technology do you use/i).fill('Clasificador de imágenes')
     const send = page.getByRole('button', { name: /enviar cuestionario del proyecto|send project questionnaire/i })
     await expect(send).toBeDisabled()
-    await page.getByLabel(/acepto enviar estos campos|i agree to send these fields/i).check()
+    await page.getByLabel(/acepto enviar esta copia|i agree to send this copy/i).check()
     await send.click()
     await expect(page.getByRole('status')).toContainText(/cuestionario enviado|questionnaire sent/i)
     expect(submitted?.consentGiven).toBe(true)
@@ -262,7 +294,7 @@ test.describe('learning questionnaire', () => {
     await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
     await expect(page.getByRole('button', { name: /enviar respuestas|send answers/i })).toBeDisabled()
     await llmLab.click()
-    await expect(page).toHaveURL(/lab-llm$/)
+    await expect(page).toHaveURL(/lab-llm\/tools$/)
     await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
 
     await page.goto('/quiz?phase=post')
@@ -350,26 +382,78 @@ test.describe('Lab CV tabs', () => {
     await page.getByRole('textbox', { name: /nombre del proyecto|project name/i }).fill(name)
     await page.getByRole('button', { name: /nuevo proyecto|new project/i }).click()
     await expect(page.getByRole('heading', { name })).toBeVisible()
+    const projectId = new URL(page.url()).pathname.slice('/lab/'.length)
 
-    await page.goto('/lab?tab=challenges')
-    await expect(page).toHaveURL(/\/lab\?tab=challenges$/)
+    await page.goto('/lab/challenges')
+    await expect(page).toHaveURL(/\/lab\/challenges$/)
     await expect(page.getByRole('tab', { name: /retos|challenges/i })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('cv-challenge-concrete_crack')).toContainText(/25 fotos preparadas|25 prepared photos/)
     await page.getByRole('tab', { name: /herramientas|tools/i }).click()
     await expect(page.getByRole('heading', { name })).toBeVisible()
 
-    const projectPath = new URL(page.url()).pathname
-    const projectId = projectPath.slice('/lab/'.length)
     await page.evaluate((id) => {
       localStorage.setItem('ml4g.cvChallengeProjects', JSON.stringify({ [id]: 'pneumonia' }))
     }, projectId)
-    await page.goto(`${projectPath}?tab=challenges`)
+    await page.goto('/lab/challenges/pneumonia')
     const challenge = page.getByRole('tabpanel', { name: /retos|challenges/i })
     await expect(challenge.getByText(/qué zonas de la radiografía|which areas of the x-ray/i)).toBeVisible()
     await expect(challenge.getByRole('button', { name: /^(prueba|test) \d+$/i })).toHaveCount(8)
     await expect(challenge.getByRole('button', { name: /^(prueba|test) 4$/i }).locator('img'))
       .toHaveAttribute('src', /TEST_SANA_NORMAL2-IM-0110-0001\.jpg$/)
+    await expect(challenge.getByRole('navigation', { name: /ruta de navegación|breadcrumb/i })).toContainText('Lab CV')
     await challenge.getByRole('button', { name: /volver a los retos|back to the challenges/i }).click()
+    await expect(page).toHaveURL(/\/lab\/challenges$/)
     await expect(page.getByTestId('cv-challenge-pneumonia')).toBeVisible()
+  })
+
+  test('every screen has a URL, «atrás» works and old URLs redirect', async ({ page }) => {
+    await page.goto('/lab')
+    await expect(page).toHaveURL(/\/lab\/tools$/)
+    await page.getByRole('tab', { name: /retos|challenges/i }).click()
+    await expect(page).toHaveURL(/\/lab\/challenges$/)
+    await page.getByRole('tab', { name: /misiones|missions/i }).click()
+    await expect(page).toHaveURL(/\/lab\/missions$/)
+
+    await page.goBack()
+    await expect(page).toHaveURL(/\/lab\/challenges$/)
+    await expect(page.getByRole('tab', { name: /retos|challenges/i })).toHaveAttribute('aria-selected', 'true')
+    await page.reload()
+    await expect(page.getByRole('tab', { name: /retos|challenges/i })).toHaveAttribute('aria-selected', 'true')
+
+    await page.goto('/lab/missions')
+    await page.getByTestId('cv-mission-teach').getByRole('button', { name: /herramientas|tools/i }).click()
+    await expect(page).toHaveURL(/\/lab\/tools$/)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/lab\/missions$/)
+
+    await page.goto('/lab?tab=missions')
+    await expect(page).toHaveURL(/\/lab\/missions$/)
+    await page.goto('/lab-llm')
+    await expect(page).toHaveURL(/\/lab-llm\/tools$/)
+    await page.getByRole('tab', { name: /misiones|missions/i }).click()
+    await expect(page).toHaveURL(/\/lab-llm\/missions$/)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/lab-llm\/tools$/)
+  })
+
+  test('a mission opens Tools without a challenge project and the language keeps the screen', async ({ page }) => {
+    await page.goto('/lab/tools')
+    await page.getByRole('textbox', { name: /nombre del proyecto|project name/i }).fill('Mi proyecto')
+    await page.getByRole('button', { name: /nuevo proyecto|new project/i }).click()
+    await expect(page.getByRole('heading', { name: 'Mi proyecto' })).toBeVisible()
+    const ownId = new URL(page.url()).pathname.slice('/lab/'.length)
+
+    // The only project came from a challenge, so «Herramientas» must not open it.
+    await page.evaluate((id) => {
+      localStorage.setItem('ml4g.cvChallengeProjects', JSON.stringify({ [id]: 'pneumonia' }))
+    }, ownId)
+    await page.goto('/lab/missions')
+    await page.getByTestId('cv-mission-teach').getByRole('button', { name: /herramientas|tools/i }).click()
+    await expect(page).toHaveURL(/\/lab\/tools$/)
+    await expect(page.getByRole('textbox', { name: /nombre del proyecto|project name/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Mi proyecto' })).toHaveCount(0)
+
+    await page.getByRole('combobox', { name: /idioma|language/i }).selectOption('en')
+    await expect(page).toHaveURL(/\/lab\/tools$/)
   })
 })

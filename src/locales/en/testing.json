@@ -26,6 +26,9 @@
     "confidenceUnavailable": "Train the model first to see its confidence for this frame.",
     "confidenceError": "Could not calculate confidence for this frame. Freeze it again to retry.",
     "photoLabel": "Upload a photo from this device",
-    "testPhotos": "The challenge’s test photos"
+    "testPhotos": "The challenge’s test photos",
+    "realLabel": "Real: {{label}}",
+    "result": "Real: {{expected}} · The model says: {{predicted}} {{correct}}",
+    "summaryTitle": "Correct answers by class"
   }
 }

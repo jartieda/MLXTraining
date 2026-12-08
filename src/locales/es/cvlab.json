@@ -1,8 +1,10 @@
 {
-  "title": "Lab CV",
+  "title": "Lab de imágenes",
   "intro": "Entrena un modelo con fotos y descubre en qué se fija.",
+  "orientation": "En este lab enseñarás a un modelo a distinguir clases con fotos. Después probarás imágenes nuevas y observarás qué zonas parecen influir en sus respuestas. Fíjate en cuándo acierta, cuándo falla y si usa un atajo del fondo.",
+  "orientationTitle": "Antes de empezar",
   "tabs": {
-    "label": "Secciones del Lab CV",
+    "label": "Secciones del Lab de imágenes",
     "tools": "Herramientas",
     "challenges": "Retos",
     "missions": "Misiones"
@@ -21,6 +23,7 @@
     "waitBackbone": "Cargando el modelo base…",
     "failed": "No se ha podido cargar el reto. Vuelve a intentarlo.",
     "testPhoto": "Prueba {{number}}",
+    "unknownClass": "Clase desconocida",
     "items": {
       "huskyWolf": {
         "title": "¿Husky o lobo?",

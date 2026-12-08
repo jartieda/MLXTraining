@@ -1,6 +1,8 @@
 {
-  "title": "Lab LLM",
+  "title": "Lab de texto",
   "intro": "Compara respuestas y descubre qué palabras influyen.",
+  "orientation": "En este lab probarás cómo un modelo de texto elige continuaciones y responde a preguntas. Cambiarás palabras, compararás respuestas y comprobarás cuándo sus explicaciones no bastan. Fíjate en las probabilidades y en los cambios que puedes medir.",
+  "orientationTitle": "Antes de empezar",
   "chat": {
     "title": "¿Qué palabra viene después?",
     "intro": "Elige un modelo local, escribe el principio de una frase y mira qué palabras cree el modelo que vienen después y con qué probabilidad.",
@@ -143,7 +145,7 @@
     "tab": {
       "tools": "Herramientas",
       "challenges": "Retos",
-      "label": "Secciones del Lab LLM",
+      "label": "Secciones del Lab de texto",
       "missions": "Misiones"
     },
     "title": "Dos prompts, un modelo",
@@ -480,12 +482,12 @@
       "download": "Descargar ficha",
       "downloadedComplete": "Ficha descargada. ¡Misión conseguida!",
       "downloadedIncomplete": "Ficha descargada. Completa los cuatro apartados para conseguir la misión.",
-      "fileName": "ficha-xai.md",
-      "fileTitle": "Ficha XAI de mi proyecto",
+      "fileName": "ficha-whylens.md",
+      "fileTitle": "Ficha de mi proyecto",
       "reflectionsHeading": "Lo que he aprendido en las misiones",
       "experimentsHeading": "Mis experimentos guardados",
       "empty": "Sin completar",
-      "footer": "Hecha en el Lab LLM del Laboratorio de IA explicable. Mi ficha se queda en este dispositivo salvo que elija compartirla con Google Cloud."
+      "footer": "Hecha en el Lab de texto de WhyLens. Mi ficha se queda en este dispositivo salvo que elija compartirla con Google Cloud."
     }
   },
   "repeat": {

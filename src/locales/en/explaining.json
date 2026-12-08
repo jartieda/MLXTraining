@@ -61,6 +61,9 @@
     "gradcamTitle": "Method 1: gradients",
     "gradcamHow": "Asks the model which parts of the picture, if nudged, would change its score the most. Fast, but it works on a coarse grid.",
     "occlusionTitle": "Method 2: occlusion",
+    "occlusionPhoto": "Photo with an area covered",
+    "occlusionPhotoAlt": "The photo with a moving grey square over the areas being tested",
+    "occlusionMap": "How much confidence drops in each area",
     "occlusionHow": "Covers one square at a time and measures how much the score drops. Slower, but it makes no assumptions about how the model works — it just asks it {{count}} times.",
     "progressGradcam": "Working out the gradient map…",
     "progressOcclusion": "Covering square {{done}} of {{total}}…",
@@ -76,7 +79,8 @@
       "noBlend": "The two maps are shown separately, side by side, on purpose. Averaging them would hide exactly the thing you should be looking at."
     },
     "budget": "Covering up takes a few seconds because it asks the model {{count}} separate questions. You can stop it at any time.",
-    "coarseGrid": "This device is running the slower fallback, or has a small screen, so the covering-up map uses a {{size}}×{{size}} grid instead of 12×12. Both explanations still run — the second one is just a little chunkier."
+    "coarseGrid": "This device is running the slower fallback, or has a small screen, so the covering-up map uses a {{size}}×{{size}} grid instead of 12×12. Both explanations still run — the second one is just a little chunkier.",
+    "occlusionHint": "If covering an area makes the model much less certain, that area was important."
   },
   "verdict": {
     "heading": "Did the model get it right?",

@@ -1,7 +1,7 @@
 # Terraform para MLXTraining (GCP)
 
-Este directorio configura la aplicación web y una API de solo escritura para cuestionarios en
-Cloud Run, además de una base Firestore.
+Este directorio configura un único servicio Cloud Run que contiene la aplicación web y la API de
+solo escritura para cuestionarios, además de una base Firestore.
 
 ## Requisitos
 
@@ -22,24 +22,21 @@ export TF_VAR_project_id="tu-proyecto"
 export TF_VAR_region="europe-west1"
 export TF_VAR_service_name="mlxtraining"
 export TF_VAR_image="europe-west1-docker.pkg.dev/tu-proyecto/mlxtraining/web:latest"
-export TF_VAR_questionnaire_api_image="europe-west1-docker.pkg.dev/tu-proyecto/mlxtraining/questionnaire-api:latest"
 ```
 
 `questionnaire_database_location` selecciona la ubicación de Firestore y por defecto es
-`europe-west1`. La ubicación de una base existente no se puede cambiar. La API utiliza su
-identidad de Cloud Run y un rol IAM personalizado que solo permite crear documentos, sin leer,
-modificar ni borrar. Las reglas bloquean el acceso directo de los clientes; las bibliotecas de
-servidor usan IAM y no las reglas. La base tiene protección contra borrado accidental.
+`europe-west1`. La ubicación de una base existente no se puede cambiar. El servicio web utiliza
+una identidad de Cloud Run y un rol IAM personalizado que solo permite crear documentos, sin
+leer, modificar ni borrar. Las reglas bloquean el acceso directo de los clientes; las bibliotecas
+de servidor usan IAM y no las reglas. La base tiene protección contra borrado accidental.
 
 ## Construir imágenes
 
-Desde la raíz del repositorio:
+Desde la raíz del repositorio se construye y publica una sola imagen:
 
 ```bash
 docker build -t "$TF_VAR_image" .
-docker build -f api/Dockerfile -t "$TF_VAR_questionnaire_api_image" api
 docker push "$TF_VAR_image"
-docker push "$TF_VAR_questionnaire_api_image"
 ```
 
 ## Inicializar y desplegar
@@ -51,16 +48,25 @@ terraform plan
 ```
 
 Revisa el plan, en particular cualquier destrucción o cambio de recursos existentes y de reglas.
-Solo después de la aprobación explícita aplica el plan. El estado existente puede contener
-recursos ajenos a este cambio y no debe sobrescribirse. Se necesita construir y publicar ambas
-imágenes antes de desplegar.
+La migración al servicio unificado elimina el servicio Cloud Run independiente de la API; confirma
+que ese cambio es el esperado antes de aplicar el plan. El estado existente puede contener
+recursos ajenos a este cambio y no debe sobrescribirse. Se necesita construir y publicar la imagen
+unificada antes de desplegar.
 
-Al añadir campos al cuestionario, despliega la imagen actualizada de la API antes de publicar
-la imagen web para que la validación del servidor acepte los nuevos campos.
+Al añadir campos al cuestionario, actualiza y despliega esa misma imagen para que la validación del
+servidor y el frontend queden alineados.
+
+Tras actualizar la imagen web, comprueba que los archivos
+`/assets/ort-wasm-simd-threaded-*.mjs` se sirven como `text/javascript` y los `.wasm` como
+`application/wasm`. Los archivos de `/assets/` se cachean durante un año: si un navegador
+conserva una respuesta anterior con un tipo incorrecto, borra la caché del sitio y vuelve a
+cargar la página. Para verificar la configuración localmente, ejecuta `npm run build` y después
+`node scripts/check-nginx-mime.mjs` con Docker disponible.
 
 ## Acceso
 
-La URL se devolverá al final del apply. Los documentos se guardan en las colecciones
+La URL del servicio se devolverá al final del apply; Nginx envía las peticiones `/api/*` a la API
+Node.js dentro del mismo contenedor. Los documentos se guardan en las colecciones
 `quiz_submissions` y `project_submissions`; el campo `payload` contiene la respuesta en JSON
 sin indexar y `submittedAt` indica cuándo la API recibió el envío. Un operador autorizado puede consultar o eliminar registros desde la consola de
 Firestore; la API pública no ofrece lectura ni borrado. No hay migración automática desde

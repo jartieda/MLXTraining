@@ -1,6 +1,6 @@
-# Fotos de los retos del Lab CV
+# Fotos de los retos del Lab de imágenes
 
-Cada carpeta es un reto de la pestaña «Retos» del Lab CV. La web no incluye fotos: hay que
+Cada carpeta es un reto de la pestaña «Retos» del Lab de imágenes. La web no incluye fotos: hay que
 ponerlas aquí, con una licencia que permita usarlas en clase (por ejemplo, CC0 o fotos propias).
 
 Mientras un reto no tenga fotos, su tarjeta dice que faltan y no se puede cargar.

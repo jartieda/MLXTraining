@@ -1,8 +1,10 @@
 {
-  "title": "Lab CV",
+  "title": "Image Lab",
   "intro": "Train a model with photos and see what it notices.",
+  "orientation": "In this lab you will teach a model to tell classes apart using photos. Then you will test new images and observe which areas seem to influence its answers. Notice when it succeeds, when it fails, and whether it uses a shortcut in the background.",
+  "orientationTitle": "Before you start",
   "tabs": {
-    "label": "Lab CV sections",
+    "label": "Image Lab sections",
     "tools": "Tools",
     "challenges": "Challenges",
     "missions": "Missions"
@@ -21,6 +23,7 @@
     "waitBackbone": "Loading the base model…",
     "failed": "The challenge could not be loaded. Try again.",
     "testPhoto": "Test {{number}}",
+    "unknownClass": "Unknown class",
     "items": {
       "huskyWolf": {
         "title": "Husky or wolf?",

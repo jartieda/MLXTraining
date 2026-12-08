@@ -61,6 +61,9 @@
     "gradcamTitle": "Método 1: gradientes",
     "gradcamHow": "Pregunta al modelo qué partes de la foto, si se movieran un poco, cambiarían más su puntuación. Es rápido, pero trabaja sobre una cuadrícula gruesa.",
     "occlusionTitle": "Método 2: oclusión",
+    "occlusionPhoto": "Foto con una zona tapada",
+    "occlusionPhotoAlt": "La foto con un recuadro gris que se mueve por las zonas que se prueban",
+    "occlusionMap": "Cuánto baja la seguridad en cada zona",
     "occlusionHow": "Tapa un cuadrado cada vez y mide cuánto baja la puntuación. Es más lento, pero no da nada por supuesto sobre cómo funciona el modelo: simplemente le pregunta {{count}} veces.",
     "progressGradcam": "Calculando el mapa de gradientes…",
     "progressOcclusion": "Tapando el cuadrado {{done}} de {{total}}…",
@@ -76,7 +79,8 @@
       "noBlend": "Los dos mapas se muestran por separado, uno al lado del otro, a propósito. Promediarlos ocultaría justo aquello que deberías estar mirando."
     },
     "budget": "Tapar cosas tarda unos segundos porque hace al modelo {{count}} preguntas distintas. Puedes detenerlo cuando quieras.",
-    "coarseGrid": "Este dispositivo usa el modo más lento, o tiene una pantalla pequeña, así que el mapa de tapar usa una rejilla de {{size}}×{{size}} en vez de 12×12. Las dos explicaciones siguen funcionando: la segunda es solo un poco más gruesa."
+    "coarseGrid": "Este dispositivo usa el modo más lento, o tiene una pantalla pequeña, así que el mapa de tapar usa una rejilla de {{size}}×{{size}} en vez de 12×12. Las dos explicaciones siguen funcionando: la segunda es solo un poco más gruesa.",
+    "occlusionHint": "Si tapar una zona hace que el modelo dude mucho, esa zona era importante."
   },
   "verdict": {
     "heading": "¿Ha acertado el modelo?",

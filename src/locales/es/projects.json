@@ -1,27 +1,27 @@
 {
   "title": "Mis proyectos",
   "intro": "Un proyecto es una cosa que estás enseñando al ordenador a reconocer. Cada uno guarda sus propias clases, fotos y su modelo entrenado.",
-  "xaiTitle": "¿Por qué importa la IA explicable (XAI)?",
-  "xaiQuote": "No creas a la IA a ciegas: aprende a mirar cómo funciona por dentro.",
-  "xaiWhy": "La IA explicable (XAI) te ayuda a entender por qué un modelo decide algo. Así puedes detectar errores, sesgos o alucinaciones antes de confiar en su respuesta y tomar decisiones transparentes y responsables.",
+  "xaiTitle": "¿Cómo podemos ver en qué se fija un modelo?",
+  "xaiQuote": "No creas a la IA a ciegas: aprende a comprobar qué información usa.",
+  "xaiWhy": "Las pruebas y los mapas dan pistas sobre qué influyó en una decisión. También ayudan a detectar errores y sesgos antes de confiar en una respuesta.",
   "tracksTitle": "Elige una sección",
   "tracks": {
     "cv": {
-      "title": "Lab CV",
+      "title": "Lab de imágenes",
       "subtitle": "Visión por computador",
       "body": "Clasificación de imágenes, mapas de calor, oclusión y atajos.",
-      "cta": "Ir a Lab CV"
+      "cta": "Lab de imágenes"
     },
     "llm": {
-      "title": "Lab LLM",
+      "title": "Lab de texto",
       "subtitle": "Modelos de lenguaje",
       "body": "Probabilidad de la siguiente palabra, comparador de prompts, lupa de palabras, sesgos y alucinaciones.",
-      "cta": "Ir a Lab LLM"
+      "cta": "Lab de texto"
     },
     "questionnaires": {
       "title": "Cuestionarios",
       "subtitle": "Inicial, final y de tu proyecto",
-      "body": "Reflexiona sobre la XAI y aplica lo aprendido a tu proyecto. Las respuestas se quedan en este dispositivo salvo que elijas compartirlas con Google Cloud.",
+      "body": "Aplica lo aprendido a tu proyecto. Las respuestas se quedan en este dispositivo salvo que elijas compartirlas con Google Cloud.",
       "cta": "Ir a Cuestionarios"
     }
   },

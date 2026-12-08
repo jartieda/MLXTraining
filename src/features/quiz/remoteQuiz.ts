@@ -20,7 +20,8 @@ export interface ProjectCloudSubmission {
   readonly id: string
   readonly consentGiven: true
   readonly consentVersion: string
-  readonly projectCard: ProjectCardFields
+  /** Deliberately excludes `personalData`: that new answer stays local by design. */
+  readonly projectCard: Omit<ProjectCardFields, 'personalData'>
   readonly missionProgress: Readonly<Record<string, LlmMissionProgress>>
   readonly experiments: readonly ProjectCloudExperiment[]
 }

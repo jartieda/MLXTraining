@@ -1,0 +1,14 @@
+{
+  "name": "WhyLens",
+  "short_name": "WhyLens",
+  "description": "Learn what information influences an AI model.",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

@@ -55,6 +55,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Verify ONNX runtime MIME types in Nginx
+        run: node scripts/check-nginx-mime.mjs
       # T119. plan.md's 200 KB is a product requirement, and the constitution treats a
       # regressed performance target as a defect — so it is a gate rather than a note.
       # It also asserts that TensorFlow.js and supabase-js stay lazy, which is the half

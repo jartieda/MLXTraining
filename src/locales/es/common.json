@@ -21,6 +21,10 @@
     "menu": "Menú",
     "closeMenu": "Cerrar el menú"
   },
+  "labNames": {
+    "images": "Lab de imágenes",
+    "text": "Lab de texto"
+  },
   "action": {
     "cancel": "Cancelar",
     "close": "Cerrar",

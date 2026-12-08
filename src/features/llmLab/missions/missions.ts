@@ -31,14 +31,22 @@ export const PROJECT_CARD_MISSION = 'projectCard'
 
 export type ProjectCardFields = Pick<LlmProjectCard, 'decides' | 'affects' | 'biasTested' | 'explanation'> & {
   readonly technology: string
+  readonly personalData?: string
 }
 
-export const PROJECT_CARD_FIELDS = ['technology', 'decides', 'affects', 'biasTested', 'explanation'] as const
+export const PROJECT_CARD_FIELDS = ['technology', 'decides', 'affects', 'personalData', 'biasTested', 'explanation'] as const
 
-export const EMPTY_PROJECT_CARD: ProjectCardFields = { technology: '', decides: '', affects: '', biasTested: '', explanation: '' }
+export const EMPTY_PROJECT_CARD: ProjectCardFields = {
+  technology: '',
+  decides: '',
+  affects: '',
+  personalData: '',
+  biasTested: '',
+  explanation: '',
+}
 
 export function isCardComplete(card: ProjectCardFields): boolean {
-  return PROJECT_CARD_FIELDS.every((field) => card[field].trim().length > 0)
+  return PROJECT_CARD_FIELDS.every((field) => (card[field] ?? '').trim().length > 0)
 }
 
 // ── Storage (on the device only) ───────────────────────────────────────────
@@ -71,6 +79,9 @@ export async function loadProjectCard(initial: ProjectCardFields = EMPTY_PROJECT
     technology: card.technology ?? initial.technology,
     decides: card.decides,
     affects: card.affects,
+    ...(card.personalData !== undefined || initial.personalData !== undefined
+      ? { personalData: card.personalData ?? initial.personalData ?? '' }
+      : {}),
     biasTested: card.biasTested,
     explanation: card.explanation,
   }

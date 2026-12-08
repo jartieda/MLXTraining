@@ -1,6 +1,6 @@
 {
   "hero": {
-    "title": "Laboratorio de IA explicable",
+    "title": "¿En qué se fija la IA?",
     "body": "Aprende cómo deciden los modelos de inteligencia artificial y por qué no hay que creerlos a ciegas. Entrenarás un modelo que reconoce imágenes, mirarás dentro de un modelo de lenguaje y aplicarás lo aprendido a tu propio proyecto."
   },
   "how": {
@@ -11,13 +11,13 @@
       "title": "Lab Imágenes",
       "subtitle": "Visión por computador",
       "description": "Clasificación de imágenes, mapas de calor, oclusión y atajos.",
-      "action": "Ir al laboratorio de CV"
+      "action": "Lab de imágenes"
     },
     "llm": {
       "title": "Lab Texto",
       "subtitle": "Modelos de lenguaje",
       "description": "Probabilidad de la siguiente palabra, comparador de prompts, lupa de palabras, sesgos y alucinaciones.",
-      "action": "Ir al laboratorio de LLMs"
+      "action": "Lab de texto"
     }
   },
   "questionnaires": {
@@ -32,8 +32,8 @@
       "answer": "Un modelo de imágenes aprende patrones de los ejemplos, como las orejas de un gato o el sofá que suele aparecer detrás. Un modelo de lenguaje aprende a predecir el siguiente fragmento de texto, y sus alternativas muestran qué continuaciones eran probables."
     },
     "whatIsXai": {
-      "title": "¿Qué es la IA explicable (XAI)?",
-      "answer": "La IA explicable reúne técnicas para investigar qué influyó en la respuesta de un modelo. Por ejemplo, un mapa de calor da pistas de si, al identificar a un perro, el modelo se fijó en el animal o en el césped."
+      "title": "¿Cómo podemos ver en qué se fija un modelo?",
+      "answer": "Podemos hacer pruebas para investigar qué influyó en la respuesta de un modelo. Por ejemplo, un mapa de calor da pistas de si, al identificar a un perro, se fijó en el animal o en el césped."
     },
     "whatIsBias": {
       "title": "¿Qué es un sesgo?",
@@ -59,28 +59,31 @@
         "label": "¿Qué decide o recomienda tu proyecto?"
       },
       "affects": {
-        "label": "¿A quién afecta esta decisión?"
+        "label": "¿Quién lo usa y a quién puede perjudicar si se equivoca?"
       },
-      "whatIsXai": {
-        "label": "¿Qué es la XAI?"
+      "personalData": {
+        "label": "¿Usa datos personales, como salud, ubicación, fotos de personas o emociones? ¿Cuáles?"
       },
-      "whatIsBias": {
-        "label": "¿Qué es un sesgo?"
+      "biasTested": {
+        "label": "¿Qué posible sesgo probaste y qué observaste?"
+      },
+      "explanation": {
+        "label": "¿Cómo explicarías una decisión a quien usa tu app: en qué información se basó y qué límites tiene?"
       }
     },
     "progress": "{{done}} de {{total}} respondidas",
     "download": "Descargar ficha",
     "downloaded": "Ficha descargada.",
-    "fileName": "ficha-xai.md",
-    "fileTitle": "Mi proyecto y la IA explicable",
+    "fileName": "ficha-whylens.md",
+    "fileTitle": "Mi proyecto y sus decisiones",
     "empty": "Sin responder",
     "priorNotes": "Respuestas anteriores",
     "loading": "Abriendo la ficha…",
     "saveFailed": "No se pudo guardar la ficha. Puedes descargarla.",
     "cloud": {
-      "title": "Compartir el cuestionario de tu proyecto",
-      "intro": "Puedes enviar una copia a Google Cloud con los campos de la ficha, las reflexiones de Misiones y los resúmenes de experimentos guardados; no se envían los prompts. La copia local se conserva y no se envían datos antiguos automáticamente.",
-      "consent": "Acepto enviar estos campos, reflexiones y resúmenes de experimentos a Google Cloud. Los prompts no se envían. Se conservarán hasta su eliminación manual. No incluyas nombres ni datos de contacto en los textos.",
+      "title": "Compartir mi ficha",
+      "intro": "Puedes enviar a Google Cloud tu ficha, tus reflexiones y los resúmenes de experimentos. Los prompts y la respuesta sobre datos personales no se envían; esta respuesta queda solo en este dispositivo. Tu copia local se conserva y los datos antiguos no se envían automáticamente.",
+      "consent": "Acepto enviar esta copia. Se conservará hasta su eliminación manual. No incluyas nombres ni datos de contacto.",
       "send": "Enviar cuestionario del proyecto",
       "sending": "Enviando…",
       "sent": "Cuestionario enviado y guardado en Google Cloud."
@@ -88,14 +91,16 @@
     "fields": {
       "technology": "¿Qué tipo de tecnología usas y para qué?",
       "decides": "¿Qué decide o recomienda tu proyecto?",
-      "affects": "¿A quién afecta esta decisión?",
+      "affects": "¿Quién lo usa y a quién puede perjudicar si se equivoca?",
+      "personalData": "¿Usa datos personales, como salud, ubicación, fotos de personas o emociones? ¿Cuáles?",
       "biasTested": "¿Qué posible sesgo probaste y qué observaste?",
-      "explanation": "¿Cómo explicarías la decisión a quien lo usa?"
+      "explanation": "¿Cómo explicarías una decisión a quien usa tu app: en qué información se basó y qué límites tiene?"
     },
     "hints": {
       "technology": "Por ejemplo: un modelo que reconoce imágenes para clasificar residuos, o un chatbot que responde dudas.",
       "decides": "Por ejemplo: qué contenedor usar, qué canción escuchar o si un mensaje es ofensivo.",
       "affects": "Quién usa tu proyecto y quién puede salir perjudicado si se equivoca.",
+      "personalData": "Indica qué datos personales usa, si usa alguno. Si no usa ninguno, dilo también.",
       "biasTested": "Cuenta qué comparaste y si el proyecto se equivocó más o trató de forma distinta a algún grupo. Si aún no lo has probado, explica qué sesgo te gustaría investigar.",
       "explanation": "Explica de forma sencilla en qué información se basó la decisión y qué límites o posibles errores tiene."
     }
@@ -393,9 +398,9 @@
     "nextStepBody": "Explora sus herramientas y luego aplica lo aprendido en tu ficha de proyecto."
   },
   "flow": {
-    "start": "Empezar el recorrido",
+  "start": "Empezar",
     "before": "Cuestionario inicial",
-    "labs": "Explorar laboratorios",
+    "labs": "Ver los labs",
     "project": "Mi ficha de proyecto",
     "after": "Cuestionario final",
     "modelSettings": "Modelo y estado"

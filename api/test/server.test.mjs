@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { createApiServer } from '../src/server.mjs'
 
-const origin = 'https://aix-lab.org'
+const origin = 'https://whylens.org'
 const servers = []
 
 async function startServer(firestore) {

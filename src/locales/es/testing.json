@@ -26,6 +26,9 @@
     "confidenceUnavailable": "Entrena primero el modelo para ver la seguridad de esta imagen.",
     "confidenceError": "No se pudo calcular la seguridad para esta imagen. Congélala de nuevo para intentarlo otra vez.",
     "photoLabel": "Cargar foto desde el ordenador",
-    "testPhotos": "Fotos de prueba del reto"
+    "testPhotos": "Fotos de prueba del reto",
+    "realLabel": "Real: {{label}}",
+    "result": "Real: {{expected}} · El modelo dice: {{predicted}} {{correct}}",
+    "summaryTitle": "Aciertos por clase"
   }
 }

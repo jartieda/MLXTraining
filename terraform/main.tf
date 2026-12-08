@@ -4,6 +4,8 @@ resource "google_cloud_run_v2_service" "app" {
   ingress  = "INGRESS_TRAFFIC_ALL"
 
   template {
+    service_account = google_service_account.questionnaire_api.email
+
     scaling {
       min_instance_count = 0
       max_instance_count = var.max_instances
@@ -30,8 +32,8 @@ resource "google_cloud_run_v2_service" "app" {
       }
 
       env {
-        name  = "QUESTIONNAIRE_API_URL"
-        value = google_cloud_run_v2_service.questionnaire_api.uri
+        name  = "QUESTIONNAIRE_ALLOWED_ORIGINS"
+        value = join(",", var.questionnaire_allowed_origins)
       }
 
       startup_probe {
@@ -40,7 +42,7 @@ resource "google_cloud_run_v2_service" "app" {
         period_seconds        = 10
         failure_threshold     = 3
         http_get {
-          path = "/"
+          path = "/api/healthz"
           port = 8080
         }
       }
@@ -59,11 +61,17 @@ resource "google_cloud_run_v2_service" "app" {
 
     max_instance_request_concurrency = var.container_concurrency
   }
+
+  depends_on = [
+    google_project_iam_member.questionnaire_firestore_writer,
+    google_firebaserules_release.questionnaires,
+    google_firestore_field.questionnaire_payload,
+  ]
 }
 
 resource "google_service_account" "questionnaire_api" {
   account_id   = "mlxtraining-questionnaire-api"
-  display_name = "MLXTraining questionnaire API"
+  display_name = "MLXTraining application Firestore writer"
 }
 
 resource "google_firestore_database" "questionnaires" {
@@ -115,70 +123,6 @@ resource "google_project_iam_member" "questionnaire_firestore_writer" {
   project = var.project_id
   role    = google_project_iam_custom_role.questionnaire_writer.name
   member  = "serviceAccount:${google_service_account.questionnaire_api.email}"
-}
-
-resource "google_cloud_run_v2_service" "questionnaire_api" {
-  name     = var.questionnaire_api_service_name
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
-
-  template {
-    service_account = google_service_account.questionnaire_api.email
-
-    scaling {
-      min_instance_count = 0
-      max_instance_count = 2
-    }
-
-    timeout = "30s"
-
-    containers {
-      image = var.questionnaire_api_image
-
-      ports {
-        container_port = 8080
-      }
-
-      resources {
-        limits = {
-          cpu    = "1000m"
-          memory = "512Mi"
-        }
-      }
-
-      env {
-        name  = "QUESTIONNAIRE_ALLOWED_ORIGINS"
-        value = join(",", var.questionnaire_allowed_origins)
-      }
-
-      startup_probe {
-        initial_delay_seconds = 0
-        timeout_seconds       = 5
-        period_seconds        = 10
-        failure_threshold     = 3
-
-        http_get {
-          path = "/healthz"
-          port = 8080
-        }
-      }
-    }
-
-    max_instance_request_concurrency = 20
-  }
-
-  depends_on = [
-    google_project_iam_member.questionnaire_firestore_writer,
-    google_firebaserules_release.questionnaires,
-    google_firestore_field.questionnaire_payload,
-  ]
-}
-
-resource "google_cloud_run_v2_service_iam_member" "questionnaire_api_public" {
-  location = google_cloud_run_v2_service.questionnaire_api.location
-  name     = google_cloud_run_v2_service.questionnaire_api.name
-  role     = "roles/run.invoker"
-  member   = "allUsers"
 }
 
 resource "google_cloud_run_service_iam_member" "public" {

@@ -1,6 +1,6 @@
 {
   "hero": {
-    "title": "Explainable AI Lab",
+    "title": "What does the AI look at?",
     "body": "Learn how artificial intelligence models make decisions and why you should question their answers. You’ll train a model that recognizes images, look inside a language model, and apply what you learn to your own project."
   },
   "how": {
@@ -11,13 +11,13 @@
       "title": "Image Lab",
       "subtitle": "Computer vision",
       "description": "Image classification, heat maps, occlusion, and shortcuts.",
-      "action": "Go to the CV lab"
+      "action": "Image Lab"
     },
     "llm": {
       "title": "Text Lab",
       "subtitle": "Language models",
       "description": "Next-word probabilities, prompt comparison, word lens, bias, and hallucinations.",
-      "action": "Go to the LLM lab"
+      "action": "Text Lab"
     }
   },
   "questionnaires": {
@@ -32,8 +32,8 @@
       "answer": "An image model learns patterns from examples, such as a cat’s ears or the sofa behind it. A language model learns to predict the next piece of text, and its alternatives show which continuations were likely."
     },
     "whatIsXai": {
-      "title": "What is explainable AI (XAI)?",
-      "answer": "Explainable AI brings together techniques for investigating what influenced a model’s answer. For example, a heat map can give clues about whether the model focused on an animal or the grass when it identified a dog."
+      "title": "How can we see what a model looks at?",
+      "answer": "We can run tests to investigate what influenced a model’s answer. For example, a heat map can give clues about whether it focused on an animal or the grass when it identified a dog."
     },
     "whatIsBias": {
       "title": "What is a bias?",
@@ -59,28 +59,31 @@
         "label": "What does your project decide or recommend?"
       },
       "affects": {
-        "label": "Who is affected by this decision?"
+        "label": "Who uses it and who could be harmed if it is wrong?"
       },
-      "whatIsXai": {
-        "label": "What is XAI?"
+      "personalData": {
+        "label": "Does it use personal data, such as health, location, photos of people, or emotions? Which ones?"
       },
-      "whatIsBias": {
-        "label": "What is a bias?"
+      "biasTested": {
+        "label": "What possible bias did you test and what did you notice?"
+      },
+      "explanation": {
+        "label": "How would you explain a decision to someone using your app: what information it used and what its limits are?"
       }
     },
     "progress": "{{done}} of {{total}} answered",
     "download": "Download card",
     "downloaded": "Card downloaded.",
-    "fileName": "xai-card.md",
-    "fileTitle": "My project and explainable AI",
+    "fileName": "whylens-card.md",
+    "fileTitle": "My project and its decisions",
     "empty": "Not answered",
     "priorNotes": "Previous answers",
     "loading": "Opening your card…",
     "saveFailed": "The card could not be saved. You can download it.",
     "cloud": {
-      "title": "Share your project questionnaire",
-      "intro": "You can send a copy to Google Cloud with the card fields, mission reflections, and saved experiment summaries; prompts are not sent. The local copy stays on this device, and older data is not sent automatically.",
-      "consent": "I agree to send these fields, reflections, and experiment summaries to Google Cloud. Prompts are not sent. They will be retained until manually deleted. Do not include names or contact details in your answers.",
+      "title": "Share my card",
+      "intro": "You can send your card, reflections, and experiment summaries to Google Cloud. Prompts and the personal-data answer are not sent; that answer stays on this device. Your local copy remains, and older data is not sent automatically.",
+      "consent": "I agree to send this copy. It will be retained until manually deleted. Do not include names or contact details.",
       "send": "Send project questionnaire",
       "sending": "Sending…",
       "sent": "Questionnaire sent and saved in Google Cloud."
@@ -88,14 +91,16 @@
     "fields": {
       "technology": "What kind of technology do you use, and what for?",
       "decides": "What does your project decide or recommend?",
-      "affects": "Who is affected by this decision?",
+      "affects": "Who uses it and who could be harmed if it makes a mistake?",
+      "personalData": "Does it use personal data, such as health, location, photos of people, or emotions? Which ones?",
       "biasTested": "What possible bias did you test and what did you notice?",
-      "explanation": "How would you explain the decision to a user?"
+      "explanation": "How would you explain a decision to someone using your app: what information it used and what its limits are?"
     },
     "hints": {
       "technology": "For example: a model that recognises images to sort waste, or a chatbot that answers questions.",
       "decides": "For example: which bin to use, which song to listen to, or whether a message is offensive.",
       "affects": "Who uses your project and who could be harmed if it makes a mistake.",
+      "personalData": "List any personal data it uses. If it uses none, say so.",
       "biasTested": "Describe what you compared and whether the project made more mistakes or treated a group differently. If you have not tested it yet, explain what bias you would like to investigate.",
       "explanation": "Explain simply what information the decision was based on and what limits or possible errors it has."
     }
@@ -393,9 +398,9 @@
     "nextStepBody": "Explore its tools, then apply what you learn to your project card."
   },
   "flow": {
-    "start": "Start the learning path",
+    "start": "Start",
     "before": "Initial quiz",
-    "labs": "Explore labs",
+    "labs": "See the labs",
     "project": "My project card",
     "after": "Final quiz",
     "modelSettings": "Model and status"

@@ -1,7 +1,7 @@
 import { Firestore } from '@google-cloud/firestore'
 import { createApiServer } from './server.mjs'
 
-const port = Number(process.env.PORT ?? 8080)
+const port = Number(process.env.API_PORT ?? 3000)
 const allowedOrigins = new Set((process.env.QUESTIONNAIRE_ALLOWED_ORIGINS ?? '')
   .split(',')
   .map((origin) => origin.trim())
@@ -14,7 +14,7 @@ if (allowedOrigins.size === 0) {
 const firestore = new Firestore()
 const server = createApiServer({ firestore, allowedOrigins })
 
-server.listen(port, '0.0.0.0')
+server.listen(port, '127.0.0.1')
 
 async function shutdown() {
   server.close()

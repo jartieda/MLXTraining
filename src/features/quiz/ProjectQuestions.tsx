@@ -11,9 +11,7 @@ import {
 import { CONSENT_VERSION, downloadText } from './quiz'
 import { QuizSubmissionError, submitProjectToCloud, type QuizSubmissionFailure } from './remoteQuiz'
 
-const LEGACY_FIELDS = ['decides', 'affects', 'whatIsXai', 'whatIsBias'] as const
-
-type LegacyAnswers = Partial<Record<(typeof LEGACY_FIELDS)[number] | 'technology', string>>
+type LegacyAnswers = Partial<Record<'decides' | 'affects' | 'whatIsXai' | 'whatIsBias' | 'technology', string>>
 
 function legacyAnswers(): LegacyAnswers {
   try {
@@ -33,11 +31,7 @@ export function ProjectQuestions() {
   const [consent, setConsent] = useState(false)
   const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'sending' | 'sent' | QuizSubmissionFailure>('idle')
   const submissionId = useRef<string | null>(null)
-  const priorNotes = LEGACY_FIELDS.flatMap((field) => {
-    const value = legacy[field]?.trim()
-    return value ? [{ label: t(`project.questions.${field}.label`), value }] : []
-  })
-  const answered = card ? PROJECT_CARD_FIELDS.filter((field) => card[field].trim()).length : 0
+  const answered = card ? PROJECT_CARD_FIELDS.filter((field) => (card[field] ?? '').trim()).length : 0
 
   useEffect(() => {
     let active = true
@@ -76,7 +70,7 @@ export function ProjectQuestions() {
     const markdown = buildProjectCardMarkdown({
       title: t('project.fileTitle'),
       date: new Date().toLocaleDateString(),
-      fields: PROJECT_CARD_FIELDS.map((field) => ({ label: t(`project.fields.${field}`), value: card[field] })),
+      fields: PROJECT_CARD_FIELDS.map((field) => ({ label: t(`project.fields.${field}`), value: card[field] ?? '' })),
       reflectionsHeading: t('llm:missions.card.reflectionsHeading'),
       reflections: MISSIONS.filter((mission) => mission.id !== PROJECT_CARD_MISSION).map(({ id }) => ({
         mission: t(`llm:missions.items.${id}.title`),
@@ -89,10 +83,7 @@ export function ProjectQuestions() {
       empty: t('project.empty'),
       footer: t('llm:missions.card.footer'),
     })
-    const notes = priorNotes.length
-      ? `\n\n## ${t('project.priorNotes')}\n\n${priorNotes.map(({ label, value }) => `### ${label}\n\n${value}`).join('\n\n')}\n`
-      : ''
-    downloadText(markdown + notes, t('project.fileName'), 'text/markdown;charset=utf-8')
+    downloadText(markdown, t('project.fileName'), 'text/markdown;charset=utf-8')
     setDownloaded(true)
     try {
       await saveProjectCard(card)
@@ -114,11 +105,18 @@ export function ProjectQuestions() {
         listAllExperiments(),
       ])
       submissionId.current ??= crypto.randomUUID()
+      const shareableCard = {
+        technology: card.technology,
+        decides: card.decides,
+        affects: card.affects,
+        biasTested: card.biasTested,
+        explanation: card.explanation,
+      }
       await submitProjectToCloud({
         id: submissionId.current,
         consentGiven: true,
         consentVersion: CONSENT_VERSION,
-        projectCard: { ...card },
+        projectCard: shareableCard,
         missionProgress,
         experiments: experiments.map(({ id, presetId, modelName, bet, band, summary, createdAt }) => ({
           id, presetId, modelName, bet, band, summary, createdAt,
@@ -139,14 +137,14 @@ export function ProjectQuestions() {
         <p className="text-ink-muted">{t('project.intro')}</p>
       </header>
       {card ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-4">
           {PROJECT_CARD_FIELDS.map((field) => (
             <label key={field} className="flex min-w-0 flex-col gap-1 text-sm">
               <span className="font-medium">{t(`project.fields.${field}`)}</span>
               <span className="text-ink-muted">{t(`project.hints.${field}`)}</span>
               <textarea
                 rows={3}
-                value={card[field]}
+                value={card[field] ?? ''}
                 disabled={saving}
                 onChange={(event) => update(field, event.target.value)}
                 className="rounded border border-border-subtle bg-surface p-2"
@@ -155,16 +153,6 @@ export function ProjectQuestions() {
           ))}
         </div>
       ) : <p role="status">{t('project.loading')}</p>}
-      {priorNotes.length > 0 ? (
-        <details className="rounded border border-border-subtle p-3 text-sm">
-          <summary className="cursor-pointer">{t('project.priorNotes')}</summary>
-          <dl className="mt-2 flex flex-col gap-2">
-            {priorNotes.map(({ label, value }) => (
-              <div key={label}><dt className="font-medium">{label}</dt><dd className="whitespace-pre-wrap">{value}</dd></div>
-            ))}
-          </dl>
-        </details>
-      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={!card || saving} onClick={() => void download()}>{t('project.download')}</Button>
         <p className="text-sm text-ink-muted" aria-live="polite">

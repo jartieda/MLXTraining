@@ -18,8 +18,8 @@ const NAV: readonly NavItem[] = [
   // FR-023: the lab and projects are reachable with no account at all, and they
   // come first because for an anonymous visitor they are the entire product.
   { to: '/', labelKey: 'nav.home', roles: null },
-  { to: '/lab', labelKey: 'nav.labCv', roles: null },
-  { to: '/lab-llm', labelKey: 'nav.labLlm', roles: null },
+  { to: '/lab', labelKey: 'labNames.images', roles: null },
+  { to: '/lab-llm', labelKey: 'labNames.text', roles: null },
   { to: '/questionnaires', labelKey: 'nav.questionnaires', roles: null },
   { to: '/lessons', labelKey: 'nav.lessons', roles: ['learner', 'educator'] },
   { to: '/classroom', labelKey: 'nav.classroom', roles: ['educator'] },

@@ -4,10 +4,20 @@
  * `missions.items.<id>`. Progress is small and stays on this device, in localStorage.
  */
 
+import { CV_LAB_BASE, cvChallengePath, labTabPath } from '@/features/lab/labRoutes'
+
 export interface CvMission {
   readonly id: string
   /** The tab «Ir a…» opens. */
   readonly target: 'tools' | 'challenges'
+  /** Slug of the one challenge the mission is about, when it names one. */
+  readonly challenge?: string
+}
+
+/** Exactly where «Ir a…» leads: that tab, or the named challenge. */
+export function missionPath(mission: CvMission): string {
+  if (mission.target === 'challenges' && mission.challenge) return cvChallengePath(mission.challenge)
+  return labTabPath(CV_LAB_BASE, mission.target)
 }
 
 export const CV_MISSIONS: readonly CvMission[] = [

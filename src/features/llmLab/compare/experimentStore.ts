@@ -34,12 +34,14 @@ export interface LlmMissionProgress {
   readonly updatedAt: string
 }
 
-/** The XAI card of the learner's own project (mission 7). One per device. */
+/** The learner's own project card (mission 7). One per device. */
 export interface LlmProjectCard {
   readonly id: 'current'
   readonly technology?: string
   readonly decides: string
   readonly affects: string
+  /** Local-only answer; it is deliberately excluded from cloud submissions. */
+  readonly personalData?: string
   readonly biasTested: string
   readonly explanation: string
   readonly updatedAt: string

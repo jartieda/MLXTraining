@@ -1,7 +1,7 @@
-# Explainable AI Lab
+# WhyLens
 
 A web app for the [Technovation](https://technovationchallenge.org/) program where 12–18 year olds
-learn explainable AI. A learner captures photographs into named classes, trains a classifier **on her
+learn how AI makes decisions. A learner captures photographs into named classes, trains a classifier **on her
 own device**, tests it live, and inspects two independent heat-map explanations of any prediction. A
 seven-module guided path turns those mechanics into a curriculum, and an educator dashboard makes it
 runnable as a workshop.
@@ -49,22 +49,32 @@ of that directory, for example `https://models.example.org/models/`. Keep the
 model directories and their `ready.json` files together. Inference runs in the
 browser.
 
+Docker builds exclude `public/models/` from the build context to avoid sending large local
+model files. The image fetches the backbone during its build, but LLM models must be served
+from a separate model host and configured with `VITE_LLM_MODEL_BASE_URL`.
+
 To build and run the production image with Docker:
 
 ```bash
 docker build -t ml4g-xai-lab .
-docker run --rm -p 8080:80 ml4g-xai-lab
+docker run --rm -p 8080:8080 \
+  -e QUESTIONNAIRE_ALLOWED_ORIGINS=http://localhost:8080 \
+  ml4g-xai-lab
 ```
 
-Open `http://localhost:8080`. Supabase is optional; when it is needed, pass the Vite
+Open `http://localhost:8080`. This image contains both the Nginx frontend and the
+questionnaire API; Nginx proxies `/api/*` to the local Node.js process. For local
+questionnaire writes, provide Google Application Default Credentials to the container.
+Supabase is optional; when it is needed, pass the Vite
 variables at build time with `--build-arg VITE_SUPABASE_URL=...` and
 `--build-arg VITE_SUPABASE_ANON_KEY=...`. Vite embeds these values in the static bundle,
 so do not pass service-role credentials.
 
 The local labs and downloadable quiz results work with no account and no Supabase configuration —
 that is FR-023, not a degraded mode. Signed-in features require Supabase. Questionnaire submissions
-use the separate Cloud Run API, configured at runtime with `QUESTIONNAIRE_API_URL`; without it, all
-answers remain on the device and the interface reports that they were not sent.
+are sent to the same-origin `/api` route only after consent. In the production container, Nginx
+forwards those requests to the Node.js API; local Vite development does not start that API, so
+questionnaire submissions remain on the device unless the API is configured separately.
 
 ```bash
 npx supabase start                     # needs Docker

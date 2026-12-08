@@ -15,22 +15,39 @@ import { decodeImage } from '@/features/capture/imageCrop'
 
 export interface CvChallenge {
   readonly id: string
+  /** The challenge's part of its URL: `/lab/challenges/<slug>`. */
+  readonly slug: string
   /** Class ids, in order; the names come from the locale. */
   readonly classes: readonly string[]
 }
 
 export const CV_CHALLENGES: readonly CvChallenge[] = [
-  { id: 'huskyWolf', classes: ['husky', 'wolf'] },
-  { id: 'concrete_crack', classes: ['negative', 'positive'] },
-  { id: 'dogChicken', classes: ['dog', 'chicken'] },
-  { id: 'pneumonia', classes: ['normal', 'pneumonia'] },
+  { id: 'huskyWolf', slug: 'husky-wolf', classes: ['husky', 'wolf'] },
+  { id: 'concrete_crack', slug: 'concrete-crack', classes: ['negative', 'positive'] },
+  { id: 'dogChicken', slug: 'dog-chicken', classes: ['dog', 'chicken'] },
+  { id: 'pneumonia', slug: 'pneumonia', classes: ['normal', 'pneumonia'] },
 ]
+
+export function challengeBySlug(slug: string | null | undefined): CvChallenge | undefined {
+  return CV_CHALLENGES.find((challenge) => challenge.slug === slug)
+}
 
 export interface ChallengeManifest {
   /** Training photos per class id, paths relative to the challenge folder. */
   readonly classes: Readonly<Record<string, readonly string[]>>
   /** Photos to explain after training: the ones where the trap shows. */
-  readonly test?: readonly { readonly file: string; readonly label?: string }[]
+  readonly test?: readonly { readonly file: string; readonly label?: string; readonly classId?: string }[]
+}
+
+export function challengeTestClassId(challengeId: string, file: string, explicit?: string): string | undefined {
+  if (explicit) return explicit
+  const parts = file.toLowerCase().split('/')
+  const folder = parts[parts.length - 2]
+  if (folder && folder !== 'test') return folder
+  const name = parts[parts.length - 1] ?? ''
+  if (challengeId === 'huskyWolf') return name.startsWith('lobo') ? 'wolf' : 'husky'
+  if (challengeId === 'dogChicken') return name.startsWith('chicken') ? 'chicken' : 'dog'
+  return undefined
 }
 
 export function datasetUrl(challengeId: string, file = ''): string {

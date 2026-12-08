@@ -163,7 +163,7 @@ test.describe('Lab LLM — compare two prompts', () => {
       'llm-next-word', 'llm-word-lens', 'llm-prompts', 'llm-repeat',
     ])
     await page.goto('/lab-llm#llm-prompts')
-    await expect(page).toHaveURL(/lab-llm#llm-prompts$/)
+    await expect(page).toHaveURL(/lab-llm\/tools#llm-prompts$/)
     const comparison = page.locator('#llm-prompts')
     await expect(comparison).toBeFocused()
     await expect(comparison.getByRole('textbox', { name: /prompt b/i })).toBeVisible()

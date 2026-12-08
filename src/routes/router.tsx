@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from './AppShell'
 import { Landing } from './Landing'
+import { LabRedirect } from './LabRedirect'
 import { NotFound } from './NotFound'
 import { LearnerRoute, RoleGate } from './RoleGate'
 
@@ -69,9 +70,14 @@ export const router = createBrowserRouter([
       // routes being ungated. An administrator is still kept out (FR-055).
       { path: 'projects', element: <LearnerRoute>{<Projects />}</LearnerRoute> },
       { path: 'projects/:projectId', element: <LearnerRoute>{<Projects />}</LearnerRoute> },
-      { path: 'lab/:projectId', element: <LearnerRoute>{<Lab />}</LearnerRoute> },
-      { path: 'lab', element: <LearnerRoute>{<Lab />}</LearnerRoute> },
-      { path: 'lab-llm', element: <LearnerRoute>{<LlmLab />}</LearnerRoute> },
+      // Each lab owns everything below its path (tabs, challenges, a project's id), so
+      // moving between them is a navigation rather than a state change inside the page:
+      // «atrás», reloads and shared links all land on the same screen. The bare paths
+      // are the old URLs and are redirected to /tools.
+      { path: 'lab', element: <LabRedirect base="/lab" /> },
+      { path: 'lab/*', element: <LearnerRoute>{<Lab />}</LearnerRoute> },
+      { path: 'lab-llm', element: <LabRedirect base="/lab-llm" /> },
+      { path: 'lab-llm/*', element: <LearnerRoute>{<LlmLab />}</LearnerRoute> },
       { path: 'questionnaires', element: <LearnerRoute>{<Questionnaires />}</LearnerRoute> },
       { path: 'project-xai', element: <LearnerRoute>{<ProjectQuestions />}</LearnerRoute> },
       // Initial and final questionnaires. No account: the downloaded file is the result.

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 const STEPS = [
   { id: 'before', to: '/quiz?phase=pre' },
-  { id: 'labs', to: '#xai-tracks' },
+  { id: 'labs', to: '/#xai-tracks' },
   { id: 'project', to: '/project-xai' },
   { id: 'after', to: '/quiz?phase=post' },
 ] as const
@@ -37,7 +37,7 @@ export function LearningPath({ current, className }: {
             )
             return (
               <li key={id}>
-                {to.startsWith('#') ? (
+                {id === 'labs' ? (
                   <a href={to} aria-current={current === id ? 'step' : undefined} className={[STEP_LINK, current === id ? 'border-blue bg-sky-100 ring-1 ring-blue/30' : ''].join(' ')}>{content}</a>
                 ) : (
                   <Link to={to} aria-current={current === id ? 'step' : undefined} className={[STEP_LINK, current === id ? 'border-blue bg-sky-100 ring-1 ring-blue/30' : ''].join(' ')}>{content}</Link>

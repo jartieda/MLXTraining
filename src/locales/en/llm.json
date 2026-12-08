@@ -1,6 +1,8 @@
 {
-  "title": "LLM Lab",
+  "title": "Text Lab",
   "intro": "Compare replies and find out which words influence them.",
+  "orientation": "In this lab you will test how a text model chooses continuations and answers questions. You will change words, compare responses, and check when its explanations are not enough. Pay attention to probabilities and changes you can measure.",
+  "orientationTitle": "Before you start",
   "chat": {
     "title": "Which word comes next?",
     "intro": "Choose a local model, write the start of a sentence and see which words the model thinks come next, and how likely each one is.",
@@ -143,7 +145,7 @@
     "tab": {
       "tools": "Tools",
       "challenges": "Challenges",
-      "label": "Lab LLM sections",
+      "label": "Text Lab sections",
       "missions": "Missions"
     },
     "title": "Two prompts, one model",
@@ -480,12 +482,12 @@
       "download": "Download card",
       "downloadedComplete": "Card downloaded. Mission completed!",
       "downloadedIncomplete": "Card downloaded. Complete the four sections to complete the mission.",
-      "fileName": "xai-card.md",
-      "fileTitle": "XAI card for my project",
+      "fileName": "whylens-card.md",
+      "fileTitle": "My project card",
       "reflectionsHeading": "What I learned in the missions",
       "experimentsHeading": "My saved experiments",
       "empty": "Not filled in",
-      "footer": "Made in the LLM Lab of the Explainable AI Lab. My card stays on this device unless I choose to share it with Google Cloud."
+      "footer": "Made in WhyLens Text Lab. My card stays on this device unless I choose to share it with Google Cloud."
     }
   },
   "repeat": {

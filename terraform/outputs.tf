@@ -1,6 +1,6 @@
 output "questionnaire_api_url" {
-  description = "URL pública de la API de cuestionarios."
-  value       = google_cloud_run_v2_service.questionnaire_api.uri
+  description = "URL del servicio web; la API de cuestionarios está disponible bajo /api."
+  value       = google_cloud_run_v2_service.app.uri
 }
 
 output "questionnaire_database_name" {
