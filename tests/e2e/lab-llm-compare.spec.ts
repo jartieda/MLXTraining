@@ -370,6 +370,43 @@ test.describe('Lab LLM — compare two prompts', () => {
     }
   })
 
+  test('numbers the exercises and stacks controls on mobile while comparing side by side on desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 })
+    await openComparator(page)
+    const exercises = page.locator('#llm-panel-tools :is(#llm-next-word, #llm-word-lens, #llm-prompts, #llm-repeat)')
+    await expect(page.getByRole('region', { name: /^(modelo|model)$/i }).locator('legend')).toHaveText(/^1\. /)
+    expect(await exercises.locator('h2').allTextContents()).toEqual([
+      expect.stringMatching(/^2\. /),
+      expect.stringMatching(/^3\. /),
+      expect.stringMatching(/^4\. /),
+      expect.stringMatching(/^5\. /),
+    ])
+    const comparison = page.locator('#llm-prompts')
+    const promptA = comparison.getByRole('textbox', { name: /prompt a/i })
+    const promptB = comparison.getByRole('textbox', { name: /prompt b/i })
+    const buttons = comparison.getByRole('group', { name: /your bet|tu apuesta/i }).getByRole('button')
+    const mobilePrompts = await Promise.all([promptA.boundingBox(), promptB.boundingBox()])
+    const mobileButtons = await buttons.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top))
+    expect(mobilePrompts[1]!.y).toBeGreaterThan(mobilePrompts[0]!.y)
+    expect(new Set(mobileButtons).size).toBe(3)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+    await page.setViewportSize({ width: 1024, height: 800 })
+    const desktopPrompts = await Promise.all([promptA.boundingBox(), promptB.boundingBox()])
+    const desktopButtons = await buttons.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top))
+    expect(desktopPrompts[1]!.y).toBe(desktopPrompts[0]!.y)
+    expect(desktopPrompts[1]!.x).toBeGreaterThan(desktopPrompts[0]!.x)
+    expect(new Set(desktopButtons).size).toBe(1)
+
+    await page.getByRole('tab', { name: /retos|challenges/i }).click()
+    expect(await page.locator('#llm-panel-challenges h2').allTextContents()).toEqual([
+      expect.stringMatching(/^1\. /),
+      expect.stringMatching(/^2\. /),
+      expect.stringMatching(/^3\. /),
+      expect.stringMatching(/^4\. /),
+    ])
+  })
+
   test('fits a 360 px screen without horizontal scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await openComparator(page)
@@ -377,5 +414,35 @@ test.describe('Lab LLM — compare two prompts', () => {
     await expect(page.getByTestId('compare-verdict')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  test('keeps the comparison action distinct from the selected prediction', async ({ page }) => {
+    await openComparator(page)
+    const comparison = page.locator('#llm-prompts')
+    const choice = comparison.getByRole('button', { name: /^no$/i })
+    const run = comparison.getByRole('button', { name: /^comparar prompts$|^compare prompts$/i })
+    await choice.click()
+    await expect(choice).toHaveAttribute('aria-pressed', 'true')
+    await expect(choice).not.toHaveClass(/(?:^|\s)bg-blue(?:\s|$)/)
+    await expect(run).toHaveClass(/(?:^|\s)bg-blue(?:\s|$)/)
+    const styles = await Promise.all([choice, run].map((button) => button.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { fontSize: style.fontSize, height: element.getBoundingClientRect().height, background: style.backgroundColor }
+    })))
+    expect(styles[0]?.fontSize).toBe(styles[1]?.fontSize)
+    expect(styles.every(({ height }) => height >= 44)).toBe(true)
+    expect(styles[0]?.background).not.toBe(styles[1]?.background)
+  })
+
+  test('makes the prepared cases and extra lens queries clear', async ({ page }) => {
+    await openComparator(page)
+    const comparison = page.locator('#llm-prompts')
+    await expect(comparison.getByText(/open the list to choose|abre la lista para elegir/i)).toBeVisible()
+    await expect(comparison.getByText(/probability of each option|probabilidad de cada opción/i)).toHaveCount(0)
+    const cases = comparison.getByLabel(/prepared case|caso preparado/i)
+    expect(await cases.locator('option').count()).toBeGreaterThan(1)
+    await cases.selectOption('biasName')
+    await expect(cases).toHaveValue('biasName')
+    await expect(page.locator('#llm-word-lens').getByText(/other ways of presenting|otras formas de presentarlas/i)).toBeVisible()
   })
 })

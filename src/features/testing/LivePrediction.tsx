@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_ACTION } from '@/features/lab/labStyles'
 import { Meter } from '@/components/Meter'
 import { useLab } from '@/features/lab/labStore'
+import { CameraFailure, type CameraStatus } from '@/features/capture/CameraCapture'
 import { topClass, toWholePercentages } from '@/ml/predict'
 import { MODEL_INPUT_SIZE, type ClassProbability, type ImageSource } from '@/ml/types'
 
@@ -37,9 +39,12 @@ export interface LivePredictionProps {
   readonly video: HTMLVideoElement | null
   /** Starts the shared camera stream from the testing panel. */
   readonly onStartCamera: () => void
+  readonly onStopCamera: () => void
+  readonly onSwitchCamera: () => void
+  readonly cameraStatus: CameraStatus
 }
 
-export function LivePrediction({ video, onStartCamera }: LivePredictionProps) {
+export function LivePrediction({ video, onStartCamera, onStopCamera, onSwitchCamera, cameraStatus }: LivePredictionProps) {
   const { t } = useTranslation('testing')
   const { classes, model, backbone } = useLab()
 
@@ -192,38 +197,45 @@ export function LivePrediction({ video, onStartCamera }: LivePredictionProps) {
 
   const percentages = toWholePercentages(probabilities)
   const leader = topClass(probabilities)
+  const cameraControls = (
+    <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap">
+      <Button variant="ghost" onClick={onSwitchCamera} busy={cameraStatus.starting}>{t('capture:camera.switch')}</Button>
+      <Button variant="ghost" onClick={onStopCamera}>{t('capture:camera.stop')}</Button>
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-3">
       {/* Heading and intro come from LabPage; see the note in TrainPanel. */}
+      {cameraStatus.failure ? <CameraFailure kind={cameraStatus.failure} onRetry={onStartCamera} /> : null}
       {!video ? (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-ink-muted">{t('noCamera')}</p>
-          <Button onClick={onStartCamera}>{t('turnOnCamera')}</Button>
+          <Button onClick={onStartCamera} busy={cameraStatus.starting}>{t('turnOnCamera')}</Button>
         </div>
       ) : (
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
           <div className="relative mx-auto w-full max-w-[15rem] overflow-hidden rounded border border-border-subtle bg-navy sm:max-w-[18rem] md:mx-0 md:w-[18rem] md:max-w-none">
-            <canvas
-              ref={previewRef}
-              aria-label={t('cameraPreview')}
-              className="aspect-square w-full"
-            />
+            <canvas ref={previewRef} aria-label={t('cameraPreview')} className="aspect-square w-full" />
           </div>
 
           {!model ? (
-            <p className="text-sm text-ink-muted">{t('notTrained')}</p>
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <p className="text-sm text-ink-muted">{t('notTrained')}</p>
+              {cameraControls}
+            </div>
           ) : (
-            <div className="flex flex-1 flex-col gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
               <Button
                 onClick={() => {
                   if (running) stop()
                   else start()
                 }}
-                block
+                className={LAB_ACTION}
               >
                 {running ? t('stop') : t('start')}
               </Button>
+              {cameraControls}
 
               {/* The headline reading, announced. A screen-reader user gets nothing
                   from the bars moving, so the leading class and its confidence are the

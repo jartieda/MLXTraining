@@ -1,11 +1,12 @@
 /** @vitest-environment jsdom */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders, setupI18n } from '../helpers/render'
 import { ExportModel } from '@/features/results/ExportModel'
 import type { RunClassMetric } from '@/lib/db'
 import type { TrainedModel } from '@/ml/train'
+import { strFromU8, unzipSync } from 'fflate'
 
 /**
  * T083 / FR-022, Scenario 7.4 — the export states its contents BEFORE producing.
@@ -56,7 +57,7 @@ describe('the export dialogue states what the file contains first (FR-022)', () 
     expect(save).not.toHaveBeenCalled()
   })
 
-  it('names the weights, the class names in model order, and the two files', async () => {
+  it('names the weights, the class names in model order, and the ZIP', async () => {
     const user = userEvent.setup()
     renderWithProviders(
       <ExportModel model={stubModel(vi.fn())} perClass={CLASSES} projectName="Shapes" />,
@@ -67,7 +68,7 @@ describe('the export dialogue states what the file contains first (FR-022)', () 
     expect(within(dialog).getByText(/numbers the model learned during training/i)).toBeInTheDocument()
     // In model order, because an importer that reorders them gets every label wrong.
     expect(within(dialog).getByText(/2 classes.*Stripes, Circles/i)).toBeInTheDocument()
-    expect(within(dialog).getByText(/Shapes-model\.json and Shapes-model\.weights\.bin/i)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Shapes-model\.tflite-web\.zip/i)).toBeInTheDocument()
   })
 
   it('states the absences, which are what she would otherwise assume', async () => {
@@ -80,28 +81,50 @@ describe('the export dialogue states what the file contains first (FR-022)', () 
 
     // Principle I. This is the sentence that makes the export safe to offer at all.
     expect(within(dialog).getByText(/none of your photos/i)).toBeInTheDocument()
-    expect(within(dialog).getByText(/not the large pretrained model/i)).toBeInTheDocument()
+    expect(within(dialog).getByText(/does not include the part that turns images into data/i)).toBeInTheDocument()
     // FR-048 requires an action that NAMES the destination.
     expect(within(dialog).getByText(/downloads folder.*nothing is uploaded/i)).toBeInTheDocument()
   })
 
-  it('produces the file only on the confirming click, and only the inference path', async () => {
+  it('downloads one ZIP containing a usable model manifest, weights, labels and README', async () => {
     const user = userEvent.setup()
-    const save = vi.fn().mockResolvedValue(undefined)
+    const weights = new Uint8Array([1, 2, 3, 4])
+    const save = vi.fn(async (handler: { save: (artifacts: object) => Promise<unknown> }) => {
+      await handler.save({ modelTopology: { class_name: 'Sequential' }, weightSpecs: [], weightData: weights.buffer })
+    })
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const createUrl = vi.spyOn(URL, 'createObjectURL')
     renderWithProviders(
       <ExportModel model={stubModel(save)} perClass={CLASSES} projectName="Shapes" />,
     )
 
     await user.click(screen.getByRole('button', { name: /export the model/i }))
     const dialog = await screen.findByRole('dialog')
+    expect(save).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: /download it/i }))
-
-    await waitFor(() => {
-      // `downloads://` is a browser save, not a network call — which is why this
-      // feature coexists with the no-egress gate rather than punching a hole in it.
-      expect(save).toHaveBeenCalledWith('downloads://Shapes-model')
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText(/saved as Shapes-model\.tflite-web\.zip/i)).toBeInTheDocument()
+    const blob = createUrl.mock.calls[0]?.[0]
+    if (!(blob instanceof Blob)) throw new Error('ZIP blob missing')
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => reader.result instanceof ArrayBuffer ? resolve(reader.result) : reject(new Error('Invalid ZIP'))
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read ZIP'))
+      reader.readAsArrayBuffer(blob)
     })
-    expect(await screen.findByText(/saved as Shapes-model\.json/i)).toBeInTheDocument()
+    const files = unzipSync(new Uint8Array(buffer))
+    const prefix = 'Shapes-model.tflite-web'
+    expect(Object.keys(files).sort()).toEqual([
+      `${prefix}.README.md`, `${prefix}.labels.json`, `${prefix}.model.json`, `${prefix}.weights.bin`,
+    ].sort())
+    expect(files[`${prefix}.weights.bin`]).toEqual(weights)
+    const modelJson: unknown = JSON.parse(strFromU8(files[`${prefix}.model.json`]!))
+    const labelsJson: unknown = JSON.parse(strFromU8(files[`${prefix}.labels.json`]!))
+    expect(modelJson).toMatchObject({ weightsManifest: [{ paths: [`${prefix}.weights.bin`] }] })
+    expect(labelsJson).toMatchObject({ classNames: ['Stripes', 'Circles'] })
+    expect(strFromU8(files[`${prefix}.README.md`]!)).toContain(`${prefix}.model.json`)
+    download.mockRestore()
+    createUrl.mockRestore()
   })
 
   it('cancelling produces nothing', async () => {
@@ -155,6 +178,6 @@ describe('the export dialogue states what the file contains first (FR-022)', () 
     expect(within(dialog).getByText(/lo que estás a punto de descargar/i)).toBeInTheDocument()
     expect(within(dialog).getByText(/ninguna de tus fotos/i)).toBeInTheDocument()
 
-    await setupI18n('en')
+    await act(() => setupI18n('en'))
   })
 })

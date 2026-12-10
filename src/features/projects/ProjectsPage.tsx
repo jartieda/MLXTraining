@@ -162,7 +162,7 @@ export function ProjectsPage() {
 
       <section
         aria-labelledby="on-device-projects"
-        className="flex flex-col gap-3 rounded-lg border-l-4 border-blue bg-surface-sunken p-4"
+        className="flex flex-col gap-3 rounded-lg bg-surface-sunken p-4"
       >
         <h2 id="on-device-projects" className="font-display text-xl">
           {t('onDeviceTitle')}

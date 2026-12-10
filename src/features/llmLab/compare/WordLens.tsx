@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { LlmAbortedError, type LlmEngine } from '../llmEngine'
 import { OFF_FORMAT_THRESHOLD, type AnswerOption } from './scoreOptions'
@@ -144,9 +145,9 @@ export function WordLens({
   }
 
   return (
-    <section id="llm-word-lens" tabIndex={-1} aria-labelledby={headingId} className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface p-4">
+    <section id="llm-word-lens" tabIndex={-1} aria-labelledby={headingId} className={`${LAB_CARD} flex flex-col gap-4`}>
       <header className="flex flex-col gap-1">
-        <h2 id={headingId} className="font-display text-xl">{t('lens.title')}</h2>
+        <h2 id={headingId} className={LAB_HEADING}>3. {t('lens.title')}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t('lens.intro')}</p>
       </header>
 
@@ -164,7 +165,7 @@ export function WordLens({
         {wordCount(text) > 0 ? <span className="text-xs text-ink-muted">{t('lens.cost', { count: wordCount(text) + 1 })}</span> : null}
       </label>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Button busy={running} onClick={handleLens} disabled={running || loadingModel || !engine || wordCount(text) === 0}>
           {t('lens.run')}
         </Button>
@@ -211,7 +212,7 @@ export function WordLens({
         <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
           <h3 className="font-semibold">{t('lens.selfReport.title')}</h3>
           <p className="max-w-prose text-sm text-ink-muted">{t('lens.selfReport.intro')}</p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Button variant="secondary" busy={phase === 'ask'} onClick={handleAsk} disabled={running || !engine || textChanged || modelChanged}>
               {t('lens.selfReport.ask')}
             </Button>

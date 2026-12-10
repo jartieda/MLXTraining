@@ -1,11 +1,11 @@
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@/components/Button'
 import { TextLink } from '@/components/TextLink'
 import { useTranslation } from 'react-i18next'
 import { LabLayout } from '@/routes/AppShell'
 import { ClassList } from './ClassList'
-import { CameraCapture } from './CameraCapture'
+import { CameraCapture, type CameraControls, type CameraStatus } from './CameraCapture'
 import { UploadSamples } from './UploadSamples'
 import { SampleGrid } from './SampleGrid'
 import { TrainPanel } from '@/features/training/TrainPanel'
@@ -13,9 +13,9 @@ import { ResultsPanel } from '@/features/results/ResultsPanel'
 import { LivePrediction } from '@/features/testing/LivePrediction'
 import { FreezeFrame, type FrozenFrame } from '@/features/testing/FreezeFrame'
 import { HeatmapView } from '@/features/explaining/HeatmapView'
-import { CompareView } from '@/features/explaining/CompareView'
 import { useLab } from '@/features/lab/labStore'
 import { useBackbone } from '@/features/lab/useBackbone'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { useOwnerId } from '@/features/auth/session'
 import * as db from '@/lib/db'
 import { CvChallengeGuide, CvChallenges } from '@/features/cvLab/CvChallenges'
@@ -27,7 +27,10 @@ import {
   challengeTestClassId,
   datasetUrl,
   fetchManifest,
+  resolveChallengeClassIds,
+  type ChallengeManifest,
 } from '@/features/cvLab/challenges'
+import { SUPPORTED_LOCALES } from '@/lib/i18n'
 import { missionPath } from '@/features/cvLab/missions'
 import {
   CV_LAB_BASE,
@@ -63,11 +66,13 @@ export function LabPage() {
   // `undefined` while looking, `null` when this challenge has not been loaded yet.
   const [challengeProjectId, setChallengeProjectId] = useState<string | null | undefined>(undefined)
   const [defaultProjectId, setDefaultProjectId] = useState<string | null>(null)
-  const [testPhotos, setTestPhotos] = useState<
-    readonly { url: string; label: string; expectedLabel: string }[]
-  >([])
+  const [testManifest, setTestManifest] = useState<ChallengeManifest | null>(null)
+  const [challengeClassIds, setChallengeClassIds] = useState<{
+    projectId: string
+    ids: Readonly<Record<string, string>>
+  } | null>(null)
   const [testResults, setTestResults] = useState<
-    Record<string, { expectedLabel: string; correct: boolean }>
+    Record<string, { expectedClassId: string; correct: boolean }>
   >({})
   const ownerId = useOwnerId()
 
@@ -82,15 +87,15 @@ export function LabPage() {
     backboneError,
   } = useLab()
   const videoRef = useRef<HTMLVideoElement>(null)
-  const startCameraRef = useRef<(() => void) | null>(null)
-  const [cameraActive, setCameraActive] = useState(false)
+  const cameraControlsRef = useRef<CameraControls | null>(null)
+  const [cameraStatus, setCameraStatus] = useState<CameraStatus>({ active: false, starting: false, failure: null })
   const [denied, setDenied] = useState(false)
   const [frozen, setFrozen] = useState<FrozenFrame | null>(null)
   const [resolvingDefaultProject, setResolvingDefaultProject] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [createProblem, setCreateProblem] = useState<string | null>(null)
-  const registerStartCamera = useCallback((start: (() => void) | null) => {
-    startCameraRef.current = start
+  const registerCameraControls = useCallback((controls: CameraControls | null) => {
+    cameraControlsRef.current = controls
   }, [])
 
   async function createFirstProject() {
@@ -157,42 +162,63 @@ export function LabPage() {
 
   // A project loaded from a challenge offers that challenge's test photos to explain.
   useEffect(() => {
-    setTestPhotos([])
+    setTestManifest(null)
     setTestResults({})
     const challengeId = activeProjectId ? challengeOfProject(activeProjectId) : null
     if (!challengeId) return
     let live = true
     void fetchManifest(challengeId).then((manifest) => {
-      if (!live || !manifest?.test) return
-      setTestPhotos(
-        manifest.test.map((photo, index) => ({
-          url: datasetUrl(challengeId, photo.file),
-          label: photo.label ?? t('cvlab:challenges.testPhoto', { number: index + 1 }),
-          expectedLabel: t(
-            `cvlab:challenges.items.${challengeId}.classes.${challengeTestClassId(challengeId, photo.file, photo.classId)}`,
-            { defaultValue: t('cvlab:challenges.unknownClass') },
-          ),
-        })),
-      )
+      if (live) setTestManifest(manifest)
     })
     return () => {
       live = false
     }
-  }, [activeProjectId, t])
+  }, [activeProjectId])
+
+  useEffect(() => {
+    const challengeId = activeProjectId ? challengeOfProject(activeProjectId) : null
+    const origin = CV_CHALLENGES.find((item) => item.id === challengeId)
+    if (!activeProjectId || !origin || project?.id !== activeProjectId) {
+      setChallengeClassIds(null)
+      return
+    }
+    const ids = resolveChallengeClassIds(activeProjectId, origin, classes, (key) =>
+      SUPPORTED_LOCALES.map((lng) =>
+        t(`cvlab:challenges.items.${origin.id}.classes.${key}`, { lng }),
+      ),
+    )
+    setChallengeClassIds({ projectId: activeProjectId, ids })
+  }, [activeProjectId, project?.id, classes, t])
+
+  const testPhotos = useMemo(() => {
+    const challengeId = activeProjectId ? challengeOfProject(activeProjectId) : null
+    if (!challengeId) return []
+    const ids = challengeClassIds?.projectId === activeProjectId ? challengeClassIds.ids : {}
+    return (testManifest?.test ?? []).map((photo, index) => {
+      const key = challengeTestClassId(challengeId, photo.file, photo.classId)
+      return {
+        url: datasetUrl(challengeId, photo.file),
+        label: photo.label ?? t('cvlab:challenges.testPhoto', { number: index + 1 }),
+        expectedLabel: key
+          ? t(`cvlab:challenges.items.${challengeId}.classes.${key}`, { defaultValue: t('cvlab:challenges.unknownClass') })
+          : t('cvlab:challenges.unknownClass'),
+        expectedClassId: key ? ids[key] : undefined,
+      }
+    })
+  }, [activeProjectId, challengeClassIds, testManifest, t])
 
   const recordTestPrediction = useCallback(
-    (_url: string, expectedLabel: string, predictedIndex: number | null) => {
+    (url: string, expectedClassId: string, predictedIndex: number | null) => {
       if (predictedIndex === null) return
-      const predictedLabel = classes[predictedIndex]?.name
-      if (!predictedLabel) return
+      const predictedClassId = classes[predictedIndex]?.id
+      if (!predictedClassId) return
       setTestResults((current) => {
-        const url = _url
         if (current[url]) return current
         return {
           ...current,
           [url]: {
-            expectedLabel,
-            correct: predictedLabel === expectedLabel,
+            expectedClassId,
+            correct: predictedClassId === expectedClassId,
           },
         }
       })
@@ -202,13 +228,15 @@ export function LabPage() {
   const testSummary = useMemo(() => {
     const summary: Record<string, { correct: number; total: number }> = {}
     for (const result of Object.values(testResults)) {
-      const current = summary[result.expectedLabel] ?? { correct: 0, total: 0 }
+      const label = testPhotos.find((photo) => photo.expectedClassId === result.expectedClassId)?.expectedLabel
+      if (!label) continue
+      const current = summary[label] ?? { correct: 0, total: 0 }
       current.total += 1
       if (result.correct) current.correct += 1
-      summary[result.expectedLabel] = current
+      summary[label] = current
     }
     return summary
-  }, [testResults])
+  }, [testResults, testPhotos])
 
   useEffect(() => {
     if (route.projectId || tab !== 'tools') {
@@ -275,8 +303,8 @@ export function LabPage() {
       )
     } else {
       tools = (
-        <div className="flex flex-col gap-3">
-          <h2 className="font-display text-2xl">{t('capture:panelTitle')}</h2>
+        <div className={`${LAB_CARD} flex flex-col gap-3`}>
+          <h2 className={LAB_HEADING}>{t('capture:panelTitle')}</h2>
           <p className="text-ink-muted">{t('projects:empty', { ns: 'projects' })}</p>
           <form
             className="flex max-w-md flex-col gap-2"
@@ -324,7 +352,7 @@ export function LabPage() {
     )
   } else {
     tools = (
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6 [overflow-wrap:anywhere]">
         <header className="flex flex-col gap-1">
           {/* The challenge page has its own breadcrumb. */}
           {inChallengeView ? null : (
@@ -379,15 +407,15 @@ export function LabPage() {
         <LabLayout
           capture={
             <div className="flex flex-col gap-4">
-              <h2 id="panel-capture" className="font-display text-lg">
+              <h2 id="panel-capture" className={LAB_HEADING}>
                 {t('capture:panelTitle')}
               </h2>
               <p className="text-sm text-ink-muted">{t('capture:panelIntro')}</p>
               <ClassList />
               <CameraCapture
                 videoRef={videoRef}
-                onActiveChange={setCameraActive}
-                onStartReady={registerStartCamera}
+                onStatusChange={setCameraStatus}
+                onControlsReady={registerCameraControls}
               />
               <UploadSamples />
               <SampleGrid />
@@ -395,7 +423,7 @@ export function LabPage() {
           }
           training={
             <div className="flex flex-col gap-4">
-              <h2 id="panel-training" className="font-display text-lg">
+              <h2 id="panel-training" className={LAB_HEADING}>
                 {t('training:panelTitle', { ns: 'training' })}
               </h2>
               <TrainPanel />
@@ -408,36 +436,27 @@ export function LabPage() {
           }
           testing={
             <div className="flex flex-col gap-4">
-              <h2 id="panel-testing" className="font-display text-lg">
+              <h2 id="panel-testing" className={LAB_HEADING}>
                 {t('testing:panelTitle', { ns: 'testing' })}
               </h2>
               <p className="text-sm text-ink-muted">{t('testing:panelIntro', { ns: 'testing' })}</p>
               <LivePrediction
-                video={cameraActive ? videoRef.current : null}
-                onStartCamera={() => startCameraRef.current?.()}
+                video={cameraStatus.active ? videoRef.current : null}
+                cameraStatus={cameraStatus}
+                onStartCamera={() => cameraControlsRef.current?.start()}
+                onStopCamera={() => cameraControlsRef.current?.stop()}
+                onSwitchCamera={() => cameraControlsRef.current?.flip()}
               />
-            </div>
-          }
-          explaining={
-            <div className="flex flex-col gap-4">
-              <h2 id="panel-explaining" className="font-display text-lg">
-                {t('explaining:panelTitle', { ns: 'explaining' })}
-              </h2>
               <FreezeFrame
-                video={cameraActive ? videoRef.current : null}
+                video={cameraStatus.active ? videoRef.current : null}
                 frozen={frozen}
                 onFreeze={setFrozen}
                 testPhotos={testPhotos}
                 onTestPrediction={recordTestPrediction}
                 testResults={testSummary}
               />
-              <div hidden={!frozen}>
-                <div className="flex flex-col gap-4">
-                  <HeatmapView frozen={frozen} />
-                  <hr className="border-border-subtle" />
-                  <CompareView frozen={frozen} />
-                </div>
-              </div>
+              <HeatmapView frozen={frozen} method="gradcam" />
+              <HeatmapView frozen={frozen} method="occlusion" />
             </div>
           }
         />
@@ -475,7 +494,7 @@ export function LabPage() {
             aria-selected={tab === id}
             aria-controls={`cv-panel-${id}`}
             variant={tab === id ? 'primary' : 'secondary'}
-            className="max-sm:px-2 max-sm:text-sm"
+            className="max-sm:px-2"
             tabIndex={tab === id ? 0 : -1}
             onKeyDown={(event) => handleTabKey(event, id)}
             onClick={() => void navigate(labTabPath(CV_LAB_BASE, id))}
@@ -556,14 +575,6 @@ export function LabPage() {
         hidden={tab !== 'missions'}
       >
         <CvMissions onGoTo={(mission) => void navigate(missionPath(mission))} />
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        <Link to="/project-xai" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
-          {t('home:flow.project')}
-        </Link>
-        <Link to="/quiz?phase=post" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
-          {t('home:flow.after')}
-        </Link>
       </div>
     </div>
   )

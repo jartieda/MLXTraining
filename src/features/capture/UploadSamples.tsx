@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_ACTION } from '@/features/lab/labStyles'
 import { useLab } from '@/features/lab/labStore'
 import * as db from '@/lib/db'
 import { MODEL_INPUT_SIZE, type ImageSource } from '@/ml/types'
@@ -204,7 +205,7 @@ export function UploadSamples() {
       <Button
         variant="secondary"
         disabled={!ready || progress !== null}
-        block
+        className={LAB_ACTION}
         onClick={() => {
           inputRef.current?.click()
         }}

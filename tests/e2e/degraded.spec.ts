@@ -86,18 +86,15 @@ test.describe('without WebGL (SC-012, FR-047)', () => {
 
     // Grad-CAM, which needs gradients — the operation most likely to be missing on a
     // fallback backend.
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('heatmap-description')).toBeVisible({ timeout: 600_000 })
 
     // And BOTH methods, which is the capability a timing-only test would let a
     // fallback quietly drop (Principle III requires two).
     const occlusionStarted = Date.now()
-    await page.getByRole('button', { name: /work out both|calcular los dos/i }).click()
-    await expect(page.getByTestId('gradcam-description')).toBeVisible({ timeout: 600_000 })
+    await page.getByRole('region', { name: /occlusion method|método de oclusión/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('occlusion-description')).toBeVisible({ timeout: 900_000 })
     const occlusionMs = Date.now() - occlusionStarted
-
-    await expect(page.getByTestId('agreement')).toBeVisible()
 
     // T118: the coarse grid should have kicked in, because the backend is not
     // accelerated. This is the adaptive budget doing its job on the exact device it

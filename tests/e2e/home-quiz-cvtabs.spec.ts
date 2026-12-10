@@ -3,7 +3,7 @@ import { QUIZ_VERSION } from '../../src/features/quiz/quiz'
 
 const nextQuestionBlock = (page: Page) => page.getByRole('button', { name: /^(siguiente|next)$/i })
 const resultButton = (page: Page) => page.getByRole('button', { name: /ver mi resultado|see my result/i })
-const reflection = (page: Page) => page.getByLabel(/explica con tus palabras qué es la ia explicable|explain in your own words what explainable ai is/i)
+const reflection = (page: Page) => page.getByLabel(/cuando una ia da una respuesta|when an ai gives an answer/i)
 
 test.describe('home page', () => {
   for (const language of ['es', 'en'] as const) {
@@ -85,10 +85,18 @@ test.describe('home page', () => {
       }
     })
     await page.goto('/questionnaires')
+    const quizLinks = page.locator('main a[href^="/quiz"], main a[href="/project-xai"]')
+    await expect(quizLinks).toHaveText([/cuestionario inicial|initial quiz/i, /mi ficha de proyecto|my project card/i, /cuestionario final|final quiz/i])
+    await page.setViewportSize({ width: 1024, height: 800 })
+    const desktopRows = await quizLinks.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top))
+    expect(new Set(desktopRows).size).toBe(1)
+    await page.setViewportSize({ width: 320, height: 800 })
+    const mobileRows = await quizLinks.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top))
+    expect(new Set(mobileRows).size).toBe(3)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     await page.getByRole('link', { name: /mi ficha de proyecto|my project card/i }).click()
     await expect(page).toHaveURL(/project-xai$/)
-    await expect(page.getByText(/cuenta qué comparaste|describe what you compared/i)).toBeVisible()
-    await expect(page.getByText(/explica de forma sencilla|explain simply what information/i)).toBeVisible()
+    await expect(page.locator('label').filter({ has: page.locator('textarea') }).getByText(/^(por ejemplo|for example):/i)).toHaveCount(6)
     const decision = page.getByLabel(/qué decide o recomienda tu proyecto|what does your project decide or recommend/i)
     const technology = page.getByLabel(/qué tipo de tecnología usas|what kind of technology do you use/i)
     await expect(technology).toHaveValue('Un clasificador de fotos')
@@ -98,7 +106,6 @@ test.describe('home page', () => {
     await page.reload()
     await expect(decision).toHaveValue('Elegir el contenedor')
     await expect(technology).toHaveValue('Modelo de imágenes')
-    await page.getByText(/respuestas anteriores|previous answers/i).click()
     await expect(page.getByText('Esta pregunta ya no se muestra')).toHaveCount(0)
   })
 
@@ -148,15 +155,16 @@ test.describe('learning questionnaire', () => {
     for (const item of [2, 6, 9]) {
       await page.getByTestId(`quiz-q${item}`).locator('input[value="b"]').check()
     }
-    await nextQuestionBlock(page).click()
-    await reflection(page).fill('Mi reflexión de prueba')
+    await expect(reflection(page)).toHaveCount(0)
     await resultButton(page).click()
     await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
     await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
     const send = page.getByRole('button', { name: /enviar respuestas|send answers/i })
     await expect(send).toBeDisabled()
     expect(requestCount).toBe(0)
-    await page.getByLabel(/acepto enviar el intento completo|i agree to send the complete attempt/i).check()
+    await page.getByLabel(/acepto enviar el resultado|i agree to send the result/i).check()
+    await expect(send).toBeDisabled()
+    await page.getByRole('spinbutton', { name: /año de nacimiento|birth year/i }).fill('2012')
     await send.click()
 
     await expect(page.getByRole('status')).toContainText(/respuestas enviadas|answers sent/i)
@@ -165,8 +173,9 @@ test.describe('learning questionnaire', () => {
       participant: 'AB12',
       group: 'GROUP1',
       checkIn: { q2: 'b', q6: 'b', q9: 'b' },
-      openAnswer: 'Mi reflexión de prueba',
+      openAnswer: '',
       countryCode: 'ES',
+      birthYear: 2012,
       consentGiven: true,
     })
     const savedAttempts = await page.evaluate(() => localStorage.getItem('ml4g.quizAttempts'))
@@ -231,13 +240,12 @@ test.describe('learning questionnaire', () => {
         },
       })
     })
-    await page.goto('/')
-    await page.getByRole('link', { name: /empezar el recorrido|start the learning path/i }).click()
+    await page.goto('/quiz?phase=pre')
     await expect(page.getByRole('heading', { name: /cuestionario inicial|initial quiz/i })).toBeVisible()
     const path = page.getByRole('region', { name: /tu recorrido|learning path/i })
     await expect(path.getByRole('listitem')).toHaveText([
       /cuestionario inicial|initial quiz/i,
-      /explorar laboratorios|explore (?:the )?labs/i,
+      /ver los labs|see the labs/i,
       /mi ficha de proyecto|my project card/i,
       /cuestionario final|final quiz/i,
     ])
@@ -247,7 +255,6 @@ test.describe('learning questionnaire', () => {
     await expect(codeInput).toHaveAccessibleDescription(/ocho caracteres|eight-character/i)
 
     await page.getByRole('button', { name: /empezar|^start$/i }).click()
-    await nextQuestionBlock(page).click()
     await resultButton(page).click()
     const result = page.getByTestId('quiz-done')
     const code = result.locator('code')
@@ -255,7 +262,7 @@ test.describe('learning questionnaire', () => {
     await result.getByRole('button', { name: /copiar código|copy code/i }).click()
     expect(await page.evaluate(() => sessionStorage.getItem('copiedQuizCode'))).toBe(await code.innerText())
     await expect(result.getByRole('heading', { name: /elige un laboratorio|choose a lab/i })).toBeVisible()
-    const cvLab = result.getByRole('link', { name: /ir al laboratorio de cv|go to the cv lab/i })
+    const cvLab = result.locator('a[href="/lab"]')
     await expect(cvLab).toHaveAttribute('href', '/lab')
     await cvLab.click()
     await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
@@ -266,6 +273,15 @@ test.describe('learning questionnaire', () => {
   })
 
   test('resumes a draft and compares a local initial and final result', async ({ page }) => {
+    let submitted: Record<string, unknown> | undefined
+    await page.route('**/runtime-config.js', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.__MLX_CONFIG__ = { questionnaireApiUrl: window.location.origin };',
+    }))
+    await page.route('**/api/quiz-submissions', async (route) => {
+      submitted = route.request().postDataJSON() as Record<string, unknown>
+      await route.fulfill({ status: 201, contentType: 'application/json', body: '{"saved":true}' })
+    })
     await page.goto('/quiz?phase=pre')
     await page.getByLabel(/tu código|your code/i).fill('ab 12')
     await expect(page.getByLabel(/tu código|your code/i)).toHaveValue('AB12')
@@ -273,14 +289,12 @@ test.describe('learning questionnaire', () => {
     for (const item of [2, 6, 9]) {
       await page.getByTestId(`quiz-q${item}`).locator('input[value="b"]').check()
     }
-    await nextQuestionBlock(page).click()
-    await reflection(page).fill('Mi explicación inicial')
     await page.reload()
-    await expect(reflection(page)).toHaveValue('Mi explicación inicial')
+    await expect(reflection(page)).toHaveCount(0)
     await expect(page.getByRole('status')).toContainText(/3 de 3|3 of 3/)
     await resultButton(page).click()
     await expect(page.getByTestId('quiz-done')).toBeVisible()
-    const llmLab = page.getByTestId('quiz-done').getByRole('link', { name: /ir al laboratorio de llms|go to the llm lab/i })
+    const llmLab = page.getByTestId('quiz-done').locator('a[href="/lab-llm"]')
     await expect(llmLab).toHaveAttribute('href', '/lab-llm')
     await page.getByText(/descargar respuestas|download answers/i, { exact: true }).click()
     const download = page.waitForEvent('download')
@@ -309,27 +323,59 @@ test.describe('learning questionnaire', () => {
     await reflection(page).fill('Mi explicación final con un ejemplo')
     await resultButton(page).click()
     await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 12|1 of 12/)
-    await expect(page.getByText('Mi explicación inicial')).toBeVisible()
+    await expect(page.getByTestId('quiz-done').getByRole('link', { name: /mi ficha de proyecto|my project card/i })).toHaveCount(0)
+    await expect(page.getByText('Mi explicación inicial')).toHaveCount(0)
     await expect(page.getByText('Mi explicación final con un ejemplo')).toBeVisible()
     await expect(page.getByText(/3\/3.*0\/3/)).toBeVisible()
     await expect(page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i)).toBeVisible()
     await expect(page.getByRole('link', { name: /¿qué palabra viene después\?|which word comes next/i })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: /selecciona tu país|select your country/i })).toBeHidden()
+    await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
+    await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
+    await page.getByLabel(/acepto enviar el resultado|i agree to send the result/i).check()
+    await expect(page.getByRole('button', { name: /enviar respuestas|send answers/i })).toBeDisabled()
+    await page.getByRole('spinbutton', { name: /año de nacimiento|birth year/i }).fill('2012')
+    await page.getByRole('button', { name: /enviar respuestas|send answers/i }).click()
+    await expect(page.getByRole('status')).toContainText(/respuestas enviadas|answers sent/i)
+    expect(submitted).toMatchObject({ phase: 'post', consentGiven: true, openAnswer: 'Mi explicación final con un ejemplo' })
   })
 
-  test('starts without a code and keeps the advanced result accessible with unanswered questions', async ({ page }) => {
-    await page.goto('/quiz?phase=post')
-    await page.getByLabel(/avanzado|advanced/i).check()
-    await page.getByRole('button', { name: /empezar|^start$/i }).click()
-    await expect(page.getByText(/radiografías|x-rays/i)).toBeVisible()
-    await page.getByTestId('quiz-q1').locator('input[value="c"]').check()
-    for (let step = 0; step < 3; step++) await nextQuestionBlock(page).click()
-    await resultButton(page).click()
-    await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 12|1 of 12/)
-    await expect(page.getByText(/rúbrica de la respuesta abierta|open-response rubric/i)).toBeVisible()
-    await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
-    await expect(page.getByText(/para enviar el cuestionario final|answer all 12 questions/i)).toBeVisible()
-  })
+  for (const level of ['basic', 'advanced'] as const) {
+    test(`sends an incomplete ${level} final quiz after consent`, async ({ page }) => {
+      let submitted: Record<string, unknown> | undefined
+      await page.route('**/runtime-config.js', (route) => route.fulfill({
+        contentType: 'application/javascript',
+        body: 'window.__MLX_CONFIG__ = { questionnaireApiUrl: window.location.origin };',
+      }))
+      await page.route('**/api/quiz-submissions', async (route) => {
+        submitted = route.request().postDataJSON() as Record<string, unknown>
+        await route.fulfill({ status: 201, contentType: 'application/json', body: '{"saved":true}' })
+      })
+      await page.goto('/quiz?phase=post')
+      await page.getByLabel(level === 'advanced' ? /avanzado|advanced/i : /básico|basic/i).check()
+      await page.getByRole('button', { name: /empezar|^start$/i }).click()
+      if (level === 'advanced') await expect(page.getByText(/radiografías|x-rays/i)).toBeVisible()
+      const answer = level === 'advanced' ? 'c' : 'b'
+      await page.getByTestId('quiz-q1').locator(`input[value="${answer}"]`).check()
+      for (let step = 0; step < 3; step++) await nextQuestionBlock(page).click()
+      await resultButton(page).click()
+      await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 12|1 of 12/)
+      await expect(page.getByText(/rúbrica de la respuesta abierta|open-response rubric/i)).toBeVisible()
+      await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
+      await page.getByRole('combobox', { name: /selecciona tu país|select your country/i }).selectOption('ES')
+      await page.getByRole('spinbutton', { name: /año de nacimiento|birth year/i }).fill('2012')
+      const send = page.getByRole('button', { name: /enviar respuestas|send answers/i })
+      await expect(send).toBeDisabled()
+      await page.getByLabel(/acepto enviar el resultado|i agree to send the result/i).check()
+      await send.click()
+      await expect(page.getByRole('status')).toContainText(/respuestas enviadas|answers sent/i)
+      expect(submitted).toMatchObject({ phase: 'post', quizType: level, answers: { q1: answer }, birthYear: 2012, consentGiven: true })
+      expect(submitted?.answers).toEqual({
+        q1: answer,
+        ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`q${i + 2}`, null])),
+      })
+    })
+  }
 })
 
 test.describe('Lab CV tabs', () => {

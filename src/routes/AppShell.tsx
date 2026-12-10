@@ -6,6 +6,7 @@ import { AnalyticsConsentNotice } from '@/features/analytics/AnalyticsConsentNot
 import { OfflineNotice } from '@/components/OfflineNotice'
 import { signOutSession, useSession } from '@/features/auth/session'
 import type { AccountRole } from '@/lib/database.types'
+import { LAB_CARD } from '@/features/lab/labStyles'
 
 interface NavItem {
   readonly to: string
@@ -146,30 +147,25 @@ export function LabLayout({
   training,
   results,
   testing,
-  explaining,
 }: {
   readonly capture: React.ReactNode
   readonly training: React.ReactNode
   readonly results: React.ReactNode
   readonly testing: React.ReactNode
-  readonly explaining: React.ReactNode
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <section aria-labelledby="panel-capture" className="min-w-0">
+      <section aria-labelledby="panel-capture" className={LAB_CARD}>
         {capture}
       </section>
-      <section aria-labelledby="panel-training" className="min-w-0">
+      <section aria-labelledby="panel-training" className={LAB_CARD}>
         {training}
       </section>
-      <section aria-labelledby="panel-results" className="min-w-0">
+      <section aria-labelledby="panel-results" className={LAB_CARD}>
         {results}
       </section>
-      <section aria-labelledby="panel-testing" className="min-w-0">
+      <section aria-labelledby="panel-testing" className={LAB_CARD}>
         {testing}
-      </section>
-      <section aria-labelledby="panel-explaining" className="min-w-0">
-        {explaining}
       </section>
     </div>
   )

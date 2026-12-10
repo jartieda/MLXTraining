@@ -149,7 +149,7 @@ test.describe('the whole journey on a phone', () => {
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
     await expect(page.getByText(/frame frozen|imagen congelada/i)).toBeVisible()
 
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('heatmap-description')).toBeVisible({ timeout: 300_000 })
 
     assertNothingEscaped(escapes)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_ACTION } from '@/features/lab/labStyles'
 import { Meter } from '@/components/Meter'
 import { useLab } from '@/features/lab/labStore'
 import { classify, topClass, toWholePercentages } from '@/ml/predict'
@@ -31,7 +32,6 @@ export interface FrozenFrame {
   readonly canvas: HTMLCanvasElement
   readonly source: 'camera' | 'photo' | 'test'
   readonly testPhotoUrl?: string
-  readonly expectedLabel?: string
 }
 
 export interface FreezeFrameProps {
@@ -39,8 +39,13 @@ export interface FreezeFrameProps {
   readonly frozen: FrozenFrame | null
   readonly onFreeze: (frame: FrozenFrame | null) => void
   /** Test photos of the challenge this project came from, if any. */
-  readonly testPhotos?: readonly { readonly url: string; readonly label: string; readonly expectedLabel: string }[]
-  readonly onTestPrediction?: (url: string, expectedLabel: string, predictedIndex: number | null) => void
+  readonly testPhotos?: readonly {
+    readonly url: string
+    readonly label: string
+    readonly expectedLabel: string
+    readonly expectedClassId?: string | undefined
+  }[]
+  readonly onTestPrediction?: (url: string, expectedClassId: string, predictedIndex: number | null) => void
   readonly testResults?: Readonly<Record<string, { readonly correct: number; readonly total: number }>>
 }
 
@@ -66,6 +71,11 @@ export function FreezeFrame({
   const photoInputRef = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState(false)
   const [confidence, setConfidence] = useState<FrozenConfidence | null>(null)
+  const testPhoto = frozen?.source === 'test'
+    ? testPhotos.find((photo) => photo.url === frozen.testPhotoUrl)
+    : undefined
+  const expectedClassId = testPhoto?.expectedClassId
+  const expectedClassExists = classes.some((klass) => klass.id === expectedClassId)
 
   useEffect(() => {
     if (!frozen) {
@@ -86,8 +96,8 @@ export function FreezeFrame({
       .then((probabilities) => {
         if (active) {
           setConfidence({ hash: frozen.hash, status: 'ready', probabilities })
-          if (frozen.source === 'test' && frozen.testPhotoUrl && frozen.expectedLabel) {
-            onTestPrediction?.(frozen.testPhotoUrl, frozen.expectedLabel, topClass(probabilities)?.classIndex ?? null)
+          if (frozen.testPhotoUrl && expectedClassId && expectedClassExists) {
+            onTestPrediction?.(frozen.testPhotoUrl, expectedClassId, topClass(probabilities)?.classIndex ?? null)
           }
         }
       })
@@ -98,7 +108,7 @@ export function FreezeFrame({
     return () => {
       active = false
     }
-  }, [frozen, model, backbone, onTestPrediction])
+  }, [frozen, model, backbone, expectedClassId, expectedClassExists, onTestPrediction])
 
   const currentConfidence = frozen && confidence?.hash === frozen.hash ? confidence : null
   const confidenceStatus =
@@ -107,7 +117,8 @@ export function FreezeFrame({
     currentConfidence?.status === 'ready' ? currentConfidence.probabilities : []
   const percentages = toWholePercentages(probabilities)
   const leader = topClass(probabilities)
-
+  const predictedClass = leader ? classes[leader.classIndex] : undefined
+  const canCheckResult = expectedClassExists && predictedClass !== undefined
   const freeze = useCallback(() => {
     if (!video || video.videoWidth === 0) {
       setProblem(true)
@@ -157,7 +168,7 @@ export function FreezeFrame({
 
   /** Explain a photo instead of a camera frame: a file of hers or a challenge photo. */
   const freezePhoto = useCallback(
-    async (blob: Blob, source: 'photo' | 'test', url?: string, expectedLabel?: string) => {
+    async (blob: Blob, source: 'photo' | 'test', url?: string) => {
       const decoded = await decodeImage(blob)
       if (!decoded) {
         setProblem(true)
@@ -169,19 +180,17 @@ export function FreezeFrame({
         hash: hashFrame(decoded.image.data),
         canvas: decoded.canvas,
         source,
-        ...(source === 'test' && url && expectedLabel
-          ? { testPhotoUrl: url, expectedLabel }
-          : {}),
+        ...(source === 'test' && url ? { testPhotoUrl: url } : {}),
       })
     },
     [onFreeze],
   )
 
-  async function freezeUrl(url: string, expectedLabel: string) {
+  async function freezeUrl(url: string) {
     try {
       const response = await fetch(url)
       if (!response.ok) throw new Error(String(response.status))
-      await freezePhoto(await response.blob(), 'test', url, expectedLabel)
+      await freezePhoto(await response.blob(), 'test', url)
     } catch {
       setProblem(true)
     }
@@ -215,7 +224,7 @@ export function FreezeFrame({
       />
       <Button
         variant="secondary"
-        block
+        className="self-start"
         onClick={() => {
           photoInputRef.current?.click()
         }}
@@ -225,12 +234,12 @@ export function FreezeFrame({
       {testPhotos.length > 0 ? (
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">{t('freeze.testPhotos')}</p>
-          <ul className="grid w-full list-none grid-cols-4 gap-2 p-0">
+          <ul className="grid w-full list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
             {testPhotos.map((photo) => (
               <li key={photo.url} className="min-w-0">
                 <button
                   type="button"
-                  onClick={() => void freezeUrl(photo.url, photo.expectedLabel)}
+                  onClick={() => void freezeUrl(photo.url)}
                   className="flex w-full min-w-0 flex-col items-center gap-1 rounded border border-border-subtle p-1 text-center text-xs"
                 >
                   <img src={photo.url} alt="" className="aspect-square w-full rounded object-cover" />
@@ -272,7 +281,7 @@ export function FreezeFrame({
             <p aria-live="polite" className="text-sm text-ink-muted">
               {t('freeze.frozen')}
             </p>
-            {frozen.source === 'camera' ? (
+            {frozen.source === 'camera' || video ? (
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -311,19 +320,20 @@ export function FreezeFrame({
                     />
                   ))}
                 </div>
-                <p className="text-sm text-ink-muted">{t('confidence.sumNote')}</p>
-                {frozen.source === 'test' && frozen.expectedLabel ? (
+                {testPhoto ? (
                   <p
                     className={
-                      leader && classes[leader.classIndex]?.name === frozen.expectedLabel
+                      canCheckResult && predictedClass.id === expectedClassId
                         ? 'font-semibold text-green-700'
-                        : 'font-semibold text-magenta'
+                        : canCheckResult ? 'font-semibold text-magenta' : 'text-ink-muted'
                     }
                   >
                     {t('freeze.result', {
-                      expected: frozen.expectedLabel,
-                      predicted: leader ? classes[leader.classIndex]?.name ?? '' : '',
-                      correct: leader && classes[leader.classIndex]?.name === frozen.expectedLabel ? '✓' : '✗',
+                      expected: testPhoto.expectedLabel,
+                      predicted: predictedClass?.name ?? '',
+                      correct: !canCheckResult
+                        ? t('freeze.resultUnknown')
+                        : predictedClass.id === expectedClassId ? '✓' : '✗',
                     })}
                   </p>
                 ) : null}
@@ -333,7 +343,7 @@ export function FreezeFrame({
         </div>
       ) : (
         <>
-          <Button onClick={freeze} disabled={!video} block>
+          <Button variant="secondary" onClick={freeze} disabled={!video} className={LAB_ACTION}>
             {t('freeze.action')}
           </Button>
           <p className="text-sm text-ink-muted">{t('freeze.hint')}</p>

@@ -99,10 +99,10 @@
     "hints": {
       "technology": "Por ejemplo: un modelo que reconoce imágenes para clasificar residuos, o un chatbot que responde dudas.",
       "decides": "Por ejemplo: qué contenedor usar, qué canción escuchar o si un mensaje es ofensivo.",
-      "affects": "Quién usa tu proyecto y quién puede salir perjudicado si se equivoca.",
-      "personalData": "Indica qué datos personales usa, si usa alguno. Si no usa ninguno, dilo también.",
-      "biasTested": "Cuenta qué comparaste y si el proyecto se equivocó más o trató de forma distinta a algún grupo. Si aún no lo has probado, explica qué sesgo te gustaría investigar.",
-      "explanation": "Explica de forma sencilla en qué información se basó la decisión y qué límites o posibles errores tiene."
+      "affects": "Por ejemplo: lo usan estudiantes y un error podría darles una recomendación equivocada.",
+      "personalData": "Por ejemplo: usa fotos de personas, o no usa datos personales.",
+      "biasTested": "Por ejemplo: comparé fotos con distintos fondos y observé más errores con fondos oscuros.",
+      "explanation": "Por ejemplo: se fijó en la forma del objeto, pero puede equivocarse con poca luz."
     }
   },
   "quiz": {
@@ -112,10 +112,10 @@
       "post": "Cuestionario final"
     },
     "intro": {
-      "pre": "Tres preguntas y una reflexión para empezar.",
+      "pre": "Tres preguntas para empezar.",
       "post": "Doce preguntas y una reflexión."
     },
-    "research": "Si aceptas, se enviará a Google Cloud el intento completo: códigos de participante y grupo, respuestas, escalas, reflexiones escritas, país y año de nacimiento si lo indicas. La copia local se conserva; los intentos guardados anteriormente no se envían automáticamente.",
+    "research": "Si aceptas, se enviará a Google Cloud el intento completo: códigos de participante y grupo, respuestas, escalas, reflexiones escritas, país y año de nacimiento. La copia local se conserva; los intentos guardados anteriormente no se envían automáticamente.",
     "participantLabel": "Tu código (opcional)",
     "groupLabel": "Código del grupo (opcional)",
     "start": "Empezar",
@@ -330,7 +330,7 @@
     "likertTitle": "Sobre ti (opcional)",
     "likertIntro": "Marca cuánto estás de acuerdo.",
     "likert": {
-      "l1": "Sé explicar qué es la IA explicable (XAI).",
+      "l1": "Sé explicar cómo averiguar en qué se fija una IA para dar una respuesta.",
       "l2": "Sé comprobar si un modelo de IA tiene un sesgo.",
       "l3": "Me fío de las respuestas de una IA sin comprobarlas.",
       "l4": "Sabría explicar cómo decide la IA que uso en mi proyecto."
@@ -342,13 +342,13 @@
       "4": "Bastante",
       "5": "Totalmente"
     },
-    "openQuestion": "Explica con tus palabras qué es la IA explicable y para qué sirve.",
-    "openQuestionRubric": "Rúbrica orientativa (0–2): 0 = no lo explica o es incorrecto; 1 = dice que ayuda a entender decisiones; 2 = explica que ayuda a entender decisiones concretas y a detectar errores o sesgos.",
+    "openQuestion": "Cuando una IA da una respuesta, ¿cómo podrías averiguar en qué se ha fijado? ¿Para qué te serviría saberlo?",
+    "openQuestionRubric": "Rúbrica orientativa (0–2): 0 = no responde o la respuesta es incorrecta; 1 = da una forma de ver en qué se fija la IA (por ejemplo, un mapa de calor o cambiar una palabra) o un motivo para saberlo; 2 = da una forma de comprobarlo y un motivo (encontrar errores, atajos o decisiones injustas, o decidir si fiarse).",
     "country": {
       "label": "Selecciona tu país",
       "choose": "Selecciona un país"
     },
-    "submitConsent": "Acepto enviar el intento completo, incluidos mis códigos y respuestas escritas, a Google Cloud para su análisis. Se conservará hasta su eliminación manual. No incluyas nombres ni datos de contacto en las respuestas.",
+    "submitConsent": "Acepto enviar el resultado a Google Cloud para su análisis. Se conservará hasta su eliminación manual. No incluyas nombres ni datos de contacto en las respuestas.",
     "finish": "Ver mi resultado",
     "submitting": "Enviando respuestas a Google Cloud…",
     "submitted": "Respuestas enviadas y guardadas en Google Cloud.",
@@ -379,12 +379,11 @@
     "checkInResult": "En las 3 preguntas comunes pasaste de {{before}}/{{total}} a {{after}}/{{total}}.",
     "researchTitle": "Enviar a Google Cloud (opcional)",
     "sendResearch": "Enviar respuestas",
-    "researchIncomplete": "Para enviar el cuestionario final, responde las 12 preguntas. Puedes elegir «No lo sé».",
     "draftUnsaved": "El navegador no pudo guardar el borrador.",
     "resultUnsaved": "El navegador no pudo guardar el resultado. Puedes descargarlo.",
-    "researchInitial": "Si aceptas, se enviará a Google Cloud el intento inicial completo: códigos, respuestas, escalas, reflexión escrita, país y año de nacimiento si lo indicas. La copia local se conserva y los intentos anteriores no se envían automáticamente.",
+    "researchInitial": "Si aceptas, se enviarán a Google Cloud tus respuestas, país y año de nacimiento. La copia local se conserva y las respuestas no se envían automáticamente.",
     "questions": "Preguntas",
-    "birthYear": "Año de nacimiento (opcional)",
+    "birthYear": "Año de nacimiento",
     "resume": "Continuar",
     "initialCodeHint": "Sirve para comparar tus respuestas con las del final. Escribe el código de participante que te dieron. Si lo dejas vacío, el navegador genera uno al azar de ocho caracteres al empezar.",
     "finalCodeHint": "Para comparar tus respuestas, usa el código del inicial en este mismo navegador. Si indicaste un grupo, escribe el mismo.",

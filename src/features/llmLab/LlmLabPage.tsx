@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,7 @@ import { RepeatPanel } from './compare/RepeatPanel'
 import { LlmMissions } from './missions/LlmMissions'
 import type { MissionTarget } from './missions/missions'
 import { LAB_TABS, LLM_LAB_BASE, labTabPath, parseLabRoute, type LabTab } from '@/features/lab/labRoutes'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { LAB_MODELS, type LabModelId } from './models'
 import {
   buildWordCompletionPrompt,
@@ -408,10 +409,10 @@ export function LlmLabPage() {
         : { label: t('chat.status.waiting'), tone: 'bg-slate-400' }
 
   const modelPanel = (
-      <section aria-label={t('chat.modelLabel')} className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5">
+      <section aria-label={t('chat.modelLabel')} className={LAB_CARD}>
         <div className="flex flex-col gap-4">
           <fieldset className="@container min-w-0">
-            <legend className="text-sm font-semibold text-ink">{t('chat.modelLabel')}</legend>
+            <legend className={LAB_HEADING}>{tab === 'tools' ? '1. ' : ''}{t('chat.modelPanelTitle')}</legend>
             <p className="mt-1 max-w-prose text-sm text-ink-muted">{t('chat.modelHint')}</p>
             <div role="group" aria-label={t('chat.modelLabel')} className="mt-2 grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2 @min-[37.5rem]:grid-cols-3">
               {MODEL_ORDER.map((modelId) => {
@@ -529,7 +530,7 @@ export function LlmLabPage() {
             aria-selected={tab === id}
             aria-controls={`llm-panel-${id}`}
             variant={tab === id ? 'primary' : 'secondary'}
-            className="max-sm:px-2 max-sm:text-sm"
+            className="max-sm:px-2"
             tabIndex={tab === id ? 0 : -1}
             onKeyDown={(event) => handleTabKey(event, id)}
             onClick={() => void navigate(labTabPath(LLM_LAB_BASE, id))}
@@ -542,10 +543,10 @@ export function LlmLabPage() {
       <div role="tabpanel" id="llm-panel-tools" aria-labelledby="llm-tab-tools" hidden={tab !== 'tools'}>
         <div className="flex flex-col gap-8">
           {tab === 'tools' ? modelPanel : null}
-          <section id="llm-next-word" tabIndex={-1} className="rounded-lg border border-border-subtle bg-surface p-4">
+          <section id="llm-next-word" tabIndex={-1} className={LAB_CARD}>
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div className="flex flex-col gap-1">
-                <h2 className="font-display text-xl">{t('chat.title')}</h2>
+                <h2 className={LAB_HEADING}>2. {t('chat.title')}</h2>
                 <p className="max-w-prose text-sm text-ink-muted">{t('chat.intro')}</p>
               </div>
 
@@ -565,7 +566,7 @@ export function LlmLabPage() {
                 />
               </label>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
                   busy={isProcessingPrompt}
                   onClick={() => {
@@ -671,9 +672,10 @@ export function LlmLabPage() {
               <div className="mt-2">{modelPanel}</div>
             </details>
           ) : null}
-          <ReasoningChat key={`${shownModel}-${attempt?.backend}-${request.nonce}`} engine={engine} loadingModel={loadingModel} actionStatus={actionStatus} />
+          <ReasoningChat key={`${shownModel}-${attempt?.backend}-${request.nonce}`} number={1} engine={engine} loadingModel={loadingModel} actionStatus={actionStatus} />
           <ReasoningChat
             key={`sentiment-${shownModel}-${attempt?.backend}-${request.nonce}`}
+            number={2}
             variant="sentiment"
             engine={engine}
             loadingModel={loadingModel}
@@ -681,6 +683,7 @@ export function LlmLabPage() {
           />
           <ReasoningChat
             key={`bias-${shownModel}-${attempt?.backend}-${request.nonce}`}
+            number={3}
             variant="bias"
             engine={engine}
             loadingModel={loadingModel}
@@ -688,6 +691,7 @@ export function LlmLabPage() {
           />
           <ReasoningChat
             key={`deception-${shownModel}-${attempt?.backend}-${request.nonce}`}
+            number={4}
             variant="deception"
             engine={engine}
             loadingModel={loadingModel}
@@ -698,14 +702,6 @@ export function LlmLabPage() {
 
       <div role="tabpanel" id="llm-panel-missions" aria-labelledby="llm-tab-missions" hidden={tab !== 'missions'}>
         <LlmMissions onGoTo={goToMissionTarget} />
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        <Link to="/project-xai" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
-          {t('home:flow.project')}
-        </Link>
-        <Link to="/quiz?phase=post" className="inline-flex min-h-touch items-center font-medium text-blue-ink underline">
-          {t('home:flow.after')}
-        </Link>
       </div>
     </div>
   )

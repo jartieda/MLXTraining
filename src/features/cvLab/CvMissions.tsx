@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { CV_MISSIONS, loadCvMissions, saveCvMission, type CvMission, type CvMissionProgress } from './missions'
 
@@ -12,9 +13,9 @@ export function CvMissions({ onGoTo }: { readonly onGoTo: (mission: CvMission) =
   const done = CV_MISSIONS.filter((mission) => progress[mission.id]?.done).length
 
   return (
-    <section aria-labelledby="cv-missions-title" className="flex flex-col gap-4">
+    <section aria-labelledby="cv-missions-title" className={`${LAB_CARD} flex flex-col gap-4`}>
       <header className="flex flex-col gap-1">
-        <h2 id="cv-missions-title" className="font-display text-xl">{t('missions.title')}</h2>
+        <h2 id="cv-missions-title" className={LAB_HEADING}>{t('missions.title')}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t('missions.intro')}</p>
       </header>
       <ProgressBar

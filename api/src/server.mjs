@@ -26,7 +26,7 @@ const quizSubmission = z.object({
   confidence: z.record(z.string().max(80), z.union([z.number().int().min(1).max(3), z.null()])).optional(),
   openAnswers: z.record(z.string().max(80), z.string().max(20_000)).optional(),
   countryCode: z.string().regex(/^[A-Z]{2}$/),
-  birthYear: z.number().int().min(1900).max(new Date().getUTCFullYear()).nullable(),
+  birthYear: z.number().int().min(1900).max(new Date().getUTCFullYear()),
   consentGiven: z.literal(true),
   consentVersion: z.string().min(1).max(80),
 }).strict()

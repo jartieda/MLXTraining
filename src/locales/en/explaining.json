@@ -1,26 +1,37 @@
 {
   "panelTitle": "5. Why did it say that?",
-  "needFrame": "Freeze a frame first, then ask for an explanation.",
   "needModel": "Train the model first. There is nothing to explain until it has learned something.",
   "explain": "Show me why",
   "recompute": "Work it out again",
   "computing": "Working out the heat map…",
+  "methods": {
+    "gradcam": {
+      "title": "Gradient method",
+      "description": "Uses gradients to estimate which parts of the image contributed to this class's score. The map highlights those areas, but does not explain why they mattered."
+    },
+    "occlusion": {
+      "title": "Occlusion method",
+      "description": "Covers one part of the image at a time and compares the score with the original. If the score drops, that area may be important for the class."
+    }
+  },
   "failed": "The heat map could not be worked out. Your photos and your model are fine — try again.",
   "framing": {
+    "brief": "A map is a clue, not proof. Colours are relative to each map: don't compare brightness between classes.",
     "evidenceNotReason": "This shows where the evidence was, not the reason for the answer. The model does not have reasons — it has patterns of pixels that pushed the score one way or the other.",
     "notProof": "A heat map is a clue about the model, not proof that the model is right. Two different methods can point at different places, and neither is guaranteed correct.",
     "relativeScale": "Colours are relative to this map only. The brightest spot in a weak explanation looks exactly like the brightest spot in a strong one, so you cannot compare brightness between two maps.",
-    "coarse": "The heat map is worked out on a {{size}}×{{size}} grid and then stretched over the photo, so it is blurry on purpose. It can tell you roughly where, not exactly what."
+    "coarse": "The {{size}}×{{size}} grid shows approximate areas, not exact details."
   },
   "legend": {
     "low": "less evidence",
-    "high": "more evidence",
-    "caption": "Where the evidence for this class was strongest."
+    "high": "more evidence"
   },
   "classSelector": {
     "label": "Explain which class",
+    "multiHint": "Select one or more classes to see their maps.",
+    "selectOne": "Select at least one class.",
     "hint": "You can ask about any class, not only the one it chose. Asking why it did NOT pick the other class is often more interesting.",
-    "confidence": "For this frozen frame, confidence for \"{{name}}\": {{percent}}%."
+    "confidence": "Confidence in \"{{name}}\": {{percent}}%."
   },
   "opacity": {
     "label": "Heat map strength",
@@ -28,15 +39,14 @@
   },
   "detail": {
     "label": "Finer detail",
-    "hint": "Uses an earlier layer, giving a 14×14 grid instead of 7×7. Finer is not automatically better — compare them and see.",
+    "hint": "A finer grid is not always better.",
     "coarseLabel": "Normal (7×7)",
     "fineLabel": "Finer (14×14)"
   },
   "alt": {
-    "heading": "In words",
-    "concentrated": "The strongest evidence for \"{{name}}\" is in the {{vertical}} {{horizontal}} of the picture.",
-    "diffuse": "The evidence for \"{{name}}\" is spread across much of the picture rather than concentrated anywhere, so the map is not really pointing at one thing.",
-    "degenerate": "No evidence could be worked out for \"{{name}}\" on this frame. That usually means the model barely distinguishes this class at all.",
+    "concentrated": "For \"{{name}}\", the strongest signal is in the {{vertical}} {{horizontal}}.",
+    "diffuse": "For \"{{name}}\", signals are spread across the image.",
+    "degenerate": "No clear signals were found for \"{{name}}\".",
     "vertical": {
       "top": "top",
       "middle": "middle",
@@ -49,11 +59,10 @@
     },
     "coverage": "About {{percent}}% of the picture carries at least half the strongest evidence."
   },
-  "cached": "Shown from what was worked out a moment ago.",
   "onDevice": "The heat map was worked out on this device and is not uploaded anywhere.",
   "compare": {
     "heading": "Compare two explanations",
-    "intro": "Two completely different methods, on the same frozen frame, for the same class. Where they agree you can be a bit more confident. Where they disagree, that is worth knowing too.",
+    "intro": "Compare two methods for the same image and class.",
     "run": "Work out both",
     "rerun": "Work them out again",
     "cancel": "Stop",
@@ -78,8 +87,8 @@
       "disagreementWarning": "When two methods disagree, NEITHER of them is guaranteed to be right. The lab is not going to pick one for you or average them together — the disagreement is the finding. It usually means the model is relying on something fragile, and that is worth investigating rather than smoothing over.",
       "noBlend": "The two maps are shown separately, side by side, on purpose. Averaging them would hide exactly the thing you should be looking at."
     },
-    "budget": "Covering up takes a few seconds because it asks the model {{count}} separate questions. You can stop it at any time.",
-    "coarseGrid": "This device is running the slower fallback, or has a small screen, so the covering-up map uses a {{size}}×{{size}} grid instead of 12×12. Both explanations still run — the second one is just a little chunkier.",
+    "budget": "Occlusion asks the model {{count}} questions; you can stop it at any time.",
+    "coarseGrid": "This device uses a coarser {{size}}×{{size}} occlusion grid.",
     "occlusionHint": "If covering an area makes the model much less certain, that area was important."
   },
   "verdict": {

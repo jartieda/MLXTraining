@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_ACTION } from '@/features/lab/labStyles'
 import { useLab } from '@/features/lab/labStore'
 import {
   CameraError,
@@ -56,13 +57,23 @@ export interface CameraCaptureProps {
    * smooth preview and a stuttering one.
    */
   readonly videoRef: React.RefObject<HTMLVideoElement | null>
-  /** Lets the lab page enable the panels that need a live frame. */
-  readonly onActiveChange?: (active: boolean) => void
-  /** Exposes the existing start flow to the testing panel. */
-  readonly onStartReady?: (start: (() => void) | null) => void
+  readonly onStatusChange?: (status: CameraStatus) => void
+  readonly onControlsReady?: (controls: CameraControls | null) => void
 }
 
-export function CameraCapture({ videoRef, onActiveChange, onStartReady }: CameraCaptureProps) {
+export interface CameraStatus {
+  readonly active: boolean
+  readonly starting: boolean
+  readonly failure: CameraErrorKind | null
+}
+
+export interface CameraControls {
+  readonly start: () => void
+  readonly stop: () => void
+  readonly flip: () => void
+}
+
+export function CameraCapture({ videoRef, onStatusChange, onControlsReady }: CameraCaptureProps) {
   const { t } = useTranslation('capture')
   const {
     projectId,
@@ -77,6 +88,7 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
 
   const scratchRef = useRef<HTMLCanvasElement | null>(null)
   const cameraRef = useRef<ActiveCamera | null>(null)
+  const requestRef = useRef(0)
   const burstRef = useRef<{ stop: boolean; count: number }>({ stop: false, count: 0 })
 
   const [active, setActive] = useState(false)
@@ -91,16 +103,19 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
   const selectedSampleCount = selectedClass ? (sampleCounts[selectedClass.id] ?? 0) : null
 
   const stop = useCallback(() => {
+    requestRef.current += 1
     burstRef.current.stop = true
     cameraRef.current?.stop()
     cameraRef.current = null
     setActive(false)
     setBursting(false)
+    setStarting(false)
+    setFailure(null)
   }, [])
 
   useEffect(() => {
-    onActiveChange?.(active)
-  }, [active, onActiveChange])
+    onStatusChange?.({ active, starting, failure })
+  }, [active, starting, failure, onStatusChange])
 
   // Released on unmount without exception. A stream left running keeps the camera
   // light on after a learner has navigated away, which reads as the lab watching
@@ -108,10 +123,15 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
   useEffect(() => stop, [stop])
 
   const start = useCallback(async (deviceId?: string) => {
+    const request = ++requestRef.current
     setStarting(true)
     setFailure(null)
     try {
       const camera = await startCamera(deviceId === undefined ? {} : { deviceId })
+      if (request !== requestRef.current) {
+        camera.stop()
+        return
+      }
       cameraRef.current?.stop()
       cameraRef.current = camera
 
@@ -122,31 +142,34 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
         await waitForFrame(video)
       }
 
+      if (request !== requestRef.current) return
       setActive(true)
       // Labels are withheld until permission has been granted at least once, so
       // the device list is only worth reading after a successful start.
       setDevices(await listCameras())
     } catch (error) {
+      if (request !== requestRef.current) return
+      cameraRef.current?.stop()
+      cameraRef.current = null
       setFailure(error instanceof CameraError ? error.kind : 'unknown')
       setActive(false)
     } finally {
-      setStarting(false)
+      if (request === requestRef.current) setStarting(false)
     }
   }, [videoRef])
 
-  useEffect(() => {
-    onStartReady?.(() => {
-      void start()
-    })
-    return () => onStartReady?.(null)
-  }, [onStartReady, start])
-
-  async function flip() {
+  const flip = useCallback(async () => {
     const camera = cameraRef.current
     if (!camera) return
+    const request = ++requestRef.current
     setStarting(true)
+    setFailure(null)
     try {
       const replacement = await switchCamera(camera)
+      if (request !== requestRef.current) {
+        replacement.stop()
+        return
+      }
       cameraRef.current = replacement
       const video = videoRef.current
       if (video) {
@@ -157,11 +180,16 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
       // Scenario 8.2: already-captured photos are untouched by a camera switch.
       // Nothing here reads or writes a sample, which is the guarantee.
     } catch (error) {
-      setFailure(error instanceof CameraError ? error.kind : 'unknown')
+      if (request === requestRef.current) setFailure(error instanceof CameraError ? error.kind : 'unknown')
     } finally {
-      setStarting(false)
+      if (request === requestRef.current) setStarting(false)
     }
-  }
+  }, [videoRef])
+
+  useEffect(() => {
+    onControlsReady?.({ start: () => void start(), stop, flip: () => void flip() })
+    return () => onControlsReady?.(null)
+  }, [onControlsReady, start, stop, flip])
 
   /** One frame → an ImageSource, a JPEG blob, and a pooled embedding (D4). */
   async function buildSample(): Promise<db.NewSample | null> {
@@ -307,21 +335,21 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
         </div>
 
         {!active ? (
-          <div className="md:flex md:flex-1 md:items-start md:justify-center">
-            <Button onClick={() => void start()} busy={starting} block className="md:max-w-[16rem]">
+          <div className="flex flex-1 items-start">
+            <Button onClick={() => void start()} busy={starting} className={LAB_ACTION}>
               {t('camera.start')}
             </Button>
           </div>
         ) : (
           <div className="flex flex-1 flex-col gap-2">
-            <Button onClick={() => void captureOne()} disabled={!canCapture} block>
+            <Button onClick={() => void captureOne()} disabled={!canCapture} className={LAB_ACTION}>
               {t('camera.capture')}
             </Button>
 
             <Button
               variant="secondary"
               disabled={!canCapture}
-              block
+              className={LAB_ACTION}
               // Pointer events, not mouse events: the same handler then serves a
               // finger, a stylus and a mouse, which is what FR-045 and Scenario 8.4
               // both need. `onPointerLeave` and `onPointerCancel` matter as much as
@@ -346,7 +374,7 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
 
             <p className="text-sm text-ink-muted">{t('camera.burstHint')}</p>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap">
               <Button variant="ghost" onClick={() => void flip()} busy={starting}>
                 {t('camera.switch')}
               </Button>
@@ -397,7 +425,7 @@ export function CameraCapture({ videoRef, onActiveChange, onStartReady }: Camera
  * camera (FR-003) and a dead end here would end a lesson for a learner on a
  * borrowed desktop.
  */
-function CameraFailure({
+export function CameraFailure({
   kind,
   onRetry,
 }: {

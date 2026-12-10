@@ -137,7 +137,7 @@ test.describe('offline and an expired session (T122, Edge Cases)', () => {
     await page.getByRole('button', { name: /turn on the camera|encender la cámara/i }).click()
     await expect(page.getByLabel(/camera preview|vista previa/i)).toBeVisible()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('heatmap-description')).toBeVisible({ timeout: 600_000 })
 
     // NOT asserted: a reload while offline. That needs a service worker caching the

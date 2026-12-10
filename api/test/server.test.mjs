@@ -43,7 +43,7 @@ const quiz = {
   openAnswer: 'A written reflection',
   checkIn: { q1: 'a' },
   countryCode: 'ES',
-  birthYear: null,
+  birthYear: 2012,
   consentGiven: true,
   consentVersion: 'questionnaire-consent-v1',
 }
@@ -128,6 +128,35 @@ test('rejects invalid payloads without writing to the database', async () => {
 
   assert.equal(response.status, 400)
   assert.equal(queryCount, 0)
+})
+
+test('requires a valid birth year for quiz submissions', async () => {
+  let writes = 0
+  const baseUrl = await startServer(fakeFirestore(async () => { writes++ }))
+  for (const birthYear of [null, 1899, 2012.5, new Date().getUTCFullYear() + 1]) {
+    const response = await fetch(`${baseUrl}/api/quiz-submissions`, {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...quiz, birthYear }),
+    })
+    assert.equal(response.status, 400)
+  }
+  assert.equal(writes, 0)
+})
+
+test('stores final quiz submissions with unanswered questions', async () => {
+  let payload
+  const baseUrl = await startServer(fakeFirestore(async (_collection, _id, document) => {
+    payload = JSON.parse(document.payload)
+  }))
+  const answers = { q1: 'c', q2: null }
+  const response = await fetch(`${baseUrl}/api/quiz-submissions`, {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...quiz, phase: 'post', quizType: 'advanced', answers }),
+  })
+  assert.equal(response.status, 201)
+  assert.deepEqual(payload.answers, answers)
 })
 
 test('rejects saved LLM prompt text from project submissions', async () => {

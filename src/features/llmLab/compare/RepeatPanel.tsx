@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { LlmAbortedError, type LlmEngine } from '../llmEngine'
 
 const REPEAT_COUNT = 4
@@ -83,10 +84,10 @@ export function RepeatPanel({
       tabIndex={-1}
       aria-labelledby={headingId}
       data-testid="repeat-panel"
-      className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5"
+      className={`${LAB_CARD} flex flex-col gap-4`}
     >
       <header className="flex flex-col gap-1">
-        <h2 id={headingId} className="font-display text-xl">{t('repeat.title')}</h2>
+        <h2 id={headingId} className={LAB_HEADING}>5. {t('repeat.title')}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t('repeat.intro')}</p>
       </header>
 
@@ -103,7 +104,7 @@ export function RepeatPanel({
         />
       </label>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Button
           busy={running}
           disabled={running || loadingModel || !engine || prompt.trim().length === 0}

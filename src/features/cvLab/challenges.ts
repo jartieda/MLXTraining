@@ -70,6 +70,7 @@ export async function fetchManifest(challengeId: string): Promise<ChallengeManif
 // ── Which project came from which challenge (on this device) ───────────────
 
 const ORIGIN_KEY = 'ml4g.cvChallengeProjects'
+const CLASS_IDS_KEY = 'ml4g.cvChallengeClassIds'
 
 function readOrigins(): Record<string, string> {
   try {
@@ -85,6 +86,38 @@ export function challengeOfProject(projectId: string): string | null {
 
 function rememberOrigin(projectId: string, challengeId: string) {
   localStorage.setItem(ORIGIN_KEY, JSON.stringify({ ...readOrigins(), [projectId]: challengeId }))
+}
+
+function readChallengeClassIds(): Record<string, Record<string, string>> {
+  try {
+    return JSON.parse(localStorage.getItem(CLASS_IDS_KEY) ?? '{}') as Record<string, Record<string, string>>
+  } catch {
+    return {}
+  }
+}
+
+function saveChallengeClassIds(projectId: string, classIds: Record<string, string>): void {
+  localStorage.setItem(CLASS_IDS_KEY, JSON.stringify({ ...readChallengeClassIds(), [projectId]: classIds }))
+}
+
+/** Recover older projects by their original translated names, never by their mutable order. */
+export function resolveChallengeClassIds(
+  projectId: string,
+  challenge: CvChallenge,
+  classes: readonly db.ClassRecord[],
+  names: (classKey: string) => readonly string[],
+): Readonly<Record<string, string>> {
+  const saved = readChallengeClassIds()[projectId] ?? {}
+  const resolved = { ...saved }
+  for (const key of challenge.classes) {
+    if (resolved[key]) continue
+    const matches = classes.filter((klass) => names(key).includes(klass.name))
+    if (matches.length === 1 && !Object.values(resolved).includes(matches[0]!.id)) {
+      resolved[key] = matches[0]!.id
+    }
+  }
+  if (Object.keys(resolved).length > Object.keys(saved).length) saveChallengeClassIds(projectId, resolved)
+  return resolved
 }
 
 // ── Loading a challenge into a new project ─────────────────────────────────
@@ -117,8 +150,11 @@ export async function loadChallenge(
   rememberOrigin(project.id, challenge.id)
 
   const jobs: { classId: string; file: string }[] = []
+  const classIds: Record<string, string> = {}
   for (const classKey of challenge.classes) {
     const created = await db.addClass(project.id, names.classes[classKey] ?? classKey)
+    classIds[classKey] = created.id
+    saveChallengeClassIds(project.id, classIds)
     for (const file of manifest.classes[classKey] ?? []) jobs.push({ classId: created.id, file })
   }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { TextLink } from '@/components/TextLink'
+import { LAB_ACTION, LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { listAllExperiments, listExperiments } from '../llmLab/compare/experimentStore'
 import {
   buildProjectCardMarkdown, EMPTY_PROJECT_CARD, isCardComplete, loadMissionProgress,
@@ -133,37 +134,39 @@ export function ProjectQuestions() {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 wrap-anywhere" aria-labelledby="project-questions">
       <header className="flex flex-col gap-1">
-        <h1 id="project-questions" className="font-display text-3xl">{t('project.title')}</h1>
+        <h1 id="project-questions" className="font-display text-2xl sm:text-3xl">{t('project.title')}</h1>
         <p className="text-ink-muted">{t('project.intro')}</p>
       </header>
-      {card ? (
-        <div className="flex flex-col gap-4">
-          {PROJECT_CARD_FIELDS.map((field) => (
-            <label key={field} className="flex min-w-0 flex-col gap-1 text-sm">
-              <span className="font-medium">{t(`project.fields.${field}`)}</span>
-              <span className="text-ink-muted">{t(`project.hints.${field}`)}</span>
-              <textarea
-                rows={3}
-                value={card[field] ?? ''}
-                disabled={saving}
-                onChange={(event) => update(field, event.target.value)}
-                className="rounded border border-border-subtle bg-surface p-2"
-              />
-            </label>
-          ))}
+      <div className={`${LAB_CARD} flex flex-col gap-4`}>
+        {card ? (
+          <div className="flex flex-col gap-4">
+            {PROJECT_CARD_FIELDS.map((field) => (
+              <label key={field} className="flex min-w-0 flex-col gap-1 text-sm">
+                <span className="font-medium">{t(`project.fields.${field}`)}</span>
+                <span className="text-ink-muted">{t(`project.hints.${field}`)}</span>
+                <textarea
+                  rows={3}
+                  value={card[field] ?? ''}
+                  disabled={saving}
+                  onChange={(event) => update(field, event.target.value)}
+                  className="rounded border border-border-subtle bg-surface p-2"
+                />
+              </label>
+            ))}
+          </div>
+        ) : <p role="status">{t('project.loading')}</p>}
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <Button className={LAB_ACTION} disabled={!card || saving} onClick={() => void download()}>{t('project.download')}</Button>
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {downloaded ? t('project.downloaded') : t('project.progress', { done: answered, total: PROJECT_CARD_FIELDS.length })}
+          </p>
         </div>
-      ) : <p role="status">{t('project.loading')}</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={!card || saving} onClick={() => void download()}>{t('project.download')}</Button>
-        <p className="text-sm text-ink-muted" aria-live="polite">
-          {downloaded ? t('project.downloaded') : t('project.progress', { done: answered, total: PROJECT_CARD_FIELDS.length })}
-        </p>
       </div>
-      <form className="flex flex-col gap-3 rounded border border-border-subtle p-3 text-sm" onSubmit={(event) => {
+      <form className={`${LAB_CARD} flex flex-col gap-3 text-sm`} onSubmit={(event) => {
         event.preventDefault()
         void sendProject()
       }}>
-        <p className="font-medium">{t('project.cloud.title')}</p>
+        <h2 className={LAB_HEADING}>{t('project.cloud.title')}</h2>
         <p className="text-ink-muted">{t('project.cloud.intro')}</p>
         {submissionStatus === 'sent' ? (
           <p role="status">{t('project.cloud.sent')}</p>

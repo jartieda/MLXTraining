@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { LlmAbortedError, type ChatTurn, type LlmEngine } from './llmEngine'
 
 const MAX_TOKENS = 512
@@ -54,11 +55,13 @@ export function ReasoningChat({
   engine,
   loadingModel,
   actionStatus,
+  number,
   variant = 'reasoning',
 }: {
   readonly engine: LlmEngine | null
   readonly loadingModel: boolean
   readonly actionStatus: ReactNode
+  readonly number: number
   /** Picks the locale block (`reasoning`, `sentiment`, `bias`, `tutor` or `deception`) for the section's own texts. */
   readonly variant?: 'reasoning' | 'sentiment' | 'bias' | 'tutor' | 'deception'
 }) {
@@ -164,10 +167,10 @@ export function ReasoningChat({
   return (
     <section
       aria-labelledby={`${variant}-title`}
-      className="rounded-lg border border-border-subtle bg-surface p-4"
+      className={LAB_CARD}
     >
       <div className="flex flex-col gap-1">
-        <h2 id={`${variant}-title`} className="font-display text-xl">{t(`${variant}.title`)}</h2>
+        <h2 id={`${variant}-title`} className={LAB_HEADING}>{number}. {t(`${variant}.title`)}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t(`${variant}.intro`)}</p>
       </div>
 
@@ -202,7 +205,7 @@ export function ReasoningChat({
           />
         </label>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <Button
             busy={asking}
             onClick={() => {

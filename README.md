@@ -20,7 +20,7 @@ Everything else follows from it:
   membership, project *metadata*, aggregate figures, lesson progress and reflection text — never a
   pixel and never a weight. Firestore holds questionnaire submissions only when a learner opts in
   for that individual submission.
-- Questionnaire records can contain participant/group codes, country, optional birth year, answers, free text, and saved experiment
+- Questionnaire records can contain participant/group codes, country, birth year, answers, free text, and saved experiment
 summaries. LLM prompts are excluded. Codes and written responses are not guaranteed to be anonymous. The database has no
   read endpoint; its API identity can only create database records, direct client access is denied,
   and records are retained until manual deletion.

@@ -53,12 +53,39 @@ async function trainTwoClasses(page: Page): Promise<void> {
 /** Reads the rendered overlay as a data URL, to compare two maps pixel-wise. */
 async function heatmapSignature(page: Page): Promise<string> {
   return page
-    .getByRole('img', { name: /evidence|pruebas|no evidence|se han podido/i })
+    .getByRole('img', { name: /signal|señal/i })
     .first()
     .evaluate((node) => (node as HTMLCanvasElement).toDataURL())
 }
 
 test.describe('US2 — see where the model is looking', () => {
+  test('results text uses the available width without page overflow', async ({ page }) => {
+    test.setTimeout(300_000)
+    await trainTwoClasses(page)
+    await page.getByRole('button', { name: /rename Stripes/i }).click()
+    await page.getByLabel(/class name|nombre de la clase/i).fill('ExtremelyLongClassNameForResponsiveTest')
+    await page.getByLabel(/class name|nombre de la clase/i).press('Enter')
+    await expect(page.getByRole('radio', { name: /ExtremelyLongClassNameForResponsiveTest/ })).toBeVisible()
+
+    for (const width of [320, 360, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      const measurements = await page.evaluate(() => {
+        const table = document.querySelector('table[aria-describedby]')
+        const caption = table && document.getElementById(table.getAttribute('aria-describedby') ?? '')
+        const section = table?.parentElement?.parentElement
+        if (!caption || !section) throw new Error('Confusion matrix description missing')
+        return {
+          viewport: document.documentElement.clientWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          captionWidth: caption.getBoundingClientRect().width,
+          sectionWidth: section.getBoundingClientRect().width,
+        }
+      })
+      expect(measurements.scrollWidth).toBeLessThanOrEqual(measurements.viewport + 1)
+      expect(Math.abs(measurements.captionWidth - measurements.sectionWidth)).toBeLessThan(1)
+    }
+  })
+
   test('freezes a frame, explains it, and shows a legend and a text alternative', async ({
     page,
   }) => {
@@ -72,9 +99,12 @@ test.describe('US2 — see where the model is looking', () => {
 
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
     await expect(page.getByText(/frame frozen|imagen congelada/i)).toBeVisible()
+    const testing = page.locator('section[aria-labelledby="panel-testing"]')
+    await expect(testing.getByRole('button', { name: /start guessing|empezar a adivinar/i })).toHaveClass(/bg-blue/)
+    await expect(testing.getByRole('button', { name: /back to live|volver al directo/i })).toHaveClass(/bg-surface/)
     await expect(
       page.getByRole('button', {
-        name: /upload a photo from this device|cargar foto desde el ordenador/i,
+        name: /choose a photo|elegir una foto/i,
       }),
     ).toBeVisible()
     await page.getByRole('button', { name: /back to live|volver al directo/i }).click()
@@ -96,7 +126,8 @@ test.describe('US2 — see where the model is looking', () => {
       .toBe(100)
 
     const startedAt = Date.now()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await expect(page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i })).toHaveClass(/bg-surface/)
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
 
     // The legend is what makes the map readable, so its presence is part of the
     // feature rather than decoration (FR-017).
@@ -109,14 +140,13 @@ test.describe('US2 — see where the model is looking', () => {
 
     // T057 / SC-009: the positional description, as visible prose and not only as
     // the canvas label.
-    await expect(page.getByRole('heading', { name: /in words|en palabras/i })).toBeVisible()
     // One description, in one place. It is also the canvas's accessible name, but
     // repeating it as a visible caption directly above the same sentence would be
     // noise rather than redundancy.
     const description = page.getByTestId('heatmap-description')
     await expect(description).toBeVisible()
     await expect(description).toHaveText(
-      /strongest evidence for|evidence for .* is spread|no evidence could be worked out|pruebas más fuertes|repartidas|no se han podido calcular/i,
+      /strongest signal|signals are spread|no clear signals|destaca la zona|señales están repartidas|no se han encontrado señales/i,
     )
   })
 
@@ -125,38 +155,31 @@ test.describe('US2 — see where the model is looking', () => {
     await trainTwoClasses(page)
     await page.getByRole('button', { name: /turn on the camera|encender la cámara/i }).click()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByText(/less evidence|menos pruebas/i)).toBeVisible({ timeout: 60_000 })
 
     // Permanent and adjacent, not behind a disclosure. Principle III: a heat map
     // presented as "the reason" teaches that the model reasons.
-    await expect(
-      page.getByText(/not the reason for the answer|no el motivo de la respuesta/i),
-    ).toBeVisible()
-    await expect(page.getByText(/not proof that the model is right|no una prueba/i)).toBeVisible()
-    // And the honest caveat about the ramp being map-relative (R3).
-    await expect(page.getByText(/relative to this map only|relativos solo a este mapa/i)).toBeVisible()
+    await expect(page.getByText(/a map is a clue, not proof|el mapa es una pista, no una prueba/i)).toBeVisible()
+    await expect(page.getByText(/don't compare brightness|no compares su brillo/i)).toBeVisible()
   })
 
-  test('switching class CHANGES the map (FR-016)', async ({ page }) => {
+  test('selected classes show distinct maps at the same time (FR-016)', async ({ page }) => {
     test.setTimeout(300_000)
     await trainTwoClasses(page)
     await page.getByRole('button', { name: /turn on the camera|encender la cámara/i }).click()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
 
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByText(/less evidence|menos pruebas/i)).toBeVisible({ timeout: 60_000 })
     const first = await heatmapSignature(page)
 
-    // Switching the class must clear the old map, not silently keep showing it.
-    await page
-      .getByLabel(/explain which class|qué clase explicar/i)
-      .selectOption({ label: 'Circles' })
-    await expect(page.getByText(/less evidence|menos pruebas/i)).toBeHidden()
-
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
-    await expect(page.getByText(/less evidence|menos pruebas/i)).toBeVisible({ timeout: 60_000 })
-    const second = await heatmapSignature(page)
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('checkbox', { name: 'Circles' }).check()
+    await page.getByRole('button', { name: /show me why: Circles|muéstrame por qué: Circles/i }).click()
+    const secondRegion = page.getByRole('region', { name: 'Circles' })
+    await expect(secondRegion.getByTestId('heatmap-description')).toBeVisible({ timeout: 60_000 })
+    const second = await secondRegion.getByRole('img').evaluate((node) => (node as HTMLCanvasElement).toDataURL())
+    await expect(page.getByRole('region', { name: 'Stripes' }).getByTestId('heatmap-description')).toBeVisible()
 
     expect(
       second,
@@ -169,7 +192,7 @@ test.describe('US2 — see where the model is looking', () => {
     await trainTwoClasses(page)
     await page.getByRole('button', { name: /turn on the camera|encender la cámara/i }).click()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByText(/less evidence|menos pruebas/i)).toBeVisible({ timeout: 60_000 })
 
     const before = await heatmapSignature(page)
@@ -189,7 +212,7 @@ test.describe('US2 — see where the model is looking', () => {
     await trainTwoClasses(page)
     await page.getByRole('button', { name: /turn on the camera|encender la cámara/i }).click()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByText(/less evidence|menos pruebas/i)).toBeVisible({ timeout: 60_000 })
 
     // The copy states the grid size, which is the honest way to present the
@@ -197,12 +220,11 @@ test.describe('US2 — see where the model is looking', () => {
     await expect(page.getByText(/7×7 grid|cuadrícula de 7×7/i)).toBeVisible()
 
     await page.getByRole('radio', { name: /finer \(14×14\)|más fino \(14×14\)/i }).check()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     // The framing paragraph states the grid the map was actually computed on, so
     // it is the one that must change — not the option's own hint text, which
     // mentions 14×14 either way.
     await expect(
-      page.getByText(/worked out on a 14×14 grid|cuadrícula de 14×14 y luego/i),
+      page.getByText(/14×14 grid shows|cuadrícula de 14×14 muestra/i),
     ).toBeVisible({ timeout: 60_000 })
   })
 })

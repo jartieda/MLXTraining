@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { TextLink } from '@/components/TextLink'
 import type { LlmMissionProgress } from '../compare/experimentStore'
@@ -41,9 +42,9 @@ export function LlmMissions({ onGoTo }: { readonly onGoTo: (target: MissionTarge
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface p-4">
+    <section aria-labelledby={headingId} className={`${LAB_CARD} flex flex-col gap-4`}>
       <header className="flex flex-col gap-2">
-        <h2 id={headingId} className="font-display text-xl">{t('missions.title')}</h2>
+        <h2 id={headingId} className={LAB_HEADING}>{t('missions.title')}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t('missions.intro')}</p>
         <ProgressBar
           label={t('missions.progressLabel')}

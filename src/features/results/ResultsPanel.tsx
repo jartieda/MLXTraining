@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Meter } from '@/components/Meter'
 import { useLab } from '@/features/lab/labStore'
+import { LAB_HEADING } from '@/features/lab/labStyles'
 import * as db from '@/lib/db'
 import { ClassBalance, type ClassCount } from './ClassBalance'
 import { ConfusionMatrix } from './ConfusionMatrix'
@@ -94,8 +95,8 @@ export function ResultsPanel() {
   const percent = (value: number) => `${String(Math.round(value * 100))}%`
 
   return (
-    <div className="flex flex-col gap-5">
-      <h2 id="panel-results" className="font-display text-lg">
+    <div className="flex min-w-0 flex-col gap-5">
+      <h2 id="panel-results" className={LAB_HEADING}>
         {t('panelTitle')}
       </h2>
 
@@ -115,7 +116,7 @@ export function ResultsPanel() {
                 come from the same photographs the model learned from, so they are
                 the ceiling rather than an estimate of new performance. A learner
                 drawing conclusions from 100% deserves to know why it says 100%. */}
-            <p className="max-w-prose text-sm text-ink-muted">{t('perClass.caveat')}</p>
+            <p className="text-sm text-ink-muted">{t('perClass.caveat')}</p>
 
             <ul role="list" className="flex list-none flex-col gap-2 p-0">
               {perClass.map((entry) => (
@@ -143,7 +144,7 @@ export function ResultsPanel() {
           />
         </>
       ) : (
-        <p className="max-w-prose text-sm text-ink-muted">{t('untrained')}</p>
+        <p className="text-sm text-ink-muted">{t('untrained')}</p>
       )}
 
       <RunComparison runs={runs} />

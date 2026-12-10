@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { useLab } from '@/features/lab/labStore'
 import { useOwnerId } from '@/features/auth/session'
@@ -42,9 +43,9 @@ export function CvChallenges({
   }, [])
 
   return (
-    <section aria-labelledby="cv-challenges-title" className="flex flex-col gap-4">
+    <section aria-labelledby="cv-challenges-title" className={`${LAB_CARD} flex flex-col gap-4`}>
       <header className="flex flex-col gap-1">
-        <h2 id="cv-challenges-title" className="font-display text-xl">{t('challenges.title')}</h2>
+        <h2 id="cv-challenges-title" className={LAB_HEADING}>{t('challenges.title')}</h2>
         <p className="max-w-prose text-sm text-ink-muted">{t('challenges.intro')}</p>
       </header>
       {modelError ? <p role="alert" className="text-sm text-magenta">{t('challenges.modelError')}</p> : null}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { Meter } from '@/components/Meter'
 import { LlmAbortedError, type LlmEngine } from '../llmEngine'
 import { buildWordCompletionPrompt, findRawWordCandidates } from '../wordCompletion'
@@ -249,10 +250,10 @@ export function ComparePanel({
   const formLocked = running || saveStatus === 'saving'
 
   return (
-    <section id="llm-prompts" tabIndex={-1} aria-labelledby={`${formId}-title`} className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface p-4">
+    <section id="llm-prompts" tabIndex={-1} aria-labelledby={`${formId}-title`} className={`${LAB_CARD} flex flex-col gap-4`}>
       <header className="flex flex-col gap-1">
-        <h2 id={`${formId}-title`} className="font-display text-xl">
-          {t('compare.title')}
+        <h2 id={`${formId}-title`} className={LAB_HEADING}>
+          4. {t('compare.title')}
         </h2>
         <p className="max-w-prose text-sm text-ink-muted">
           {t('compare.intro')}
@@ -279,14 +280,14 @@ export function ComparePanel({
             </optgroup>
           ))}
         </select>
-        <span className="text-xs text-ink-muted">{t(`compare.layer.${preset.layer}`)}</span>
+        <span className="text-sm text-ink-muted">{t('compare.presetHint')}</span>
       </label>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <PromptField label={t('compare.promptA')} value={promptA} onChange={(a) => setDraft({ ...draft, a })} disabled={formLocked} />
         <PromptField label={t('compare.promptB')} value={promptB} onChange={(b) => setDraft({ ...draft, b })} disabled={formLocked} />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap">
         <Button variant="secondary" disabled={formLocked} onClick={() => setDraft({ ...draft, b: promptA })}>
           {t('compare.copyAtoB')}
         </Button>
@@ -310,11 +311,12 @@ export function ComparePanel({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">{t('compare.betLabel')}</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap">
           {BETS.map((choice) => (
             <Button
               key={choice}
-              variant={bet === choice ? 'primary' : 'secondary'}
+              variant="secondary"
+              className="aria-pressed:border-blue aria-pressed:bg-sky-100 aria-pressed:text-blue-ink"
               aria-pressed={bet === choice}
               disabled={formLocked}
               onClick={() => {
@@ -327,7 +329,7 @@ export function ComparePanel({
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Button
           onClick={() => void handleCompare()}
           disabled={formLocked || loadingModel || !engine || promptA.trim().length === 0 || promptB.trim().length === 0}

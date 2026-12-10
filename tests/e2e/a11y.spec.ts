@@ -101,7 +101,7 @@ test.describe('axe across the primary journey (SC-009)', () => {
     await page.getByRole('button', { name: /turn on the camera|encender la cámara/i }).click()
     await expect(page.getByLabel(/camera preview|vista previa/i)).toBeVisible()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('heatmap-description')).toBeVisible({ timeout: 300_000 })
     await scan(page, 'the lab with a heat map')
   })

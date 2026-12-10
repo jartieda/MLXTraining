@@ -1,6 +1,6 @@
 /**
- * The initial quiz saves a short check-in and the final quiz gives feedback. Both
- * save a written reflection locally so learners can compare their explanations.
+ * The initial quiz saves a short check-in and the final quiz gives feedback and
+ * saves a written reflection locally.
  * The optional cloud submission includes the full attempt only after explicit consent.
  *
  * Bump QUIZ_VERSION whenever an item, an option or the correct answer changes, so files
@@ -103,7 +103,7 @@ export interface QuizAttempt {
 export interface QuizCloudSubmission extends QuizAttempt {
   readonly language: 'en' | 'es'
   readonly countryCode: string
-  readonly birthYear: number | null
+  readonly birthYear: number
   readonly consentGiven: true
   readonly consentVersion: string
 }
@@ -112,14 +112,14 @@ export function toQuizCloudSubmission(
   attempt: QuizAttempt,
   countryCode: string,
   consentGiven: boolean,
-  birthYear: number | null = null,
+  birthYear: number,
 ): QuizCloudSubmission {
   if (!consentGiven || !/^[A-Z]{2}$/.test(countryCode)) {
     throw new Error('A country and explicit consent are required to submit the quiz.')
   }
 
-  if (birthYear !== null && (!Number.isInteger(birthYear) || birthYear < MIN_BIRTH_YEAR || birthYear > new Date().getUTCFullYear())) {
-    throw new Error('A valid birth year is required when one is supplied.')
+  if (!Number.isInteger(birthYear) || birthYear < MIN_BIRTH_YEAR || birthYear > new Date().getUTCFullYear()) {
+    throw new Error('A valid birth year is required.')
   }
 
   return {

@@ -66,8 +66,8 @@ describe('learning questionnaire', () => {
     const csv = attemptsToCsv([initial])
     expect(csv).toContain('pre_q2_answer,pre_q6_answer,pre_q9_answer')
     expect(csv.trim()).toContain(',b,b,idk')
-    expect(toQuizCloudSubmission(initial, 'ES', true).answers).toEqual({})
-    expect(toQuizCloudSubmission(initial, 'ES', true)).toHaveProperty('checkIn', initial.checkIn)
+    expect(toQuizCloudSubmission(initial, 'ES', true, 2012).answers).toEqual({})
+    expect(toQuizCloudSubmission(initial, 'ES', true, 2012)).toHaveProperty('checkIn', initial.checkIn)
   })
 
   it('keeps participant codes free of names, accents and spaces', () => {
@@ -110,15 +110,14 @@ describe('learning questionnaire', () => {
     })
   })
 
-  it('allows an omitted year and rejects invalid years', () => {
-    expect(toQuizCloudSubmission(attempt(), 'ES', true).birthYear).toBeNull()
-    for (const year of [1899, 2012.5, new Date().getUTCFullYear() + 1]) {
+  it('rejects invalid birth years', () => {
+    for (const year of [0, 1899, 2012.5, new Date().getUTCFullYear() + 1]) {
       expect(() => toQuizCloudSubmission(attempt(), 'ES', true, year)).toThrow(/valid birth year/i)
     }
   })
 
   it('refuses to create a submission without explicit consent', () => {
-    expect(() => toQuizCloudSubmission(attempt(), 'ES', false)).toThrow(
+    expect(() => toQuizCloudSubmission(attempt(), 'ES', false, 2012)).toThrow(
       /country and explicit consent are required/i,
     )
   })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import * as tf from '@tensorflow/tfjs'
+import { strToU8, zipSync } from 'fflate'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
@@ -117,12 +118,12 @@ export function ExportModel({
   }
 
   async function captureHeadArtifacts(trainedModel: TrainedModel): Promise<tf.io.ModelArtifacts> {
-    let captured: tf.io.ModelArtifacts | null = null
+    const captured: { artifacts?: tf.io.ModelArtifacts } = {}
 
     await trainedModel.head.pooled.save(
-      tf.io.withSaveHandler(async (artifacts) => {
-        captured = artifacts as tf.io.ModelArtifacts
-        return {
+      tf.io.withSaveHandler((artifacts) => {
+        captured.artifacts = artifacts
+        return Promise.resolve({
           modelArtifactsInfo: {
             dateSaved: new Date(),
             modelTopologyType: 'JSON',
@@ -130,27 +131,15 @@ export function ExportModel({
             weightSpecsBytes: JSON.stringify(artifacts.weightSpecs ?? []).length,
             weightDataBytes: weightDataByteLength(artifacts.weightData),
           },
-        }
+        })
       }),
     )
 
-    const artifacts = captured as tf.io.ModelArtifacts | null
-    const modelTopology = artifacts?.modelTopology as any
-    const weightSpecs = artifacts?.weightSpecs as any[] | undefined
-    const weightData = artifacts?.weightData as tf.io.WeightData | undefined
-
-    if (!artifacts || !modelTopology || !weightSpecs || !weightData) {
+    const artifacts = captured.artifacts
+    if (!artifacts?.modelTopology || !artifacts.weightSpecs || !artifacts.weightData) {
       throw new Error('Could not capture model artifacts for export.')
     }
-
-    const safeWeightData = weightData as tf.io.WeightData
-
-    return {
-      ...artifacts,
-      modelTopology,
-      weightSpecs,
-      weightData: safeWeightData,
-    } as tf.io.ModelArtifacts
+    return artifacts
   }
 
   async function produce() {
@@ -162,7 +151,8 @@ export function ExportModel({
       // `spatial` would export the Grad-CAM variant, which shares these weights
       // but takes a different input shape and would confuse anyone who opened it.
       const artifacts = await captureHeadArtifacts(model)
-      const weightData = artifacts.weightData as tf.io.WeightData
+      const weightData = artifacts.weightData
+      if (!weightData) throw new Error('Model weights are missing.')
 
       const packageName = `${fileName}.tflite-web`
       const modelFile = `${packageName}.model.json`
@@ -184,22 +174,17 @@ export function ExportModel({
         exportedAt: new Date().toISOString(),
       }
 
-      downloadBlob(
-        modelFile,
-        new Blob([JSON.stringify(modelJson, null, 2)], { type: 'application/json;charset=utf-8' }),
-      )
       const weightsBuffer = await weightDataToArrayBuffer(weightData)
-      downloadBlob(weightsFile, new Blob([weightsBuffer], { type: 'application/octet-stream' }))
-      downloadBlob(
-        labelsFile,
-        new Blob([JSON.stringify(labelsJson, null, 2)], { type: 'application/json;charset=utf-8' }),
-      )
-      downloadBlob(
-        readmeFile,
-        new Blob([buildReadme(packageName, classes)], { type: 'text/markdown;charset=utf-8' }),
-      )
+      const archive = zipSync({
+        [modelFile]: strToU8(JSON.stringify(modelJson, null, 2)),
+        [weightsFile]: new Uint8Array(weightsBuffer),
+        [labelsFile]: strToU8(JSON.stringify(labelsJson, null, 2)),
+        [readmeFile]: strToU8(buildReadme(packageName, classes)),
+      })
+      const archiveName = `${packageName}.zip`
+      downloadBlob(archiveName, new Blob([new Uint8Array(archive).buffer], { type: 'application/zip' }))
 
-      setDonePackage(packageName)
+      setDonePackage(archiveName)
       setOpen(false)
     } catch {
       setProblem(true)
@@ -213,7 +198,7 @@ export function ExportModel({
       <h3 id="export-heading" className="font-display text-base">
         {t('export.heading')}
       </h3>
-      <p className="max-w-prose text-sm text-ink-muted">{t('export.intro')}</p>
+      <p className="text-sm text-ink-muted">{t('export.intro')}</p>
 
       <div>
         <Button

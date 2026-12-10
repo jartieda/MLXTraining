@@ -1,26 +1,37 @@
 {
   "panelTitle": "5. ¿Por qué ha dicho eso?",
-  "needFrame": "Congela primero una imagen y pide después la explicación.",
   "needModel": "Entrena primero el modelo. No hay nada que explicar hasta que haya aprendido algo.",
   "explain": "Muéstrame por qué",
   "recompute": "Calcularlo otra vez",
   "computing": "Calculando el mapa de calor…",
+  "methods": {
+    "gradcam": {
+      "title": "Método del gradiente",
+      "description": "Usa los gradientes para estimar qué partes de la imagen han contribuido a la puntuación de esta clase. El mapa resalta esas zonas, pero no explica por qué han influido."
+    },
+    "occlusion": {
+      "title": "Método de oclusión",
+      "description": "Tapa una parte de la imagen cada vez y compara la puntuación con la imagen original. Si la puntuación baja, esa zona podría ser importante para la clase."
+    }
+  },
   "failed": "No se ha podido calcular el mapa de calor. Tus fotos y tu modelo están bien: inténtalo de nuevo.",
   "framing": {
+    "brief": "El mapa es una pista, no una prueba. Los colores son relativos a cada mapa: no compares su brillo entre clases.",
     "evidenceNotReason": "Esto muestra dónde estaban las pruebas, no el motivo de la respuesta. El modelo no tiene motivos: tiene patrones de píxeles que han empujado la puntuación en un sentido o en otro.",
     "notProof": "Un mapa de calor es una pista sobre el modelo, no una prueba de que el modelo tenga razón. Dos métodos distintos pueden señalar sitios distintos, y no se garantiza que ninguno acierte.",
     "relativeScale": "Los colores son relativos solo a este mapa. El punto más brillante de una explicación débil se ve igual que el de una fuerte, así que no puedes comparar el brillo entre dos mapas.",
-    "coarse": "El mapa de calor se calcula sobre una cuadrícula de {{size}}×{{size}} y luego se estira sobre la foto, así que está borroso a propósito. Puede decirte más o menos dónde, no exactamente qué."
+    "coarse": "La cuadrícula de {{size}}×{{size}} muestra zonas aproximadas, no detalles exactos."
   },
   "legend": {
     "low": "menos evidencia",
-    "high": "más evidencia",
-    "caption": "Dónde eran más fuertes las pruebas de esta clase."
+    "high": "más evidencia"
   },
   "classSelector": {
     "label": "Qué clase explicar",
+    "multiHint": "Selecciona una o varias clases para ver sus mapas.",
+    "selectOne": "Selecciona al menos una clase.",
     "hint": "Puedes preguntar por cualquier clase, no solo por la que ha elegido. Preguntar por qué NO ha elegido la otra suele ser más interesante.",
-    "confidence": "Para esta imagen congelada, seguridad en «{{name}}»: {{percent}}%."
+    "confidence": "Seguridad en «{{name}}»: {{percent}}%."
   },
   "opacity": {
     "label": "Intensidad del mapa de calor",
@@ -28,15 +39,14 @@
   },
   "detail": {
     "label": "Más detalle",
-    "hint": "Usa una capa anterior, con una cuadrícula de 14×14 en lugar de 7×7. Más fino no es automáticamente mejor: compáralos y lo verás.",
+    "hint": "Una cuadrícula más fina no siempre es mejor.",
     "coarseLabel": "Normal (7×7)",
     "fineLabel": "Más fino (14×14)"
   },
   "alt": {
-    "heading": "En palabras",
-    "concentrated": "Las pruebas más fuertes de «{{name}}» están en la parte {{vertical}} {{horizontal}} de la foto.",
-    "diffuse": "Las pruebas de «{{name}}» están repartidas por casi toda la foto en lugar de concentradas en un sitio, así que el mapa no está señalando realmente una cosa.",
-    "degenerate": "No se han podido calcular pruebas para «{{name}}» en esta imagen. Eso suele significar que el modelo apenas distingue esta clase.",
+    "concentrated": "Para «{{name}}», destaca la zona {{vertical}} {{horizontal}}.",
+    "diffuse": "Para «{{name}}», las señales están repartidas por la imagen.",
+    "degenerate": "No se han encontrado señales claras para «{{name}}».",
     "vertical": {
       "top": "superior",
       "middle": "central",
@@ -49,11 +59,10 @@
     },
     "coverage": "Alrededor del {{percent}}% de la foto tiene al menos la mitad de las pruebas más fuertes."
   },
-  "cached": "Se muestra lo que se calculó hace un momento.",
   "onDevice": "El mapa de calor se ha calculado en este dispositivo y no se sube a ningún sitio.",
   "compare": {
     "heading": "Compara dos explicaciones",
-    "intro": "Dos métodos completamente distintos, sobre la misma imagen congelada y para la misma clase. Donde coinciden puedes confiar un poco más. Donde no coinciden, eso también merece la pena saberlo.",
+    "intro": "Compara dos métodos para la misma imagen y clase.",
     "run": "Calcular los dos",
     "rerun": "Calcularlos otra vez",
     "cancel": "Detener",
@@ -78,8 +87,8 @@
       "disagreementWarning": "Cuando dos métodos no coinciden, NINGUNO de los dos tiene garantizado acertar. El laboratorio no va a elegir uno por ti ni a promediarlos: la discrepancia es el hallazgo. Suele significar que el modelo se apoya en algo frágil, y eso merece investigarse en lugar de disimularse.",
       "noBlend": "Los dos mapas se muestran por separado, uno al lado del otro, a propósito. Promediarlos ocultaría justo aquello que deberías estar mirando."
     },
-    "budget": "Tapar cosas tarda unos segundos porque hace al modelo {{count}} preguntas distintas. Puedes detenerlo cuando quieras.",
-    "coarseGrid": "Este dispositivo usa el modo más lento, o tiene una pantalla pequeña, así que el mapa de tapar usa una rejilla de {{size}}×{{size}} en vez de 12×12. Las dos explicaciones siguen funcionando: la segunda es solo un poco más gruesa.",
+    "budget": "La oclusión hace {{count}} preguntas al modelo; puedes detenerla cuando quieras.",
+    "coarseGrid": "Este dispositivo usa una cuadrícula de oclusión más gruesa: {{size}}×{{size}}.",
     "occlusionHint": "Si tapar una zona hace que el modelo dude mucho, esa zona era importante."
   },
   "verdict": {

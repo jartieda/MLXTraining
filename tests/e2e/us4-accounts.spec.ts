@@ -109,8 +109,9 @@ test.describe('Scenario 4.7 — an anonymous visitor is told nothing is saved', 
     await expect(page.getByLabel(/camera preview|vista previa/i)).toBeVisible()
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
     await expect(page.getByText(/frame frozen|imagen congelada/i)).toBeVisible()
-    await page.getByRole('button', { name: /work out both|calcular los dos/i }).click()
-    await expect(page.getByTestId('gradcam-description')).toBeVisible({ timeout: 180_000 })
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await expect(page.getByTestId('heatmap-description')).toBeVisible({ timeout: 180_000 })
+    await page.getByRole('region', { name: /occlusion method|método de oclusión/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('occlusion-description')).toBeVisible({ timeout: 400_000 })
 
     // Principle I, checked on every request the whole journey made.

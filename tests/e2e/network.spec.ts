@@ -95,14 +95,13 @@ test.describe('no image or model bytes leave the device', () => {
     await expect(page.getByText(/\d+% sure|\d+% de seguridad/i)).toBeVisible({ timeout: 300_000 })
     await page.getByRole('button', { name: /stop guessing|dejar de adivinar/i }).click()
 
-    // ── W3: freeze, explain, and compare both methods.
+    // ── W3: freeze and explain with both methods.
     await page.getByRole('button', { name: /freeze this frame|congelar esta imagen/i }).click()
     await expect(page.getByText(/frame frozen|imagen congelada/i)).toBeVisible()
-    await page.getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
+    await page.getByRole('region', { name: /gradient method|método del gradiente/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('heatmap-description')).toBeVisible({ timeout: 600_000 })
-    await page.getByRole('button', { name: /work out both|calcular los dos/i }).click()
+    await page.getByRole('region', { name: /occlusion method|método de oclusión/i }).getByRole('button', { name: /show me why|muéstrame por qué/i }).click()
     await expect(page.getByTestId('occlusion-description')).toBeVisible({ timeout: 900_000 })
-    await expect(page.getByTestId('agreement')).toBeVisible()
 
     // ── The export: the one place bytes leave the browser at all, by a learner's own
     // explicit action to a destination she can see (FR-048). `downloads://` is a

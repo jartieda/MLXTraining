@@ -99,10 +99,10 @@
     "hints": {
       "technology": "For example: a model that recognises images to sort waste, or a chatbot that answers questions.",
       "decides": "For example: which bin to use, which song to listen to, or whether a message is offensive.",
-      "affects": "Who uses your project and who could be harmed if it makes a mistake.",
-      "personalData": "List any personal data it uses. If it uses none, say so.",
-      "biasTested": "Describe what you compared and whether the project made more mistakes or treated a group differently. If you have not tested it yet, explain what bias you would like to investigate.",
-      "explanation": "Explain simply what information the decision was based on and what limits or possible errors it has."
+      "affects": "For example: students use it, and a mistake could give them the wrong recommendation.",
+      "personalData": "For example: it uses photos of people, or it does not use personal data.",
+      "biasTested": "For example: I compared photos with different backgrounds and found more mistakes with dark backgrounds.",
+      "explanation": "For example: it looked at the object's shape, but it can make mistakes in low light."
     }
   },
   "quiz": {
@@ -112,10 +112,10 @@
       "post": "Final quiz"
     },
     "intro": {
-      "pre": "Start with three questions and a reflection.",
+      "pre": "Start with three questions.",
       "post": "Twelve questions and a reflection."
     },
-    "research": "If you agree, the complete attempt is sent to Google Cloud: participant and group codes, answers, ratings, written reflections, country, and birth year if you enter it. The local copy stays on this device; earlier attempts are not sent automatically.",
+    "research": "If you agree, the complete attempt is sent to Google Cloud: participant and group codes, answers, ratings, written reflections, country, and birth year. The local copy stays on this device; earlier attempts are not sent automatically.",
     "participantLabel": "Your code (optional)",
     "groupLabel": "Group code (optional)",
     "start": "Start",
@@ -330,7 +330,7 @@
     "likertTitle": "About you (optional)",
     "likertIntro": "Say how much you agree.",
     "likert": {
-      "l1": "I can explain what explainable AI (XAI) is.",
+      "l1": "I can explain how to find out what an AI pays attention to when it gives an answer.",
       "l2": "I know how to check whether an AI model has a bias.",
       "l3": "I trust an AI’s answers without checking them.",
       "l4": "I could explain how the AI in my project makes decisions."
@@ -342,13 +342,13 @@
       "4": "Quite",
       "5": "Completely"
     },
-    "openQuestion": "Explain in your own words what explainable AI is and what it is for.",
-    "openQuestionRubric": "Suggested rubric (0–2): 0 = no or incorrect explanation; 1 = says it helps understand decisions; 2 = explains that it helps understand specific decisions and detect errors or bias.",
+    "openQuestion": "When an AI gives an answer, how could you find out what it paid attention to? Why would that be useful to know?",
+    "openQuestionRubric": "Suggested rubric (0–2): 0 = no answer or an incorrect one; 1 = gives a way to see what the AI paid attention to (for example, a heat map or changing a word) or a reason to know it; 2 = gives both a way to check it and a reason (finding mistakes, shortcuts or unfair decisions, or deciding whether to trust it).",
     "country": {
       "label": "Select your country",
       "choose": "Choose a country"
     },
-    "submitConsent": "I agree to send the complete attempt, including my codes and written answers, to Google Cloud for analysis. It will be retained until manually deleted. Do not include names or contact details in your answers.",
+    "submitConsent": "I agree to send the result to Google Cloud for analysis. It will be retained until manually deleted. Do not include names or contact details in your answers.",
     "finish": "See my result",
     "submitting": "Sending answers to Google Cloud…",
     "submitted": "Answers sent and saved in Google Cloud.",
@@ -379,12 +379,11 @@
     "checkInResult": "On the 3 shared questions, you went from {{before}}/{{total}} to {{after}}/{{total}}.",
     "researchTitle": "Send to Google Cloud (optional)",
     "sendResearch": "Send answers",
-    "researchIncomplete": "Answer all 12 questions to share the final quiz. You can choose “I don’t know”.",
     "draftUnsaved": "The browser could not save the draft.",
     "resultUnsaved": "The browser could not save your result. You can download it.",
-    "researchInitial": "If you agree, the complete initial attempt is sent to Google Cloud: codes, answers, ratings, written reflection, country, and birth year if you enter it. The local copy stays on this device and earlier attempts are not sent automatically.",
+    "researchInitial": "If you agree, your answers, country, and birth year will be sent to Google Cloud. The local copy stays on this device and answers are not sent automatically.",
     "questions": "Questions",
-    "birthYear": "Birth year (optional)",
+    "birthYear": "Birth year",
     "resume": "Continue",
     "initialCodeHint": "This lets you compare your answers with the final quiz. Enter your assigned participant code. If you leave it blank, your browser generates a random eight-character code when you start.",
     "finalCodeHint": "To compare your answers, use the code from the initial quiz in this browser. If you entered a group code, use the same one.",

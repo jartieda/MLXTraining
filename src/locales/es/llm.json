@@ -7,6 +7,7 @@
     "title": "¿Qué palabra viene después?",
     "intro": "Elige un modelo local, escribe el principio de una frase y mira qué palabras cree el modelo que vienen después y con qué probabilidad.",
     "modelLabel": "Modelo",
+    "modelPanelTitle": "Carga del modelo",
     "modelHint": "Elige el modelo en función de tu dispositivo. Los distintos modelos pueden dar resultados diferentes.",
     "loadingProgressPercent": "{{percent}} %",
     "loadingActivity": {
@@ -149,7 +150,8 @@
     },
     "title": "Dos prompts, un modelo",
     "intro": "Edita los prompts A y B. El modelo usa la misma configuración para responder a ambos.",
-    "presetLabel": "Caso preparado",
+    "presetLabel": "Elige un caso preparado",
+    "presetHint": "Abre la lista para elegir entre varios ejemplos.",
     "cases": {
       "sentiment": "Sentimiento",
       "bias": "Sesgos",
@@ -329,8 +331,8 @@
     "title": "Lupa de palabras: ¿qué palabras pesan de verdad?",
     "intro": "Quita una palabra cada vez y mide cómo cambia la predicción del modelo.",
     "textLabel": "Texto que se analiza",
-    "cost_one": "Hará {{count}} consulta al modelo.",
-    "cost_other": "Hará {{count}} consultas al modelo. Puede hacer dos más para ajustar el formato.",
+    "cost_one": "Hará {{count}} consulta al modelo. Si no reconoce las opciones, probará otras formas de presentarlas (hasta dos consultas más).",
+    "cost_other": "Hará {{count}} consultas al modelo. Si no reconoce las opciones, probará otras formas de presentarlas (hasta dos consultas más).",
     "run": "Pasar la lupa",
     "progressLabel": "Quitando palabras de una en una",
     "progressStart": "Preguntando con el texto completo…",

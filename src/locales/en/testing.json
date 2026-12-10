@@ -25,10 +25,11 @@
     "confidenceLoading": "Calculating confidence for this frame…",
     "confidenceUnavailable": "Train the model first to see its confidence for this frame.",
     "confidenceError": "Could not calculate confidence for this frame. Freeze it again to retry.",
-    "photoLabel": "Upload a photo from this device",
+    "photoLabel": "Choose a photo",
     "testPhotos": "The challenge’s test photos",
     "realLabel": "Real: {{label}}",
     "result": "Real: {{expected}} · The model says: {{predicted}} {{correct}}",
+    "resultUnknown": "(cannot check this class)",
     "summaryTitle": "Correct answers by class"
   }
 }

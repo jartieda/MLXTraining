@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ModelRecord } from '@/lib/db'
 import { compareRuns, hasChanged } from './analysis'
@@ -26,6 +26,7 @@ import { compareRuns, hasChanged } from './analysis'
 
 export function RunComparison({ runs }: { readonly runs: readonly ModelRecord[] }) {
   const { t, i18n } = useTranslation('results')
+  const captionId = useId()
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [baselineId, setBaselineId] = useState<string | null>(null)
 
@@ -37,7 +38,7 @@ export function RunComparison({ runs }: { readonly runs: readonly ModelRecord[] 
         </h3>
         {/* Said plainly rather than hiding the section. A learner who has been told
             the lab keeps her runs should be able to see where they will appear. */}
-        <p className="max-w-prose text-sm text-ink-muted">{t('comparison.needTwo')}</p>
+        <p className="text-sm text-ink-muted">{t('comparison.needTwo')}</p>
       </section>
     )
   }
@@ -68,7 +69,7 @@ export function RunComparison({ runs }: { readonly runs: readonly ModelRecord[] 
       <h3 id="run-comparison" className="font-display text-base">
         {t('comparison.heading')}
       </h3>
-      <p className="max-w-prose text-sm text-ink-muted">{t('comparison.intro')}</p>
+      <p className="text-sm text-ink-muted">{t('comparison.intro')}</p>
 
       <div className="flex flex-col gap-2 md:flex-row md:gap-4">
         <label className="flex flex-col gap-1 text-sm">
@@ -117,11 +118,9 @@ export function RunComparison({ runs }: { readonly runs: readonly ModelRecord[] 
             })}
           </p>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <caption className="mb-2 text-left text-sm text-ink-muted">
-                {t('comparison.caption')}
-              </caption>
+          <p id={captionId} className="text-sm text-ink-muted">{t('comparison.caption')}</p>
+          <div className="min-w-0 overflow-x-auto">
+            <table aria-describedby={captionId} className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border-subtle">
                   <th scope="col" className="p-2 text-left font-semibold">

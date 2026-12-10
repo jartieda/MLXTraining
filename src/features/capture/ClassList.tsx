@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_ACTION } from '@/features/lab/labStyles'
 import { Dialog } from '@/components/Dialog'
 import { useLab } from '@/features/lab/labStore'
 import * as db from '@/lib/db'
@@ -151,7 +152,7 @@ export function ClassList() {
                   onCancel={cancelEditing}
                 />
               ) : (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:items-center">
                   <button
                     type="button"
                     role="radio"
@@ -159,7 +160,7 @@ export function ClassList() {
                     onClick={() => {
                       selectClass(klass.id)
                     }}
-                    className="flex min-h-touch flex-1 items-center gap-2 text-left"
+                    className="flex min-h-touch min-w-0 flex-1 items-center gap-2 text-left"
                   >
                     <span
                       aria-hidden="true"
@@ -176,7 +177,7 @@ export function ClassList() {
                     </span>
                   </button>
 
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center justify-end gap-1">
                     {index > 0 ? (
                       <IconButton
                         label={t('classes.moveUp', { name: klass.name })}
@@ -223,7 +224,7 @@ export function ClassList() {
           placeholder={t('classes.namePlaceholder')}
         />
       ) : (
-        <Button variant="secondary" onClick={beginCreate} block>
+        <Button variant="secondary" onClick={beginCreate} className={LAB_ACTION}>
           {t('classes.add')}
         </Button>
       )}
@@ -285,9 +286,10 @@ function NameField({
   readonly onCancel: () => void
   readonly placeholder?: string
 }) {
+  const { t } = useTranslation('common')
   return (
     <div className="flex items-center gap-2">
-      <label className="flex-1">
+      <label className="min-w-0 flex-1">
         <span className="sr-only">{label}</span>
         <input
           aria-label={label}
@@ -305,7 +307,7 @@ function NameField({
           className="min-h-touch w-full rounded border border-border-subtle bg-surface px-2 text-ink"
         />
       </label>
-      <Button onClick={onSubmit}>{'✓'}</Button>
+      <Button onClick={onSubmit}>{t('action.save')}</Button>
     </div>
   )
 }

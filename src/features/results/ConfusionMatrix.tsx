@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Legend } from '@/components/Legend'
 import { legendStops, rampCss, rampInk } from '@/ml/explain/colormap'
@@ -36,24 +37,21 @@ export function ConfusionMatrix({
   readonly confusion: readonly (readonly number[])[]
 }) {
   const { t } = useTranslation('results')
+  const captionId = useId()
 
   if (perClass.length === 0) return null
 
   const percent = (value: number) => `${String(Math.round(value * 100))}%`
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <h3 className="font-display text-base">{t('confusion.heading')}</h3>
-      <p className="max-w-prose text-sm text-ink-muted">{t('confusion.intro')}</p>
-
+      <p id={captionId} className="text-sm text-ink-muted">{t('confusion.caption')}</p>
       {/* Scrolls rather than shrinking: at 360 px with five classes, squeezing the
           columns makes every number unreadable, and a matrix you cannot read is
           worse than one you have to swipe (SC-004). */}
       <div className="overflow-x-auto">
-        <table className="border-collapse text-sm">
-          <caption className="mb-2 text-left text-sm text-ink-muted">
-            {t('confusion.caption')}
-          </caption>
+        <table aria-describedby={captionId} className="border-collapse text-sm">
           <thead>
             <tr>
               {/* Empty corner cell, marked as a header so the row-header column is
@@ -94,7 +92,7 @@ export function ConfusionMatrix({
                         // `--tv-ink` token: those flip with the theme and the ramp
                         // does not, so a token would render white on pale yellow.
                         style={{ backgroundColor: rampCss(share), color: rampInk(share) }}
-                        className="p-2 text-center tabular-nums"
+                        className="relative p-2 text-center tabular-nums"
                       >
                         {/* The visible text is the count; the accessible name is the
                             whole sentence. A screen-reader user reading "40" out of

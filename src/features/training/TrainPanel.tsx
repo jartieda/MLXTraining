@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
+import { LAB_ACTION } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { useLab, trainReadiness, DEFAULT_SETTINGS } from '@/features/lab/labStore'
 import { useOwnerId } from '@/features/auth/session'
@@ -281,7 +282,7 @@ export function TrainPanel() {
           }
         />
       ) : (
-        <Button onClick={() => void train()} disabled={!readiness.ready} block>
+        <Button onClick={() => void train()} disabled={!readiness.ready} className={LAB_ACTION}>
           {model ? t('retrain') : t('train')}
         </Button>
       )}

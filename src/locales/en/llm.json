@@ -7,6 +7,7 @@
     "title": "Which word comes next?",
     "intro": "Choose a local model, write the start of a sentence and see which words the model thinks come next, and how likely each one is.",
     "modelLabel": "Model",
+    "modelPanelTitle": "Load the model",
     "modelHint": "Choose the model based on your device. Different models can produce different results.",
     "loadingProgressPercent": "{{percent}}%",
     "loadingActivity": {
@@ -149,7 +150,8 @@
     },
     "title": "Two prompts, one model",
     "intro": "Edit prompts A and B. The model uses the same settings for both replies.",
-    "presetLabel": "Prepared case",
+    "presetLabel": "Choose a prepared case",
+    "presetHint": "Open the list to choose from several examples.",
     "cases": {
       "sentiment": "Sentiment",
       "bias": "Bias",
@@ -329,8 +331,8 @@
     "title": "Word lens: which words really matter?",
     "intro": "Remove one word at a time and measure how the model’s prediction changes.",
     "textLabel": "Text to analyse",
-    "cost_one": "It will ask the model {{count}} time.",
-    "cost_other": "It will query the model {{count}} times. It may make two more queries to adjust the format.",
+    "cost_one": "It will query the model {{count}} time. If it does not recognise the options, it will try other ways of presenting them (up to two more queries).",
+    "cost_other": "It will query the model {{count}} times. If it does not recognise the options, it will try other ways of presenting them (up to two more queries).",
     "run": "Use the lens",
     "progressLabel": "Removing words one at a time",
     "progressStart": "Asking with the whole text…",

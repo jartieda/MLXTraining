@@ -64,15 +64,15 @@
     "contains": "The file contains:",
     "itemWeights": "The numbers the model learned during training — the part that does the deciding.",
     "itemClasses": "The names of your {{count}} classes, in the order the model uses them: {{names}}.",
-    "itemFiles": "Four files, {{fileName}}.tflite-web.model.json, {{fileName}}.tflite-web.weights.bin, {{fileName}}.tflite-web.labels.json and {{fileName}}.tflite-web.README.md.",
+    "itemFiles": "One ZIP ({{fileName}}.tflite-web.zip) containing the model, weights, labels and README.",
     "itemInstructions": "A README with step-by-step instructions and browser code to run the exported package.",
     "notContains": "It does not contain:",
     "noPhotos": "None of your photos. They stay in this browser and are not in the file.",
-    "noBackbone": "Not the large pretrained backbone underneath. You must pair this head with the same embedding pipeline to run it on images.",
+    "noBackbone": "It does not include the part that turns images into data. To use the model with photos, you must add that same part separately.",
     "destination": "It goes to this device's downloads folder. Nothing is uploaded anywhere.",
     "confirm": "Download it",
     "producing": "Making the package…",
-    "done": "Saved as the package {{packageName}}.* with model, weights, labels and instructions.",
+    "done": "Saved as {{packageName}}.",
     "failed": "The file could not be made. Nothing was lost — try again."
   }
 }
