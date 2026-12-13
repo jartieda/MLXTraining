@@ -1,13 +1,13 @@
 /**
- * The initial quiz saves a short check-in and the final quiz gives feedback and
- * saves a written reflection locally.
+ * The initial quiz saves self-assessment ratings; the final quiz repeats them
+ * and gives feedback on the lesson questions.
  * The optional cloud submission includes the full attempt only after explicit consent.
  *
  * Bump QUIZ_VERSION whenever an item, an option or the correct answer changes, so files
  * from different versions are never pooled by mistake.
  */
 
-export const QUIZ_VERSION = '2026-11-v5'
+export const QUIZ_VERSION = '2026-12-v7'
 export const MIN_BIRTH_YEAR = 1900
 export const CONSENT_VERSION = 'questionnaire-consent-v1'
 
@@ -26,8 +26,7 @@ export interface QuizItem {
   readonly topic: 'xai' | 'cv' | 'bias' | 'llm'
 }
 
-/** The original questionnaire remains the basic test. */
-export const QUIZ_ITEMS: readonly QuizItem[] = [
+const LEGACY_QUIZ_ITEMS: readonly QuizItem[] = [
   { id: 'q1', correct: 'b', topic: 'xai' },
   { id: 'q2', correct: 'b', topic: 'cv' },
   { id: 'q3', correct: 'a', topic: 'cv' },
@@ -42,7 +41,11 @@ export const QUIZ_ITEMS: readonly QuizItem[] = [
   { id: 'q12', correct: 'b', topic: 'xai' },
 ]
 
-export const CHECK_IN_ITEMS = QUIZ_ITEMS.filter(({ id }) => ['q2', 'q6', 'q9'].includes(id))
+export const QUIZ_ITEMS: readonly QuizItem[] = LEGACY_QUIZ_ITEMS.slice(0, 10).map((item) =>
+  item.id === 'q4' ? { ...item, topic: 'cv' } : item,
+)
+
+const CHECK_IN_ITEMS = LEGACY_QUIZ_ITEMS.filter(({ id }) => ['q2', 'q6', 'q9'].includes(id))
 
 /** Balance the visible position of correct answers without changing stored answer IDs. */
 export function orderedChoices(item: QuizItem, index: number): readonly Choice[] {
@@ -50,8 +53,7 @@ export function orderedChoices(item: QuizItem, index: number): readonly Choice[]
   return [...OPTION_IDS.slice(shift), ...OPTION_IDS.slice(0, shift), IDK]
 }
 
-/** Scenario-based extension of the basic test, using the same stable item IDs. */
-export const ADVANCED_QUIZ_ITEMS: readonly QuizItem[] = [
+const LEGACY_ADVANCED_QUIZ_ITEMS: readonly QuizItem[] = [
   { id: 'q1', correct: 'c', topic: 'xai' },
   { id: 'q2', correct: 'a', topic: 'cv' },
   { id: 'q3', correct: 'd', topic: 'cv' },
@@ -65,6 +67,9 @@ export const ADVANCED_QUIZ_ITEMS: readonly QuizItem[] = [
   { id: 'q11', correct: 'd', topic: 'llm' },
   { id: 'q12', correct: 'b', topic: 'xai' },
 ]
+
+/** Scenario-based test using the same stable item IDs. */
+export const ADVANCED_QUIZ_ITEMS: readonly QuizItem[] = LEGACY_ADVANCED_QUIZ_ITEMS.slice(0, 10)
 
 type AdvancedOpenQuestion = 'xai' | 'bias'
 
@@ -142,11 +147,14 @@ export interface QuizScore {
 export function scoreAttempt(
   answers: QuizAttempt['answers'],
   quizType: QuizType = 'basic',
+  version: string = QUIZ_VERSION,
 ): QuizScore {
   let correct = 0
   let idk = 0
   let blank = 0
-  const items = quizType === 'advanced' ? ADVANCED_QUIZ_ITEMS : QUIZ_ITEMS
+  const items = version === QUIZ_VERSION || version === '2026-12-v6'
+    ? quizType === 'advanced' ? ADVANCED_QUIZ_ITEMS : QUIZ_ITEMS
+    : quizType === 'advanced' ? LEGACY_ADVANCED_QUIZ_ITEMS : LEGACY_QUIZ_ITEMS
   for (const item of items) {
     const answer = answers[item.id] ?? null
     if (answer === null) blank++
@@ -217,11 +225,11 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
     'started_at',
     'finished_at',
     'duration_s',
-    ...QUIZ_ITEMS.flatMap((item) => [`${item.id}_answer`, `${item.id}_correct`]),
+    ...LEGACY_QUIZ_ITEMS.flatMap((item) => [`${item.id}_answer`, `${item.id}_correct`]),
     'score',
     'idk_count',
     'blank_count',
-    ...(hasLegacyConfidence ? QUIZ_ITEMS.map((item) => `${item.id}_confidence`) : []),
+    ...(hasLegacyConfidence ? LEGACY_QUIZ_ITEMS.map((item) => `${item.id}_confidence`) : []),
     ...LIKERT_ITEMS.map((item) => `${item.id}${item.reversed ? '_reversed' : ''}`),
     'open_answer',
     ...(hasCheckIn ? CHECK_IN_ITEMS.map((item) => `pre_${item.id}_answer`) : []),
@@ -229,7 +237,7 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
   ]
   const rows = attempts.map((attempt) => {
     const quizType = attempt.quizType ?? 'basic'
-    const score = attempt.phase === 'post' ? scoreAttempt(attempt.answers, quizType) : null
+    const score = attempt.phase === 'post' ? scoreAttempt(attempt.answers, quizType, attempt.version) : null
     const duration = Math.round(
       (Date.parse(attempt.finishedAt) - Date.parse(attempt.startedAt)) / 1000,
     )
@@ -243,7 +251,7 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
       attempt.startedAt,
       attempt.finishedAt,
       Number.isFinite(duration) ? duration : null,
-      ...(quizType === 'advanced' ? ADVANCED_QUIZ_ITEMS : QUIZ_ITEMS).flatMap((item) => {
+      ...(quizType === 'advanced' ? LEGACY_ADVANCED_QUIZ_ITEMS : LEGACY_QUIZ_ITEMS).flatMap((item) => {
         const answer = attempt.answers[item.id] ?? null
         return [answer, answer === null ? null : answer === item.correct ? 1 : 0]
       }),
@@ -251,7 +259,7 @@ export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
       score?.idk ?? null,
       score?.blank ?? null,
       ...(hasLegacyConfidence
-        ? QUIZ_ITEMS.map((item) => attempt.confidence?.[item.id] ?? null)
+        ? LEGACY_QUIZ_ITEMS.map((item) => attempt.confidence?.[item.id] ?? null)
         : []),
       ...LIKERT_ITEMS.map((item) => attempt.likert[item.id] ?? null),
       attempt.openAnswer,

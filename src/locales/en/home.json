@@ -112,10 +112,10 @@
       "post": "Final quiz"
     },
     "intro": {
-      "pre": "Start with three questions.",
-      "post": "Twelve questions and a reflection."
+      "pre": "Four questions about what you think before you begin.",
+      "post": "Repeat the four initial questions and answer ten questions about what you learned."
     },
-    "research": "If you agree, the complete attempt is sent to Google Cloud: participant and group codes, answers, ratings, written reflections, country, and birth year. The local copy stays on this device; earlier attempts are not sent automatically.",
+    "research": "If you agree, the complete attempt is sent to Google Cloud: participant and group codes, answers, ratings, country, and birth year. The local copy stays on this device; earlier attempts are not sent automatically.",
     "participantLabel": "Your code (optional)",
     "groupLabel": "Group code (optional)",
     "start": "Start",
@@ -131,12 +131,12 @@
     "idk": "I don’t know",
     "items": {
       "q1": {
-        "question": "What is explainable AI (XAI) for?",
-        "a": "Making AI answer faster.",
-        "b": "Understanding why a model gives a particular answer.",
-        "c": "Making AI never wrong.",
-        "d": "Making AI talk more naturally.",
-        "why": "XAI does not make the model perfect: it helps to understand its decisions to find mistakes and biases."
+        "question": "Your app recommends an activity to a classmate. How would you explain that recommendation?",
+        "a": "Tell them that AI never makes mistakes.",
+        "b": "Explain what information you checked had an influence and say that the recommendation can be wrong.",
+        "c": "Show them only a confidence percentage.",
+        "d": "Tell them to accept the recommendation without asking questions.",
+        "why": "A useful explanation helps someone understand and question the recommendation without hiding its limits."
       },
       "q2": {
         "question": "A heat map highlights the grass in a photo of a dog. What does it suggest?",
@@ -155,12 +155,12 @@
         "why": "It is a shortcut: right for the wrong reason. A husky in the snow would give it away."
       },
       "q4": {
-        "question": "What is a bias in an AI model?",
-        "a": "A programming error that makes it crash.",
-        "b": "A systematic tendency to treat certain cases or groups differently without a good reason.",
-        "c": "Taking a long time to answer.",
-        "d": "Giving a different answer each time.",
-        "why": "A bias is systematic (it repeats) and treats some cases or groups differently without justification."
+        "question": "You train a model to tell cups from bottles. You show it a book and it says “cup” with high confidence. What have you learned?",
+        "a": "The book is a cup.",
+        "b": "It can choose a known class with high confidence even for an unfamiliar object.",
+        "c": "A confident prediction is always correct.",
+        "d": "The model has learned a new class.",
+        "why": "The classifier chooses among the classes it knows. High confidence does not guarantee a correct answer."
       },
       "q5": {
         "question": "You train a model with 100 photos of dogs and 5 of cats. What is most likely?",
@@ -229,12 +229,12 @@
     },
     "advancedItems": {
       "q1": {
-        "question": "A model classifies X-rays as “healthy” or “ill” with 96% accuracy. Its heat map almost always highlights a corner where the hospital label appears. What is the most reasonable conclusion?",
-        "a": "The 96% proves the model correctly detects the disease.",
-        "b": "The heat map confirms that the label causes the disease.",
-        "c": "It may be using the label as a shortcut; test it with that clue removed and with data from other hospitals.",
+        "question": "In your lab, a model distinguishes two objects with 96% accuracy, but the heat map highlights the background. What is the most reasonable conclusion?",
+        "a": "The 96% proves the model pays attention to the objects.",
+        "b": "The map proves the background is the sole cause of every prediction.",
+        "c": "It may be using the background as a shortcut; test the objects against different backgrounds.",
         "d": "Heat maps cannot help detect problems.",
-        "why": "The label may correlate with the class and become a shortcut. Check the behavior with controlled changes and external data."
+        "why": "The background may be associated with a class and become a shortcut. Changing it and comparing predictions helps investigate that clue."
       },
       "q2": {
         "question": "Of 200 test photos, 180 are dogs and 20 are cats. The model gets 190 right (95%) and gets all 180 dogs right. What happens with the cats?",
@@ -328,7 +328,9 @@
     "reviewTitle": "Review my answers",
     "rubricTitle": "Open-response rubric (0–2 points)",
     "likertTitle": "About you (optional)",
-    "likertIntro": "Say how much you agree.",
+    "initialQuestions": "Initial questionnaire",
+    "reviewLearning": "Review what you have learned",
+    "likertIntro": "Say how much you agree. You can leave any question unanswered.",
     "likert": {
       "l1": "I can explain how to find out what an AI pays attention to when it gives an answer.",
       "l2": "I know how to check whether an AI model has a bias.",

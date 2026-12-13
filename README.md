@@ -76,6 +76,10 @@ are sent to the same-origin `/api` route only after consent. In the production c
 forwards those requests to the Node.js API; local Vite development does not start that API, so
 questionnaire submissions remain on the device unless the API is configured separately.
 
+The initial questionnaire contains four optional self-assessment questions. The final
+questionnaire repeats them, followed by ten lesson questions at the selected basic or
+advanced level. Earlier saved attempts remain stored on the device.
+
 ```bash
 npx supabase start                     # needs Docker
 cp .env.example .env.local             # then paste in the printed anon key

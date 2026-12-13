@@ -36,38 +36,68 @@ function attempt(overrides: Partial<QuizAttempt> = {}): QuizAttempt {
 describe('learning questionnaire', () => {
   it('counts right answers, «No lo sé» and blanks separately', () => {
     const answers = Object.fromEntries(QUIZ_ITEMS.map((item) => [item.id, item.correct]))
-    expect(scoreAttempt(answers)).toEqual({ correct: 12, idk: 0, blank: 0, total: 12 })
+    expect(scoreAttempt(answers)).toEqual({ correct: 10, idk: 0, blank: 0, total: 10 })
     expect(scoreAttempt({ ...answers, q1: IDK, q2: null, q3: 'd' })).toEqual({
-      correct: 9,
+      correct: 7,
       idk: 1,
       blank: 1,
-      total: 12,
+      total: 10,
     })
     const advancedAnswers = Object.fromEntries(
       ADVANCED_QUIZ_ITEMS.map((item) => [item.id, item.correct]),
     )
     expect(scoreAttempt(advancedAnswers, 'advanced')).toEqual({
-      correct: 12,
+      correct: 10,
       idk: 0,
       blank: 0,
-      total: 12,
+      total: 10,
     })
   })
 
   it('balances the correct positions and keeps «No lo sé» last', () => {
     const displayed = QUIZ_ITEMS.map((item, index) => orderedChoices(item, index))
     expect(displayed.map((choices, index) => choices.indexOf(QUIZ_ITEMS[index]!.correct)))
-      .toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3])
+      .toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1])
     expect(displayed.every((choices) => choices.at(-1) === IDK)).toBe(true)
   })
 
-  it('exports check-in answers locally without sending them to research', () => {
+  it('preserves legacy check-in answers in exports and submissions', () => {
     const initial = attempt({ checkIn: { q2: 'b', q6: 'b', q9: IDK } })
     const csv = attemptsToCsv([initial])
     expect(csv).toContain('pre_q2_answer,pre_q6_answer,pre_q9_answer')
     expect(csv.trim()).toContain(',b,b,idk')
     expect(toQuizCloudSubmission(initial, 'ES', true, 2012).answers).toEqual({})
     expect(toQuizCloudSubmission(initial, 'ES', true, 2012)).toHaveProperty('checkIn', initial.checkIn)
+  })
+
+  it('preserves scores and answers from older twelve-question attempts in mixed exports', () => {
+    const old = attempt({
+      version: '2026-11-v5',
+      phase: 'post',
+      answers: { q1: 'b', q11: 'b', q12: 'b' },
+      openAnswer: '',
+    })
+    const current = attempt({ phase: 'post', answers: { q1: 'b' }, likert: { l1: 5 }, openAnswer: '' })
+    const [header, oldRow, currentRow] = attemptsToCsv([old, current]).trim().split('\r\n')
+    const columns = header!.split(',')
+    const oldValues = oldRow!.split(',')
+    const currentValues = currentRow!.split(',')
+    expect(oldValues[columns.indexOf('score')]).toBe('3')
+    expect(oldValues[columns.indexOf('blank_count')]).toBe('9')
+    expect(oldValues[columns.indexOf('q12_correct')]).toBe('1')
+    expect(currentValues[columns.indexOf('score')]).toBe('1')
+    expect(currentValues[columns.indexOf('blank_count')]).toBe('9')
+    expect(currentValues[columns.indexOf('q12_answer')]).toBe('')
+    expect(currentValues[columns.indexOf('l1')]).toBe('5')
+  })
+
+  it('keeps the previous ten-question version scored out of ten', () => {
+    expect(scoreAttempt({ q1: 'b' }, 'basic', '2026-12-v6')).toEqual({
+      correct: 1, idk: 0, blank: 9, total: 10,
+    })
+    expect(scoreAttempt({ q1: 'c' }, 'advanced', '2026-12-v6')).toEqual({
+      correct: 1, idk: 0, blank: 9, total: 10,
+    })
   })
 
   it('keeps participant codes free of names, accents and spaces', () => {

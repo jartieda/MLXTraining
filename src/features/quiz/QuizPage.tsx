@@ -9,7 +9,7 @@ import { LAB_ACTION, LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { getCountryOptions } from './countries'
 import { QuizSubmissionError, submitQuizToCloud, type QuizSubmissionFailure } from './remoteQuiz'
 import {
-  attemptFileName, attemptsToCsv, ADVANCED_QUIZ_ITEMS, CHECK_IN_ITEMS,
+  attemptFileName, attemptsToCsv, ADVANCED_QUIZ_ITEMS,
   downloadText, IDK, LIKERT_ITEMS, LIKERT_SCALE, loadAttempts, MIN_BIRTH_YEAR, normalizeCode, orderedChoices,
   QUIZ_ITEMS, QUIZ_VERSION, saveAttempt, scoreAttempt, toQuizCloudSubmission,
   type Choice, type QuizAttempt, type QuizPhase, type QuizType,
@@ -97,16 +97,18 @@ function QuizFlow({ phase, requestedType }: { readonly phase: QuizPhase; readonl
   const [selectingFinal, setSelectingFinal] = useState(phase === 'post')
   const [storageError, setStorageError] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const setupFormRef = useRef<HTMLFormElement>(null)
 
   const post = phase === 'post'
   const showSetup = selectingFinal || !draft.startedAt
-  const items = post ? draft.quizType === 'advanced' ? ADVANCED_QUIZ_ITEMS : QUIZ_ITEMS : CHECK_IN_ITEMS
-  const answeredCount = items.filter(({ id }) => draft.answers[id] != null).length
-  const questionSteps = Math.ceil(items.length / PAGE_SIZE)
-  const step = post ? draft.step : Math.min(draft.step, questionSteps - 1)
-  const isReflection = post && step === questionSteps
-  const isLastStep = isReflection || (!post && step === questionSteps - 1)
-  const indexOffset = step * PAGE_SIZE
+  const items = draft.quizType === 'advanced' ? ADVANCED_QUIZ_ITEMS : QUIZ_ITEMS
+  const total = LIKERT_ITEMS.length + (post ? items.length : 0)
+  const answeredCount = LIKERT_ITEMS.filter(({ id }) => draft.likert[id] != null).length
+    + (post ? items.filter(({ id }) => draft.answers[id] != null).length : 0)
+  const step = draft.step
+  const isSelfAssessment = step === 0
+  const isLastStep = !post || step === Math.ceil(items.length / PAGE_SIZE)
+  const indexOffset = (step - 1) * PAGE_SIZE
 
   useEffect(() => {
     if (showSetup || finished) return
@@ -153,7 +155,6 @@ function QuizFlow({ phase, requestedType }: { readonly phase: QuizPhase; readonl
   }
 
   function finish() {
-    const choices = Object.fromEntries(items.map(({ id }) => [id, draft.answers[id] ?? null]))
     const attempt: QuizAttempt = {
       id: crypto.randomUUID(),
       version: QUIZ_VERSION,
@@ -164,10 +165,9 @@ function QuizFlow({ phase, requestedType }: { readonly phase: QuizPhase; readonl
       language: i18n.resolvedLanguage ?? i18n.language,
       startedAt: draft.startedAt,
       finishedAt: new Date().toISOString(),
-      answers: post ? choices : {},
-      ...(!post ? { checkIn: choices } : {}),
+      answers: post ? Object.fromEntries(items.map(({ id }) => [id, draft.answers[id] ?? null])) : {},
       likert: Object.fromEntries(LIKERT_ITEMS.map(({ id }) => [id, draft.likert[id] ?? null])),
-      openAnswer: post ? draft.openAnswer.trim() : '',
+      openAnswer: '',
     }
     try {
       saveAttempt(attempt)
@@ -187,12 +187,12 @@ function QuizFlow({ phase, requestedType }: { readonly phase: QuizPhase; readonl
         {showSetup ? <p className="text-ink-muted">{t(`quiz.intro.${phase}`)}</p> : null}
       </header>
 
-      {showSetup ? <LearningPath current={post ? 'after' : 'before'} /> : null}
+      {showSetup ? <LearningPath current={post ? 'after' : 'before'} onCurrentStep={() => setupFormRef.current?.requestSubmit()} /> : null}
 
       {storageError ? <p role="alert" className="text-sm text-ink-muted">{t(finished ? 'quiz.resultUnsaved' : 'quiz.draftUnsaved')}</p> : null}
 
       {showSetup ? (
-        <form className={`${LAB_CARD} flex flex-col gap-4`} onSubmit={(event) => {
+        <form ref={setupFormRef} className={`${LAB_CARD} flex flex-col gap-4`} onSubmit={(event) => {
           event.preventDefault()
           startQuiz()
         }}>
@@ -256,27 +256,34 @@ function QuizFlow({ phase, requestedType }: { readonly phase: QuizPhase; readonl
         }}>
           <div className="flex flex-wrap justify-between gap-2 text-sm text-ink-muted">
             <span>{t('quiz.code', { participant: draft.participant })}</span>
-            <span role="status">{t('quiz.progress', { done: answeredCount, total: items.length })}</span>
+            <span role="status">{t('quiz.progress', { done: answeredCount, total })}</span>
           </div>
-          <progress aria-label={t('quiz.progress', { done: answeredCount, total: items.length })}
-            className="h-2 w-full accent-blue" max={items.length} value={answeredCount}
+          <progress aria-label={t('quiz.progress', { done: answeredCount, total })}
+            className="h-2 w-full accent-blue" max={total} value={answeredCount}
           />
           <h2 ref={headingRef} tabIndex={-1} className={LAB_HEADING}>
-            {isReflection
-              ? t('quiz.reflection')
-              : questionSteps > 1
-                ? t('quiz.step', { step: step + 1, total: questionSteps })
-                : t('quiz.questions')}
+            {isSelfAssessment ? t(post ? 'quiz.reviewLearning' : 'quiz.initialQuestions') : t('quiz.step', { step, total: Math.ceil(items.length / PAGE_SIZE) })}
           </h2>
 
-          {isReflection ? (
-            <label className="flex flex-col gap-2">
-              <span className="font-medium">{t('quiz.openQuestion')}</span>
-              <textarea rows={4} value={draft.openAnswer}
-                onChange={(event) => update({ openAnswer: event.target.value })}
-                className="rounded border border-border-subtle bg-surface p-2"
-              />
-            </label>
+          {isSelfAssessment ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-ink-muted">{t('quiz.likertIntro')}</p>
+              {LIKERT_ITEMS.map(({ id }) => (
+                <fieldset key={id} data-testid={`quiz-${id}`}>
+                  <legend className="text-sm font-medium">{t(`quiz.likert.${id}`)}</legend>
+                  <div className="flex flex-wrap gap-x-3">
+                    {LIKERT_SCALE.map((value) => (
+                      <label key={value} className="flex min-h-touch items-center gap-1 text-sm">
+                        <input type="radio" name={id} value={value} checked={draft.likert[id] === value}
+                          onChange={() => update({ likert: { ...draft.likert, [id]: value } })}
+                        />
+                        {value} {t(`quiz.scale.${value}`)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
           ) : items.slice(indexOffset, indexOffset + PAGE_SIZE).map((item, index) => {
             const number = indexOffset + index
             const bank = post && draft.quizType === 'advanced' ? 'advancedItems' : 'items'
@@ -295,30 +302,6 @@ function QuizFlow({ phase, requestedType }: { readonly phase: QuizPhase; readonl
               </fieldset>
             )
           })}
-
-          {!post && isLastStep ? (
-            <details className="rounded border border-border-subtle p-3">
-              <summary className="cursor-pointer font-medium">{t('quiz.likertTitle')}</summary>
-              <div className="mt-2 flex flex-col gap-3">
-                <p className="text-sm text-ink-muted">{t('quiz.likertIntro')}</p>
-                {LIKERT_ITEMS.map(({ id }) => (
-                  <fieldset key={id} data-testid={`quiz-${id}`}>
-                    <legend className="text-sm font-medium">{t(`quiz.likert.${id}`)}</legend>
-                    <div className="flex flex-wrap gap-x-3">
-                      {LIKERT_SCALE.map((value) => (
-                        <label key={value} className="flex min-h-touch items-center gap-1 text-sm">
-                          <input type="radio" name={id} checked={draft.likert[id] === value}
-                            onChange={() => update({ likert: { ...draft.likert, [id]: value } })}
-                          />
-                          {value} {t(`quiz.scale.${value}`)}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                ))}
-              </div>
-            </details>
-          ) : null}
 
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {step > 0 ? <Button variant="secondary" onClick={() => update({ step: step - 1 })}>{t('quiz.previous')}</Button> : null}
@@ -343,10 +326,6 @@ function QuizDone({ attempt }: { readonly attempt: QuizAttempt }) {
   const items = advanced ? ADVANCED_QUIZ_ITEMS : QUIZ_ITEMS
   const bank = advanced ? 'advancedItems' : 'items'
   const score = scoreAttempt(attempt.answers, attempt.quizType)
-  const initial = post ? loadAttempts().reverse().find((entry) =>
-    entry.phase === 'pre' && entry.participant === attempt.participant && entry.group === attempt.group,
-  ) : undefined
-  const checkIn = initial?.version === attempt.version ? initial.checkIn : undefined
 
   return (
     <section className="mt-2 flex flex-col gap-4" data-testid="quiz-done">
@@ -363,29 +342,6 @@ function QuizDone({ attempt }: { readonly attempt: QuizAttempt }) {
       {post ? (
         <>
           <p className="font-semibold" data-testid="quiz-score">{t('quiz.score', { correct: score.correct, total: score.total })}</p>
-          {!advanced && checkIn && CHECK_IN_ITEMS.every(({ id }) => checkIn[id] != null && attempt.answers[id] != null) ? (
-            <p className="text-sm">{t('quiz.checkInResult', {
-              before: CHECK_IN_ITEMS.filter(({ id, correct }) => checkIn[id] === correct).length,
-              after: CHECK_IN_ITEMS.filter(({ id, correct }) => attempt.answers[id] === correct).length,
-              total: CHECK_IN_ITEMS.length,
-            })}</p>
-          ) : null}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {initial?.openAnswer ? (
-              <div className="rounded-lg border border-border-subtle p-3">
-                <h3 className="font-semibold">{t('quiz.beforeAnswer')}</h3>
-                <p className="mt-1 whitespace-pre-wrap text-sm">{initial.openAnswer}</p>
-              </div>
-            ) : null}
-            <div className="rounded-lg border border-border-subtle p-3">
-              <h3 className="font-semibold">{t('quiz.afterAnswer')}</h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm">{attempt.openAnswer || t('quiz.blank')}</p>
-            </div>
-          </div>
-          <details className="rounded border border-border-subtle p-3 text-sm">
-            <summary className="cursor-pointer font-medium">{t('quiz.rubricTitle')}</summary>
-            <p className="mt-2">{t('quiz.openQuestionRubric')}</p>
-          </details>
           <details className="rounded border border-border-subtle p-3">
             <summary className="cursor-pointer font-medium">{t('quiz.reviewTitle')}</summary>
             <ol className="mt-2 flex list-decimal flex-col gap-3 pl-5 text-sm">
@@ -405,16 +361,6 @@ function QuizDone({ attempt }: { readonly attempt: QuizAttempt }) {
           </details>
         </>
       ) : null}
-      {!post ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="font-display text-lg">{t('quiz.nextStepTitle')}</h3>
-          <p className="text-sm text-ink-muted">{t('quiz.nextStepBody')}</p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <TextLink variant="button" to="/lab">{t('labs.cv.action')}</TextLink>
-            <TextLink variant="button" to="/lab-llm">{t('labs.llm.action')}</TextLink>
-          </div>
-        </section>
-      ) : null}
       <details className="rounded border border-border-subtle p-3 text-sm">
         <summary className="cursor-pointer font-medium">{t('quiz.downloads')}</summary>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -427,6 +373,16 @@ function QuizDone({ attempt }: { readonly attempt: QuizAttempt }) {
         </div>
       </details>
       <ResearchSubmission attempt={attempt} />
+      {!post ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-display text-lg">{t('quiz.nextStepTitle')}</h3>
+          <p className="text-sm text-ink-muted">{t('quiz.nextStepBody')}</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <TextLink variant="button" to="/lab">{t('labs.cv.action')}</TextLink>
+            <TextLink variant="button" to="/lab-llm">{t('labs.llm.action')}</TextLink>
+          </div>
+        </section>
+      ) : null}
     </section>
   )
 }

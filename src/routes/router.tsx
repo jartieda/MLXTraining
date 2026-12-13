@@ -31,6 +31,9 @@ const Lab = lazy(() => import('@/features/capture/LabPage').then((m) => ({ defau
 const LlmLab = lazy(() =>
   import('@/features/llmLab/LlmLabPage').then((m) => ({ default: m.LlmLabPage })),
 )
+const LlmBench = lazy(() =>
+  import('@/features/llmBench/LlmBenchPage').then((m) => ({ default: m.LlmBenchPage })),
+)
 const Quiz = lazy(() => import('@/features/quiz/QuizPage').then((m) => ({ default: m.QuizPage })))
 const Questionnaires = lazy(() =>
   import('@/features/quiz/QuestionnairesPage').then((m) => ({ default: m.QuestionnairesPage })),
@@ -78,6 +81,8 @@ export const router = createBrowserRouter([
       { path: 'lab/*', element: <LearnerRoute>{<Lab />}</LearnerRoute> },
       { path: 'lab-llm', element: <LabRedirect base="/lab-llm" /> },
       { path: 'lab-llm/*', element: <LearnerRoute>{<LlmLab />}</LearnerRoute> },
+      // Unlinked on purpose: a device benchmark reachable only by knowing the path.
+      { path: 'bench-llm', element: <LlmBench /> },
       { path: 'questionnaires', element: <LearnerRoute>{<Questionnaires />}</LearnerRoute> },
       { path: 'project-xai', element: <LearnerRoute>{<ProjectQuestions />}</LearnerRoute> },
       // Initial and final questionnaires. No account: the downloaded file is the result.

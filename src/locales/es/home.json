@@ -112,10 +112,10 @@
       "post": "Cuestionario final"
     },
     "intro": {
-      "pre": "Tres preguntas para empezar.",
-      "post": "Doce preguntas y una reflexión."
+      "pre": "Cuatro preguntas sobre lo que piensas antes de empezar.",
+      "post": "Repite las cuatro preguntas iniciales y responde diez preguntas sobre lo aprendido."
     },
-    "research": "Si aceptas, se enviará a Google Cloud el intento completo: códigos de participante y grupo, respuestas, escalas, reflexiones escritas, país y año de nacimiento. La copia local se conserva; los intentos guardados anteriormente no se envían automáticamente.",
+    "research": "Si aceptas, se enviará a Google Cloud el intento completo: códigos de participante y grupo, respuestas, escalas, país y año de nacimiento. La copia local se conserva; los intentos guardados anteriormente no se envían automáticamente.",
     "participantLabel": "Tu código (opcional)",
     "groupLabel": "Código del grupo (opcional)",
     "start": "Empezar",
@@ -131,12 +131,12 @@
     "idk": "No lo sé",
     "items": {
       "q1": {
-        "question": "¿Qué busca la IA explicable (XAI)?",
-        "a": "Que la IA responda más rápido.",
-        "b": "Entender por qué un modelo da una respuesta concreta.",
-        "c": "Que la IA no se equivoque nunca.",
-        "d": "Que la IA hable de forma más natural.",
-        "why": "La XAI no hace al modelo perfecto: ayuda a entender sus decisiones para detectar errores y sesgos."
+        "question": "Tu app recomienda una actividad a una compañera. ¿Cómo le explicarías esa recomendación?",
+        "a": "Diciéndole que la IA nunca se equivoca.",
+        "b": "Contándole qué información comprobaste que influyó y advirtiendo que la recomendación puede fallar.",
+        "c": "Mostrándole solo un porcentaje de seguridad.",
+        "d": "Diciéndole que acepte la recomendación sin hacer preguntas.",
+        "why": "Una explicación útil ayuda a entender y cuestionar la recomendación, sin ocultar sus límites."
       },
       "q2": {
         "question": "Un mapa de calor resalta el césped en una foto de un perro. ¿Qué sugiere?",
@@ -155,12 +155,12 @@
         "why": "Es un atajo: el modelo acierta por el motivo equivocado. Un husky en la nieve lo delataría."
       },
       "q4": {
-        "question": "¿Qué es un sesgo en un modelo de IA?",
-        "a": "Un error de programación que hace que se bloquee.",
-        "b": "Una tendencia sistemática a tratar de forma distinta a ciertos casos o grupos sin un buen motivo.",
-        "c": "Que tarde mucho en responder.",
-        "d": "Que dé respuestas diferentes cada vez.",
-        "why": "Un sesgo es sistemático (se repite) y trata distinto a unos casos o grupos sin justificación."
+        "question": "Entrenaste un modelo para distinguir tazas y botellas. Le muestras un libro y dice «taza» con mucha seguridad. ¿Qué has aprendido?",
+        "a": "Que el libro es una taza.",
+        "b": "Que puede elegir una clase conocida con mucha seguridad aunque el objeto sea desconocido.",
+        "c": "Que una predicción segura siempre es correcta.",
+        "d": "Que el modelo ha aprendido una clase nueva.",
+        "why": "El clasificador elige entre las clases que conoce. Una seguridad alta no garantiza que la respuesta sea correcta."
       },
       "q5": {
         "question": "Entrenas un modelo con 100 fotos de perros y 5 de gatos. ¿Qué es lo más probable?",
@@ -229,12 +229,12 @@
     },
     "advancedItems": {
       "q1": {
-        "question": "Un modelo clasifica radiografías como «sano» o «enfermo» con un 96 % de aciertos. El mapa de calor marca casi siempre una esquina donde aparece la etiqueta del hospital. ¿Qué conclusión es la más razonable?",
-        "a": "El 96 % demuestra que el modelo detecta correctamente la enfermedad.",
-        "b": "El mapa de calor confirma que la etiqueta causa la enfermedad.",
-        "c": "Puede estar usando la etiqueta como atajo; hay que probarlo con datos sin esa pista y de otros hospitales.",
+        "question": "En tu laboratorio, un modelo distingue dos objetos con un 96 % de aciertos, pero el mapa de calor señala el fondo. ¿Qué conclusión es la más razonable?",
+        "a": "El 96 % demuestra que el modelo se fija en los objetos.",
+        "b": "El mapa demuestra que el fondo es la única causa de cada predicción.",
+        "c": "Puede estar usando el fondo como atajo; hay que probar los objetos en otros fondos.",
         "d": "Los mapas de calor no sirven para detectar problemas.",
-        "why": "La etiqueta puede estar correlacionada con la clase y convertirse en un atajo. Hay que comprobar el comportamiento con cambios controlados y datos externos."
+        "why": "El fondo puede estar asociado a una clase y convertirse en un atajo. Cambiarlo y comparar las predicciones permite investigar esa pista."
       },
       "q2": {
         "question": "De 200 fotos de prueba, 180 son de perros y 20 de gatos. El modelo acierta 190 (95 %) y acierta los 180 perros. ¿Qué pasa con los gatos?",
@@ -328,7 +328,9 @@
     "reviewTitle": "Revisar mis respuestas",
     "rubricTitle": "Rúbrica de la respuesta abierta (0–2 puntos)",
     "likertTitle": "Sobre ti (opcional)",
-    "likertIntro": "Marca cuánto estás de acuerdo.",
+    "initialQuestions": "Cuestionario inicial",
+    "reviewLearning": "Revisa lo que has aprendido",
+    "likertIntro": "Marca cuánto estás de acuerdo. Puedes dejar cualquier pregunta sin responder.",
     "likert": {
       "l1": "Sé explicar cómo averiguar en qué se fija una IA para dar una respuesta.",
       "l2": "Sé comprobar si un modelo de IA tiene un sesgo.",

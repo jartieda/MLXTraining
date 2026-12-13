@@ -12,9 +12,10 @@ const STEPS = [
 const STEP_LINK =
   'flex h-full min-h-touch flex-col items-start gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 font-medium text-ink no-underline hover:border-blue hover:bg-sky-100 min-[30rem]:flex-row min-[30rem]:items-center'
 
-export function LearningPath({ current, className }: {
+export function LearningPath({ current, className, onCurrentStep }: {
   readonly current?: (typeof STEPS)[number]['id']
   readonly className?: string
+  readonly onCurrentStep?: () => void
 }) {
   const { t } = useTranslation('home')
   const headingId = useId()
@@ -40,7 +41,15 @@ export function LearningPath({ current, className }: {
                 {id === 'labs' ? (
                   <a href={to} aria-current={current === id ? 'step' : undefined} className={[STEP_LINK, current === id ? 'border-blue bg-sky-100 ring-1 ring-blue/30' : ''].join(' ')}>{content}</a>
                 ) : (
-                  <Link to={to} aria-current={current === id ? 'step' : undefined} className={[STEP_LINK, current === id ? 'border-blue bg-sky-100 ring-1 ring-blue/30' : ''].join(' ')}>{content}</Link>
+                  <Link to={to} aria-current={current === id ? 'step' : undefined} className={[STEP_LINK, current === id ? 'border-blue bg-sky-100 ring-1 ring-blue/30' : ''].join(' ')}
+                    onClick={(event) => {
+                      if (current === id && onCurrentStep && !event.defaultPrevented && event.button === 0
+                        && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                        event.preventDefault()
+                        onCurrentStep()
+                      }
+                    }}
+                  >{content}</Link>
                 )}
               </li>
             )
