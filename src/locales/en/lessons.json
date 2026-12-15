@@ -4,7 +4,7 @@
     "intro": "Seven modules. You build a model, learn to read what it is looking at, then find out where it goes wrong and why. Each one asks you to write down what you noticed.",
     "overall": "Modules finished",
     "modulesDone": "{{done}} of {{total}}",
-    "anonymous": "You are not signed in, so you can read everything here but your steps and answers will not be saved. Ask your educator for a username and a code if you want to keep them.",
+    "storageFailed": "Lesson data could not be saved or loaded on this device. Check your browser storage.",
     "moduleNumber": "Module {{number}} of {{total}}",
     "goalHeading": "What you will learn",
     "stepsHeading": "Do this in the lab",
@@ -38,8 +38,8 @@
   "reflection": {
     "saving": "Saving…",
     "saved": "Saved",
-    "failed": "That did not save. Your writing is still here — check your connection.",
-    "notSaved": "Not being saved, because you are not signed in.",
+    "failed": "That did not save. Your writing is still here — check your browser storage.",
+    "notSaved": "This answer is not being saved.",
     "remaining": "{{count}} characters left"
   },
   "prerequisite": {

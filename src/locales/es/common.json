@@ -14,10 +14,6 @@
     "labLlm": "Texto",
     "questionnaires": "Cuestionarios",
     "lessons": "Ruta de aprendizaje",
-    "classroom": "Clase",
-    "admin": "Administración",
-    "login": "Iniciar sesión",
-    "logout": "Cerrar sesión",
     "menu": "Menú",
     "closeMenu": "Cerrar el menú"
   },
@@ -66,13 +62,10 @@
     "generic": "Eso no ha funcionado. No se ha perdido nada: inténtalo de nuevo.",
     "offline": "Estás sin conexión. Los proyectos que ya están en este dispositivo siguen funcionando; lo que necesite la red esperará.",
     "notFound": "Esa página no existe.",
-    "notFoundBody": "Comprueba la dirección o vuelve a tus proyectos.",
-    "forbidden": "Esta parte del laboratorio no es para tu cuenta.",
-    "forbiddenForRole": "Tu cuenta no tiene acceso a esta parte del laboratorio. Es a propósito, no un error.",
-    "forbiddenSignIn": "Esta parte del laboratorio necesita una cuenta. Pide a tu educadora un nombre de usuaria y un código."
+    "notFoundBody": "Comprueba la dirección o vuelve a tus proyectos."
   },
   "privacy": {
-    "onDevice": "Tus fotos, tu modelo entrenado y tus mapas de calor se quedan en este dispositivo. Nunca se suben a ningún sitio.",
+    "onDevice": "Tus fotos, tu modelo entrenado y tus mapas de calor se quedan en este dispositivo y nunca se suben. Cualquiera que use este perfil del navegador puede acceder a ellos.",
     "llmOnDevice": "Tus prompts se procesan en este dispositivo. Nunca se suben a ningún sitio.",
     "shortOnDevice": "Se queda en este dispositivo",
     "quizOnDevice": "Tus respuestas se guardan en este dispositivo."
@@ -82,12 +75,5 @@
     "required": "obligatorio",
     "dialogTitle": "Diálogo",
     "progress": "Progreso: {{percent}}%"
-  },
-  "analytics": {
-    "title": "Analítica de visitas",
-    "notice": "¿Nos dejas contar las visitas con Google Tag Manager? Si aceptas, Google recibirá datos sobre tu visita y podrá guardar cookies. El laboratorio funciona igual si lo rechazas. Si eres menor de edad, pide permiso a un adulto.",
-    "accept": "Aceptar analítica",
-    "reject": "Rechazar analítica",
-    "settings": "Preferencias de analítica"
   }
 }

@@ -9,7 +9,7 @@ import { AUTOSAVE_DELAY_MS, REFLECTION_MAX_LENGTH } from './progress'
  * "Revise in place" is the requirement, and the design follows from it: there is one
  * textarea holding the current answer, not an answer plus an edit form. A learner
  * returning to a module sees what she wrote, in an editable field, and changing it
- * replaces it — which is exactly what L4's unique constraint enforces underneath.
+ * replaces it in local storage.
  *
  * **There is no save button** (FR-035). The three things that make that safe rather
  * than merely tidy:
@@ -53,7 +53,7 @@ export function Reflection({
   const latest = useRef(initialAnswer)
   const lastSaved = useRef(initialAnswer)
 
-  // Re-syncs when the answer arrives from the server after first paint. Guarded on
+  // Re-syncs when the saved answer arrives after first paint. Guarded on
   // the saved marker so it cannot overwrite something she is in the middle of typing.
   useEffect(() => {
     if (lastSaved.current === initialAnswer) return

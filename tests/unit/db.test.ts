@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   db,
@@ -44,8 +45,7 @@ import {
  * - **D7**, a quota error mid-burst: every sample already written survives and the
  *   reported count matches what was stored. Losing captured samples silently is the worst
  *   failure this product has.
- * - **D9**, two-owner isolation: shared devices are the norm in schools, so a learner
- *   must never see another account's local projects.
+ * - Existing projects must remain accessible after removing account ownership.
  */
 
 const ALPHA = 0.5 as const
@@ -68,47 +68,56 @@ afterEach(() => {
 })
 
 describe('projects', () => {
-  it('creates and lists a project for its owner', async () => {
-    const project = await createProject('Fruit', 'owner-a')
+  it('creates and lists a local project', async () => {
+    const project = await createProject('Fruit')
     expect(project.id).toMatch(/[0-9a-f-]{36}/)
     expect(project.backboneAlpha).toBe(ALPHA)
 
-    const listed = await listProjects('owner-a')
+    const listed = await listProjects()
     expect(listed.map((p) => p.id)).toEqual([project.id])
   })
 
   it('refuses an empty or over-long name (data-model.md: 1–60 chars)', async () => {
-    await expect(createProject('', 'owner-a')).rejects.toThrow()
-    await expect(createProject('x'.repeat(61), 'owner-a')).rejects.toThrow()
+    await expect(createProject('')).rejects.toThrow()
+    await expect(createProject('x'.repeat(61))).rejects.toThrow()
   })
 
-  it('D9: each owner sees only its own projects', async () => {
-    const mine = await createProject('Mine', 'owner-a')
-    await createProject('Yours', 'owner-b')
-
-    const forA = await listProjects('owner-a')
-    expect(forA.map((p) => p.id)).toEqual([mine.id])
-
-    const forB = await listProjects('owner-b')
-    expect(forB.map((p) => p.name)).toEqual(['Yours'])
+  it('lists and opens all local projects', async () => {
+    const first = await createProject('First')
+    const second = await createProject('Second')
+    expect((await listProjects()).map((project) => project.id)).toEqual(expect.arrayContaining([first.id, second.id]))
+    await expect(getProject(first.id)).resolves.toMatchObject({ name: 'First' })
   })
 
-  it("D9: an anonymous session sees only null-owned projects, not a signed-in learner's", async () => {
-    const anonymous = await createProject('Anonymous try', null)
-    await createProject('Signed in', 'owner-a')
+  it('migrates formerly owned projects without losing their photos', async () => {
+    await db.delete()
+    const old = new Dexie('ml4g-xai-lab')
+    old.version(2).stores({
+      projects: 'id, ownerId, updatedAt',
+      classes: 'id, projectId, [projectId+order]',
+      samples: 'id, projectId, classId, [projectId+classId], capturedAt',
+      models: 'runId, projectId, status',
+      explanations: 'id, runId, [runId+frameHash+classId+method], computedAt',
+    })
+    await old.open()
+    await old.table('projects').add({
+      id: 'legacy', name: 'Old project', ownerId: 'old-account', createdAt: '', updatedAt: '',
+      activeRunId: null, backboneAlpha: ALPHA,
+    })
+    await old.table('samples').add({
+      id: 'sample', projectId: 'legacy', classId: 'class', image: blob(),
+      embedding: null, embeddingAlpha: null, source: 'upload', capturedAt: '',
+    })
+    old.close()
 
-    const listed = await listProjects(null)
-    expect(listed.map((p) => p.id)).toEqual([anonymous.id])
-  })
-
-  it("D9: getProject refuses to return another owner's project", async () => {
-    const theirs = await createProject('Theirs', 'owner-b')
-    await expect(getProject(theirs.id, 'owner-a')).resolves.toBeUndefined()
-    await expect(getProject(theirs.id, 'owner-b')).resolves.toMatchObject({ name: 'Theirs' })
+    await db.open()
+    expect(await listProjects()).toHaveLength(1)
+    expect(await getProject('legacy')).not.toHaveProperty('ownerId')
+    expect((await listSamples('legacy'))[0]?.image.size).toBe(32)
   })
 
   it('D1: deleteProject cascades to classes, samples, models and explanations', async () => {
-    const project = await createProject('Doomed', 'owner-a')
+    const project = await createProject('Doomed')
     const klass = await addClass(project.id, 'Apple')
     const sample = await addSample({
       projectId: project.id,
@@ -131,7 +140,7 @@ describe('projects', () => {
     })
 
     // A survivor in a second project proves the cascade is scoped, not a wipe.
-    const other = await createProject('Survivor', 'owner-a')
+    const other = await createProject('Survivor')
     const otherClass = await addClass(other.id, 'Pear')
 
     await deleteProject(project.id)
@@ -156,7 +165,7 @@ describe('projects', () => {
     // refusal there leaves the project wholly intact. It cannot run *inside* the
     // transaction: awaiting a promise Dexie does not own lets the transaction commit
     // early, so an "atomic" delete including that step would quietly not be atomic.
-    const project = await createProject('Atomic', 'owner-a')
+    const project = await createProject('Atomic')
     const klass = await addClass(project.id, 'Apple')
     await addSample({
       projectId: project.id,
@@ -183,21 +192,21 @@ describe('projects', () => {
 
 describe('classes', () => {
   it('refuses a duplicate name case-insensitively (D3, FR-001)', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await addClass(project.id, 'Apple')
     await expect(addClass(project.id, 'apple')).rejects.toThrow(/already/i)
     await expect(addClass(project.id, '  APPLE  ')).rejects.toThrow(/already/i)
   })
 
   it('allows the same class name in a different project', async () => {
-    const a = await createProject('A', 'owner-a')
-    const b = await createProject('B', 'owner-a')
+    const a = await createProject('A')
+    const b = await createProject('B')
     await addClass(a.id, 'Apple')
     await expect(addClass(b.id, 'Apple')).resolves.toBeDefined()
   })
 
   it('assigns increasing order values and lists in that order', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await addClass(project.id, 'One')
     await addClass(project.id, 'Two')
     await addClass(project.id, 'Three')
@@ -205,7 +214,7 @@ describe('classes', () => {
   })
 
   it('reorders classes', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const a = await addClass(project.id, 'One')
     const b = await addClass(project.id, 'Two')
     const c = await addClass(project.id, 'Three')
@@ -216,14 +225,14 @@ describe('classes', () => {
 
   it("refuses a reorder that does not name exactly the project's classes", async () => {
     // A partial list would silently drop a class off the end of the ordering.
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const a = await addClass(project.id, 'One')
     await addClass(project.id, 'Two')
     await expect(reorderClasses(project.id, [a.id])).rejects.toThrow()
   })
 
   it('D2: renameClass changes only the name, leaving ids and samples attached', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'Apple')
     const sample = await addSample({
       projectId: project.id,
@@ -245,20 +254,20 @@ describe('classes', () => {
   })
 
   it('refuses a rename that collides with a sibling, case-insensitively', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await addClass(project.id, 'Apple')
     const pear = await addClass(project.id, 'Pear')
     await expect(renameClass(pear.id, 'APPLE')).rejects.toThrow(/already/i)
   })
 
   it('allows renaming a class to its own name with different casing', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const apple = await addClass(project.id, 'apple')
     await expect(renameClass(apple.id, 'Apple')).resolves.toBeUndefined()
   })
 
   it('deleteClass cascades to its samples only', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const doomed = await addClass(project.id, 'Doomed')
     const kept = await addClass(project.id, 'Kept')
     await addSample({
@@ -286,8 +295,8 @@ describe('classes', () => {
 
 describe('samples', () => {
   it('D3: refuses a class that does not belong to the given project', async () => {
-    const a = await createProject('A', 'owner-a')
-    const b = await createProject('B', 'owner-a')
+    const a = await createProject('A')
+    const b = await createProject('B')
     const foreign = await addClass(b.id, 'Apple')
 
     await expect(
@@ -303,7 +312,7 @@ describe('samples', () => {
   })
 
   it('D4: stores the pooled embedding tagged with the alpha that produced it', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'Apple')
     const sample = await addSample({
       projectId: project.id,
@@ -322,7 +331,7 @@ describe('samples', () => {
   it('D4: refuses a sample whose embedding was produced by a different backbone', async () => {
     // Silently mixing embeddings from two alphas inside one training run produces a model
     // that trains and then predicts nonsense, with nothing on screen to explain it.
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'Apple')
     await expect(
       addSample({
@@ -337,7 +346,7 @@ describe('samples', () => {
   })
 
   it('D4: changing the project alpha marks existing embeddings stale rather than deleting them', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'Apple')
     const sample = await addSample({
       projectId: project.id,
@@ -358,7 +367,7 @@ describe('samples', () => {
   })
 
   it('counts samples per class', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const a = await addClass(project.id, 'A')
     const b = await addClass(project.id, 'B')
     for (let i = 0; i < 3; i++) {
@@ -384,7 +393,7 @@ describe('samples', () => {
   })
 
   it('deletes a single sample without touching its siblings (FR-004)', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'A')
     const doomed = await addSample({
       projectId: project.id,
@@ -412,7 +421,7 @@ describe('samples', () => {
 
 describe('D7: a quota error mid-burst', () => {
   it('stops the burst, keeps every sample already written, and reports the true count', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'A')
 
     const inputs = Array.from({ length: 5 }, () => ({
@@ -449,7 +458,7 @@ describe('D7: a quota error mid-burst', () => {
   })
 
   it('reports every sample saved when nothing goes wrong', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'A')
     const result = await addSampleBurst(
       Array.from({ length: 4 }, () => ({
@@ -480,7 +489,7 @@ function runMetrics(finishedAt: string) {
 
 describe('models', () => {
   it('D5: listStaleTrainingModels returns records left mid-training', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await saveModel({ runId: 'interrupted', projectId: project.id, artifactKey: 'a', classOrder: [] })
     await saveModel({ runId: 'finished', projectId: project.id, artifactKey: 'b', classOrder: [] })
     await markModelReady('finished')
@@ -490,7 +499,7 @@ describe('models', () => {
   })
 
   it('D5: a record left in `training` is refused for inference (FR-050)', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await saveModel({ runId: 'interrupted', projectId: project.id, artifactKey: 'a', classOrder: [] })
     // `loadModelRecord` is the gate: an unfinished model must never reach the predictor,
     // because it would give a learner confident predictions from a half-trained network.
@@ -500,7 +509,7 @@ describe('models', () => {
   })
 
   it('marks a model failed', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await saveModel({ runId: 'r', projectId: project.id, artifactKey: 'a', classOrder: [] })
     await markModelFailed('r')
     expect((await db.models.get('r'))?.status).toBe('failed')
@@ -508,7 +517,7 @@ describe('models', () => {
   })
 
   it('keeps classOrder, which maps output index to class', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const a = await addClass(project.id, 'A')
     const b = await addClass(project.id, 'B')
     await saveModel({ runId: 'r', projectId: project.id, artifactKey: 'a', classOrder: [b.id, a.id] })
@@ -519,13 +528,13 @@ describe('models', () => {
   })
 
   it('starts every run with no metrics, because it has none until it finishes', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     await saveModel({ runId: 'r', projectId: project.id, artifactKey: 'a', classOrder: [] })
     expect((await db.models.get('r'))?.metrics).toBeNull()
   })
 
   it('D11: listFinishedRuns returns only ready runs that carry figures', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
 
     for (const runId of ['ready-with', 'ready-without', 'failed', 'still-training']) {
       await saveModel({ runId, projectId: project.id, artifactKey: runId, classOrder: [] })
@@ -541,7 +550,7 @@ describe('models', () => {
   })
 
   it('D11: returns finished runs newest first, so a comparison defaults sensibly', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     // Inserted oldest-last on purpose: sorting by insertion order would pass a test
     // that fed them in the expected sequence.
     for (const [runId, at] of [
@@ -561,8 +570,8 @@ describe('models', () => {
   })
 
   it('D11: scopes runs to their project', async () => {
-    const mine = await createProject('Mine', 'owner-a')
-    const other = await createProject('Other', 'owner-a')
+    const mine = await createProject('Mine')
+    const other = await createProject('Other')
     await saveModel({ runId: 'a', projectId: mine.id, artifactKey: 'a', classOrder: [] })
     await markModelReady('a', runMetrics('2026-01-01T10:00:00.000Z'))
     await saveModel({ runId: 'b', projectId: other.id, artifactKey: 'b', classOrder: [] })
@@ -572,7 +581,7 @@ describe('models', () => {
   })
 
   it('keeps the class NAME as it was at the time of the run (D2)', async () => {
-    const project = await createProject('P', 'owner-a')
+    const project = await createProject('P')
     const klass = await addClass(project.id, 'Cats')
     await saveModel({ runId: 'r', projectId: project.id, artifactKey: 'a', classOrder: [klass.id] })
     await markModelReady('r', {

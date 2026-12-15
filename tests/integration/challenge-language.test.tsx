@@ -30,7 +30,6 @@ vi.mock('@/features/lab/labStore', () => ({
   }),
 }))
 vi.mock('@/features/lab/useBackbone', () => ({ useBackbone: () => {} }))
-vi.mock('@/features/auth/session', () => ({ useOwnerId: () => null }))
 vi.mock('@/lib/db', () => ({ getProject: () => Promise.resolve({ id: 'project' }) }))
 vi.mock('@/features/cvLab/challenges', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/features/cvLab/challenges')>(),

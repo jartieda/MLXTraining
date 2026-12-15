@@ -10,9 +10,6 @@ import enTraining from '@/locales/en/training.json'
 import enTesting from '@/locales/en/testing.json'
 import enExplaining from '@/locales/en/explaining.json'
 import enResults from '@/locales/en/results.json'
-import enAuth from '@/locales/en/auth.json'
-import enClassroom from '@/locales/en/classroom.json'
-import enAdmin from '@/locales/en/admin.json'
 import enLlm from '@/locales/en/llm.json'
 import enCvlab from '@/locales/en/cvlab.json'
 import enHome from '@/locales/en/home.json'
@@ -24,9 +21,6 @@ import esTraining from '@/locales/es/training.json'
 import esTesting from '@/locales/es/testing.json'
 import esExplaining from '@/locales/es/explaining.json'
 import esResults from '@/locales/es/results.json'
-import esAuth from '@/locales/es/auth.json'
-import esClassroom from '@/locales/es/classroom.json'
-import esAdmin from '@/locales/es/admin.json'
 import esLlm from '@/locales/es/llm.json'
 import esCvlab from '@/locales/es/cvlab.json'
 import esHome from '@/locales/es/home.json'
@@ -60,9 +54,6 @@ export const EAGER_NAMESPACES = [
   'testing',
   'explaining',
   'results',
-  'auth',
-  'classroom',
-  'admin',
   'llm',
   'cvlab',
   'home',
@@ -84,9 +75,6 @@ export const resources = {
     testing: enTesting,
     explaining: enExplaining,
     results: enResults,
-    auth: enAuth,
-    classroom: enClassroom,
-    admin: enAdmin,
     llm: enLlm,
     cvlab: enCvlab,
     home: enHome,
@@ -99,9 +87,6 @@ export const resources = {
     testing: esTesting,
     explaining: esExplaining,
     results: esResults,
-    auth: esAuth,
-    classroom: esClassroom,
-    admin: esAdmin,
     llm: esLlm,
     cvlab: esCvlab,
     home: esHome,

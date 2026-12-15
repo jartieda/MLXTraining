@@ -143,10 +143,9 @@ export async function loadChallenge(
   manifest: ChallengeManifest,
   names: { readonly project: string; readonly classes: Readonly<Record<string, string>> },
   backbone: LoadedBackbone,
-  ownerId: string | null,
   onProgress: (progress: LoadProgress) => void,
 ): Promise<LoadedChallenge> {
-  const project = await db.createProject(names.project, ownerId)
+  const project = await db.createProject(names.project)
   rememberOrigin(project.id, challenge.id)
 
   const jobs: { classId: string; file: string }[] = []

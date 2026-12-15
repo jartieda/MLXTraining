@@ -4,7 +4,7 @@
     "intro": "Siete módulos. Construyes un modelo, aprendes a leer dónde está mirando y luego descubres dónde se equivoca y por qué. Cada uno te pide que escribas lo que has notado.",
     "overall": "Módulos terminados",
     "modulesDone": "{{done}} de {{total}}",
-    "anonymous": "No has iniciado sesión, así que puedes leerlo todo pero tus pasos y tus respuestas no se guardarán. Pide a tu educadora un nombre de usuaria y un código si quieres conservarlos.",
+    "storageFailed": "No se han podido guardar o cargar los datos de las lecciones en este dispositivo. Revisa el almacenamiento del navegador.",
     "moduleNumber": "Módulo {{number}} de {{total}}",
     "goalHeading": "Qué vas a aprender",
     "stepsHeading": "Haz esto en el laboratorio",
@@ -38,8 +38,8 @@
   "reflection": {
     "saving": "Guardando…",
     "saved": "Guardado",
-    "failed": "Eso no se ha guardado. Lo que escribiste sigue aquí: comprueba tu conexión.",
-    "notSaved": "No se está guardando, porque no has iniciado sesión.",
+    "failed": "Eso no se ha guardado. Lo que escribiste sigue aquí: revisa el almacenamiento del navegador.",
+    "notSaved": "Esta respuesta no se está guardando.",
     "remaining": "Quedan {{count}} caracteres"
   },
   "prerequisite": {

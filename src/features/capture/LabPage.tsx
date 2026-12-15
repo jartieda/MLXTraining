@@ -16,7 +16,6 @@ import { HeatmapView } from '@/features/explaining/HeatmapView'
 import { useLab } from '@/features/lab/labStore'
 import { useBackbone } from '@/features/lab/useBackbone'
 import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
-import { useOwnerId } from '@/features/auth/session'
 import * as db from '@/lib/db'
 import { CvChallengeGuide, CvChallenges } from '@/features/cvLab/CvChallenges'
 import { CvMissions } from '@/features/cvLab/CvMissions'
@@ -74,7 +73,6 @@ export function LabPage() {
   const [testResults, setTestResults] = useState<
     Record<string, { expectedClassId: string; correct: boolean }>
   >({})
-  const ownerId = useOwnerId()
 
   const {
     classes,
@@ -100,7 +98,7 @@ export function LabPage() {
 
   async function createFirstProject() {
     try {
-      const created = await db.createProject(draftName.trim(), ownerId)
+      const created = await db.createProject(draftName.trim())
       void navigate(`${CV_LAB_BASE}/${created.id}`)
     } catch (error) {
       if (error instanceof db.StorageError && error.code === 'INVALID_NAME') {
@@ -148,13 +146,13 @@ export function LabPage() {
     setChallengeProjectId(undefined)
     if (!challenge) return
     let live = true
-    void db.listProjects(ownerId).then((projects) => {
+    void db.listProjects().then((projects) => {
       if (live) setChallengeProjectId(projects.find((item) => challengeOfProject(item.id) === challenge.id)?.id ?? null)
     })
     return () => {
       live = false
     }
-  }, [challenge, ownerId])
+  }, [challenge])
 
   // «Herramientas» opens your latest own project, never one that came from a challenge.
   const activeProjectId =
@@ -248,7 +246,7 @@ export function LabPage() {
     setResolvingDefaultProject(true)
 
     void (async () => {
-      const projects = await db.listProjects(ownerId)
+      const projects = await db.listProjects()
       if (!live) return
       setDefaultProjectId(projects.find((item) => !challengeOfProject(item.id))?.id ?? null)
       setResolvingDefaultProject(false)
@@ -257,7 +255,7 @@ export function LabPage() {
     return () => {
       live = false
     }
-  }, [route.projectId, ownerId, tab])
+  }, [route.projectId, tab])
 
   useEffect(() => {
     if (!activeProjectId) {
@@ -267,9 +265,7 @@ export function LabPage() {
     let live = true
 
     void (async () => {
-      // D9: a project id arriving from a URL or a stale bookmark must not open
-      // another account's work on a shared device.
-      const owned = await db.getProject(activeProjectId, ownerId)
+      const owned = await db.getProject(activeProjectId)
       if (!live) return
       if (!owned) {
         setDenied(true)
@@ -282,7 +278,7 @@ export function LabPage() {
     return () => {
       live = false
     }
-  }, [activeProjectId, ownerId, openProject])
+  }, [activeProjectId, openProject])
 
   // Disposes the backbone and the model on leaving the lab. The store owns both,
   // and this is the only place their lifetime ends (R8).

@@ -4,7 +4,6 @@ import { TextLink } from '@/components/TextLink'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/Button'
 import { ProgressBar } from '@/components/ProgressBar'
-import { useOwnerId, useSession } from '@/features/auth/session'
 import { RunComparison } from '@/features/results/RunComparison'
 import * as db from '@/lib/db'
 import { MODULE_BY_ID, previousModule } from '@/content/lessons/modules'
@@ -48,9 +47,6 @@ const WHERE_ROUTE: Record<'lab' | 'projects' | 'results', string> = {
 
 export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
   const { t } = useTranslation(['lessons', 'common'])
-  const ownerId = useOwnerId()
-  const status = useSession((state) => state.status)
-
   const module = MODULE_BY_ID.get(moduleId)
 
   const [completed, setCompleted] = useState<readonly string[]>([])
@@ -59,10 +55,9 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
   const [runs, setRuns] = useState<readonly db.ModelRecord[]>([])
   const [loading, setLoading] = useState(true)
 
-  const canSave = ownerId !== null
+  const [storageFailed, setStorageFailed] = useState(false)
 
   useEffect(() => {
-    if (status === 'loading') return
     let live = true
 
     void (async () => {
@@ -70,9 +65,9 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
       // `LearningPath` and `Reflection`, so a dynamic import here split nothing and
       // only made Vite warn about it.
       const [caps, progress, reflections] = await Promise.all([
-        readCapabilities(ownerId),
-        canSave ? fetchProgress(ownerId) : Promise.resolve([]),
-        canSave ? fetchReflections(ownerId) : Promise.resolve([]),
+        readCapabilities(),
+        fetchProgress(),
+        fetchReflections(),
       ])
       if (!live) return
 
@@ -86,12 +81,18 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
         ),
       )
       setLoading(false)
-    })()
+    })().catch((error: unknown) => {
+      console.error('Could not load lesson data:', error)
+      if (live) {
+        setStorageFailed(true)
+        setLoading(false)
+      }
+    })
 
     return () => {
       live = false
     }
-  }, [moduleId, ownerId, canSave, status])
+  }, [moduleId])
 
   /**
    * FR-036 / T100 — the fairness module embeds US7's run comparison.
@@ -105,7 +106,7 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
     if (!showsComparison) return
     let live = true
     void (async () => {
-      const projects = await db.listProjects(ownerId)
+      const projects = await db.listProjects()
       const all: db.ModelRecord[] = []
       for (const project of projects) all.push(...(await db.listFinishedRuns(project.id)))
       if (live) setRuns(all)
@@ -113,31 +114,25 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
     return () => {
       live = false
     }
-  }, [showsComparison, ownerId, capabilities])
+  }, [showsComparison, capabilities])
 
   const toggleStep = useCallback(
     (slug: string) => {
-      setCompleted((current) => {
-        const next = current.includes(slug)
-          ? current.filter((entry) => entry !== slug)
-          : [...current, slug]
-        // Autosaved, with no button anywhere (FR-035). Fire and forget: a failed
-        // write must not undo the tick under her cursor, and the next tick retries
-        // the whole list anyway.
-        if (canSave && module) void saveProgress(ownerId, moduleId, next, module.steps.length)
-        return next
-      })
+      const next = completed.includes(slug)
+        ? completed.filter((entry) => entry !== slug)
+        : [...completed, slug]
+      setCompleted(next)
+      if (module) void saveProgress(moduleId, next, module.steps.length).then((ok) => setStorageFailed(!ok))
     },
-    [canSave, module, moduleId, ownerId],
+    [completed, module, moduleId],
   )
 
   const storeAnswer = useCallback(
     async (questionId: string, answer: string) => {
       setAnswers((current) => ({ ...current, [questionId]: answer }))
-      if (!canSave) return false
-      return saveReflection(ownerId, moduleId, questionId, answer)
+      return saveReflection(moduleId, questionId, answer)
     },
-    [canSave, moduleId, ownerId],
+    [moduleId],
   )
 
   if (!module) {
@@ -192,13 +187,7 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
         <p className="max-w-prose text-ink-muted">{t(`lessons:${key}.intro`)}</p>
       </header>
 
-      {/* An anonymous visitor may read every word; nothing is recorded. Said once,
-          plainly, rather than on every control. */}
-      {status !== 'loading' && !canSave ? (
-        <p className="rounded-lg border border-amber bg-surface p-4 text-sm" data-testid="lessons-anonymous">
-          {t('lessons:path.anonymous')}
-        </p>
-      ) : null}
+      {storageFailed ? <p role="alert">{t('lessons:path.storageFailed')}</p> : null}
 
       <section aria-labelledby="module-steps" className="flex flex-col gap-3">
         <h2 id="module-steps" className="font-display text-lg">
@@ -308,7 +297,7 @@ export function ModuleView({ moduleId }: { readonly moduleId: ModuleId }) {
             questionId={questionId}
             initialAnswer={answers[questionId] ?? ''}
             onSave={storeAnswer}
-            canSave={canSave}
+            canSave
           />
         ))}
       </section>

@@ -27,7 +27,7 @@ beforeEach(async () => {
   await db.db.delete()
   await db.db.open()
 
-  const project = await db.createProject('Fruit', null)
+  const project = await db.createProject('Fruit')
   projectId = project.id
   await useLab.getState().openProject(projectId)
 })

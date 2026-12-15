@@ -1,5 +1,10 @@
 # Feature Specification: Explainable AI Lab
 
+> Historical account, classroom and administration requirements in this document are superseded:
+> the application no longer has accounts or roles. Local projects and lessons are available to
+> everyone using the same browser profile; only consented questionnaire and project submissions
+> are sent to the Firestore API.
+
 **Feature Branch**: `001-xai-lab`
 
 **Created**: 2026-08-17

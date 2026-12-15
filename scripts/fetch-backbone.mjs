@@ -2,11 +2,7 @@
 /**
  * R1: self-host the MobileNet v1 backbone instead of fetching it from Google at runtime.
  *
- * Two reasons, both load-bearing:
- *   - R14's Content-Security-Policy limits connect-src to the Supabase project and no
- *     other origin, so a runtime fetch from storage.googleapis.com would be blocked.
- *     The CSP is a second, independent enforcement of Principle I.
- *   - A classroom with a poor connection should not depend on a third party being up.
+ * Self-hosting avoids a runtime dependency on a third-party host.
  *
  * Fetches the Layers ("layers-model") variant, NOT the graph model: gradcam needs to
  * slice the network with tf.model({inputs, outputs}), which cannot be done to a graph

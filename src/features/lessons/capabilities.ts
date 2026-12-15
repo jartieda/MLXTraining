@@ -33,8 +33,8 @@ export const NO_CAPABILITIES: Capabilities = {
   bestSamplesPerClass: 0,
 }
 
-export async function readCapabilities(ownerId: string | null): Promise<Capabilities> {
-  const projects = await db.listProjects(ownerId)
+export async function readCapabilities(): Promise<Capabilities> {
+  const projects = await db.listProjects()
   if (projects.length === 0) return NO_CAPABILITIES
 
   let twoClasses = false

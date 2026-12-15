@@ -30,11 +30,7 @@ const THEORY = ['whatIsAi', 'whatIsXai', 'whatIsBias', 'howToExplain', 'limits']
  * It also explains how the site works (the two labs share three tabs: tools,
  * challenges, missions), holds the XAI theory, and links to the labs and questionnaires.
  *
- * Its most important job is to send a visitor straight into the lab. FR-023 gives
- * an unauthenticated visitor the complete local experience, so a landing page
- * that led with "sign in" would put a wall in front of the one path that needs
- * none — and there is no sign-up to offer her either (FR-024), so a prominent
- * account prompt would be an invitation to look for a door that does not exist.
+ * Its most important job is to send a visitor straight into the local lab.
  */
 export function Landing() {
   const { t } = useTranslation(['common', 'projects', 'home'])

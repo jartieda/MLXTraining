@@ -14,10 +14,6 @@
     "labLlm": "Text",
     "questionnaires": "Questionnaires",
     "lessons": "Learning path",
-    "classroom": "Classroom",
-    "admin": "Administration",
-    "login": "Sign in",
-    "logout": "Sign out",
     "menu": "Menu",
     "closeMenu": "Close menu"
   },
@@ -66,13 +62,10 @@
     "generic": "That did not work. Nothing was lost — try again.",
     "offline": "You are offline. Projects already on this device still work; anything that needs the network will wait.",
     "notFound": "That page does not exist.",
-    "notFoundBody": "Check the address, or go back to your projects.",
-    "forbidden": "This part of the lab is not for your account.",
-    "forbiddenForRole": "Your account does not have access to this part of the lab. That is deliberate rather than a mistake.",
-    "forbiddenSignIn": "This part of the lab needs an account. Ask your educator for a username and a code."
+    "notFoundBody": "Check the address, or go back to your projects."
   },
   "privacy": {
-    "onDevice": "Your photos, your trained model and your heat maps stay on this device. They are never uploaded.",
+    "onDevice": "Your photos, your trained model and your heat maps stay on this device and are never uploaded. Anyone using this browser profile can access them.",
     "llmOnDevice": "Your prompts are processed on this device. They are never uploaded.",
     "shortOnDevice": "Stays on this device",
     "quizOnDevice": "Your answers are saved on this device."
@@ -82,12 +75,5 @@
     "required": "required",
     "dialogTitle": "Dialogue",
     "progress": "Progress: {{percent}}%"
-  },
-  "analytics": {
-    "title": "Visit analytics",
-    "notice": "May we count visits with Google Tag Manager? If you accept, Google receives data about your visit and may store cookies. The lab works the same if you refuse. If you are under age, ask an adult first.",
-    "accept": "Accept analytics",
-    "reject": "Reject analytics",
-    "settings": "Analytics preferences"
   }
 }

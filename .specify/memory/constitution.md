@@ -131,6 +131,11 @@ Downstream artifacts requiring update (per the amendment procedure below):
 
 # ML4G · Explainable AI Lab Constitution
 
+> Current architecture: the account, role, classroom and invitation requirements below are
+> superseded. The application is account-free; projects and lesson data stay in the browser,
+> and only explicitly consented questionnaire and project submissions go to the Firestore API.
+> Anyone using the same browser profile can access its local work.
+
 ## Core Principles
 
 ### I. Privacy First (NON-NEGOTIABLE)

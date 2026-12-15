@@ -4,7 +4,6 @@ import { Button } from '@/components/Button'
 import { LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { useLab } from '@/features/lab/labStore'
-import { useOwnerId } from '@/features/auth/session'
 import {
   CV_CHALLENGES,
   fetchManifest,
@@ -79,7 +78,6 @@ function ChallengeCard({
   readonly onLoaded: (challenge: CvChallenge) => void
 }) {
   const { t } = useTranslation('cvlab')
-  const ownerId = useOwnerId()
   const backbone = useLab((state) => state.backbone)
   const [progress, setProgress] = useState<LoadProgress | null>(null)
   const [failed, setFailed] = useState(false)
@@ -91,7 +89,7 @@ function ChallengeCard({
     setProgress({ done: 0, total: 1 })
     try {
       const classes = Object.fromEntries(challenge.classes.map((id) => [id, t(`${base}.classes.${id}`)]))
-      await loadChallenge(challenge, manifest, { project: t(`${base}.projectName`), classes }, backbone, ownerId, setProgress)
+      await loadChallenge(challenge, manifest, { project: t(`${base}.projectName`), classes }, backbone, setProgress)
       onLoaded(challenge)
     } catch (error) {
       console.warn('Challenge failed to load:', error)

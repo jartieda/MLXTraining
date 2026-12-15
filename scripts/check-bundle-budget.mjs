@@ -36,7 +36,6 @@ const BUDGET_BYTES = 200 * 1024
  */
 const MUST_BE_LAZY = [
   ['@tensorflow/tfjs', 'the ML runtime — 286 KB gzipped, needed only inside the lab'],
-  ['@supabase/supabase-js', 'the account client — an anonymous visitor never calls it (FR-023)'],
 ]
 
 function fail(message) {
@@ -109,11 +108,9 @@ const initialSource = parts
 for (const [module, why] of MUST_BE_LAZY) {
   // Markers are chosen to be library-specific class and error names, which survive
   // minification because they appear as strings. A bare package name would not do:
-  // "supabase" is legitimately in the entry as part of `VITE_SUPABASE_URL`, and
-  // matching it reported a false failure the first time this ran.
+  // matching a bare package name would not be reliable.
   const markers = {
     '@tensorflow/tfjs': /Tensor is disposed|backend_webgl|kernel_impls|tfjs-core/,
-    '@supabase/supabase-js': /GoTrueClient|PostgrestClient|SupabaseAuthClient|AuthApiError/,
   }[module]
 
   if (markers.test(initialSource)) {

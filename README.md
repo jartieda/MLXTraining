@@ -3,8 +3,7 @@
 A web app for the [Technovation](https://technovationchallenge.org/) program where 12–18 year olds
 learn how AI makes decisions. A learner captures photographs into named classes, trains a classifier **on her
 own device**, tests it live, and inspects two independent heat-map explanations of any prediction. A
-seven-module guided path turns those mechanics into a curriculum, and an educator dashboard makes it
-runnable as a workshop.
+seven-module guided path turns those mechanics into a curriculum.
 
 ## The one thing to understand before changing anything
 
@@ -16,10 +15,8 @@ Everything else follows from it:
 
 - Training, inference, Grad-CAM and occlusion all run in the browser. The only first-party API is
   the optional, write-only questionnaire service; it never receives images, models, or prompts.
-- Photographs, embeddings and weights live in IndexedDB. Supabase holds identity, classroom
-  membership, project *metadata*, aggregate figures, lesson progress and reflection text — never a
-  pixel and never a weight. Firestore holds questionnaire submissions only when a learner opts in
-  for that individual submission.
+- Photographs, embeddings, weights, lesson progress and reflections stay in the browser.
+  Firestore holds questionnaire and project submissions only when a learner opts in.
 - Questionnaire records can contain participant/group codes, country, birth year, answers, free text, and saved experiment
 summaries. LLM prompts are excluded. Codes and written responses are not guaranteed to be anonymous. The database has no
   read endpoint; its API identity can only create database records, direct client access is denied,
@@ -65,13 +62,7 @@ docker run --rm -p 8080:8080 \
 Open `http://localhost:8080`. This image contains both the Nginx frontend and the
 questionnaire API; Nginx proxies `/api/*` to the local Node.js process. For local
 questionnaire writes, provide Google Application Default Credentials to the container.
-Supabase is optional; when it is needed, pass the Vite
-variables at build time with `--build-arg VITE_SUPABASE_URL=...` and
-`--build-arg VITE_SUPABASE_ANON_KEY=...`. Vite embeds these values in the static bundle,
-so do not pass service-role credentials.
-
-The local labs and quiz results stored on the device work with no account and no Supabase
-configuration — that is FR-023, not a degraded mode. Signed-in features require Supabase.
+The labs, lessons and quiz results stored on the device work without an account.
 Questionnaire submissions are sent to the same-origin `/api` route only after consent. In the
 production container, Nginx forwards those requests to the Node.js API; local Vite development
 does not start that API, so questionnaire submissions remain on the device unless the API is
@@ -81,43 +72,13 @@ The initial questionnaire contains four optional self-assessment questions. The 
 questionnaire repeats them, followed by ten lesson questions at the selected basic or
 advanced level. Earlier saved attempts remain stored on the device.
 
-```bash
-npx supabase start                     # needs Docker
-cp .env.example .env.local             # then paste in the printed anon key
-npx supabase db reset                  # applies migrations and the seed
-```
+### Shared devices and earlier installations
 
-For a linked remote project, apply new schema migrations before deploying the frontend:
-
-```bash
-npx supabase link --project-ref <project-ref>
-npx supabase db push
-```
-
-The website build also needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never use the
-service-role key in the browser build.
-
-### There is no sign-up, so the seed is the only way in
-
-Nobody can register. An administrator invites educators, an educator invites her learners into a
-classroom she owns, and every invitation is a single-use expiring code redeemed by its holder — who
-sets her own password, so no educator ever learns a learner's.
-
-The first administrator is created by `supabase/seed.sql`, and the application exposes no path to
-create another. **Without the seed, the entire signed-in half of the product is unreachable.** That
-is the intended shape of the design rather than a gap in the fixtures.
-
-Seeded accounts all use the password `labpassword`:
-
-| Who | Signs in with |
-|---|---|
-| Administrator | `admin@example.org` |
-| Educator (owns "Year 9 — Wednesday") | `educator1@example.org` |
-| Learner "Comet" | `learner-l1` |
-
-A learner signs in with a **username**, an adult with an **email address**. The `@` is the whole
-discriminator — see `authIdentifierFor` in [`session.ts`](src/features/auth/session.ts) and R16 in
-[research.md](specs/001-xai-lab/research.md).
+All local projects, including projects previously associated with an account, are accessible to
+anyone using the same browser profile. Use separate browser profiles on shared devices. The
+IndexedDB migration preserves existing projects and photos and removes their former owner IDs.
+Lesson progress and reflections previously stored in the removed account service are not migrated;
+new progress and reflections stay in the browser. Clearing browser data deletes local work.
 
 ## Commands
 
@@ -128,15 +89,12 @@ discriminator — see `authIdentifierFor` in [`session.ts`](src/features/auth/se
 | `npm test` | Everything Vitest can run |
 | `npm run test:ml` | The ML core, in a node environment against fixed-seed fixtures |
 | `npm run test:i18n` | Every `en` key exists in `es`, with no orphans and no untranslated copies |
-| `npm run test:db` | The row-level-security policy contracts, against a real Postgres |
+| `npm run test:api` | The Firestore submission API |
 | `npm run test:e2e` | Playwright at 360×740 and 1440×900 |
 | `npm run test:a11y` | `axe` over the primary journey — zero violations, no allowlist |
 | `npm run test:network` | No image or model bytes leave the device, across the whole journey |
 | `npm run test:e2e:nowebgl` | The WASM fallback, exercised rather than configured |
 | `npm run check:bundle` | Initial route under 200 KB gzipped, and the heavy modules still lazy |
-
-`npm run test:db` and the signed-in e2e scenarios **skip** without a local Supabase. A skip is not a
-pass; they are merge-blocking in CI.
 
 ## Layout
 
@@ -146,11 +104,11 @@ src/
 ├── features/      One directory per user journey.
 ├── components/    Shared primitives. Button and TextLink own the 44 px touch floor.
 ├── content/       Lesson structure. Every word lives in src/locales/.
-├── lib/           supabase (client), db (Dexie), i18n, camera.
+├── lib/           db (Dexie), i18n, camera.
 ├── locales/       en and es. A missing key fails the build.
-└── routes/        Route table and the role gates.
+└── routes/        Route table.
 
-supabase/migrations/   Schema, SECURITY DEFINER functions, and the RLS policies.
+api/                   Consent-based questionnaire and project submissions.
 specs/001-xai-lab/     The specification, plan, research and task list this was built from.
 ```
 
@@ -163,8 +121,8 @@ This project was built spec-first, and the reasoning is committed rather than re
   success criteria. Every `FR-` and `SC-` reference in the code points here.
 - **[research.md](specs/001-xai-lab/research.md)** — sixteen decisions with their alternatives, so a
   contributor can tell a considered choice from an accident.
-- **[contracts/](specs/001-xai-lab/contracts/)** — the ML core's public surface, the IndexedDB
-  schema, and the RLS policies treated as contracts with their own test suite.
+- **[contracts/](specs/001-xai-lab/contracts/)** — historical design contracts. Account-related
+  requirements in older specifications are superseded by the local, account-free design.
 
 Source files carry the same references. A comment saying *why* is worth more here than anywhere,
 because the codebase is read and extended by students, mentors and volunteers rather than by a

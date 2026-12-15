@@ -1,5 +1,8 @@
 # Explainable AI Lab (Technovation): análisis y propuesta de mejoras
 
+> Documento histórico: las referencias al antiguo sistema de cuentas y a Supabase ya no
+> describen la aplicación actual. Consulta el README para la arquitectura vigente.
+
 Fecha: 2026-11-02 · Fuentes: póster JENUI «Evaluación de la necesidad de técnicas XAI en un proyecto de tecnología y emprendimiento juvenil», `spec_cvlab.md`, `spec_llmlab.md` y la web desplegada (analizada a partir de su bundle JS: rutas, textos ES/EN, módulos).
 
 ---

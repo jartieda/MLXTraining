@@ -5,10 +5,7 @@ import { Button } from './Button'
 /**
  * T014 — copy a value to the clipboard.
  *
- * Its one important use is handing over an invitation code (FR-026, T106): the code is
- * shown exactly once, so a silent copy failure means the educator loses it and has to
- * issue another. The failure path therefore says so and leaves the value selectable on
- * screen rather than reporting success it cannot verify.
+ * The failure path leaves the value selectable instead of reporting unverified success.
  *
  * `navigator.clipboard` is absent on insecure origins and in some in-app browsers, which
  * is why the absence is handled rather than assumed away.

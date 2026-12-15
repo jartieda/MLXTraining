@@ -2,34 +2,24 @@ import { Suspense, useEffect } from 'react'
 import { NavigationType, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { AnalyticsConsentNotice } from '@/features/analytics/AnalyticsConsentNotice'
 import { OfflineNotice } from '@/components/OfflineNotice'
-import { signOutSession, useSession } from '@/features/auth/session'
-import type { AccountRole } from '@/lib/database.types'
 import { LAB_CARD } from '@/features/lab/labStyles'
 
 interface NavItem {
   readonly to: string
   readonly labelKey: string
-  /** `null` means visible to everyone, including an anonymous visitor. */
-  readonly roles: readonly AccountRole[] | null
 }
 
 const NAV: readonly NavItem[] = [
-  // FR-023: the lab and projects are reachable with no account at all, and they
-  // come first because for an anonymous visitor they are the entire product.
-  { to: '/', labelKey: 'nav.home', roles: null },
-  { to: '/lab', labelKey: 'labNames.images', roles: null },
-  { to: '/lab-llm', labelKey: 'labNames.text', roles: null },
-  { to: '/questionnaires', labelKey: 'nav.questionnaires', roles: null },
-  { to: '/lessons', labelKey: 'nav.lessons', roles: ['learner', 'educator'] },
-  { to: '/classroom', labelKey: 'nav.classroom', roles: ['educator'] },
-  { to: '/admin', labelKey: 'nav.admin', roles: ['administrator'] },
+  { to: '/', labelKey: 'nav.home' },
+  { to: '/lab', labelKey: 'labNames.images' },
+  { to: '/lab-llm', labelKey: 'labNames.text' },
+  { to: '/questionnaires', labelKey: 'nav.questionnaires' },
+  { to: '/lessons', labelKey: 'nav.lessons' },
 ]
 
 export function AppShell() {
   const { t } = useTranslation('common')
-  const { status, account } = useSession()
   const { pathname, search, hash } = useLocation()
   const navigationType = useNavigationType()
 
@@ -39,15 +29,6 @@ export function AppShell() {
   const footerPrivacyKey = ['/quiz', '/questionnaires', '/project-xai'].includes(pathname)
     ? 'privacy.quizOnDevice'
     : pathname.startsWith('/lab-llm') ? 'privacy.llmOnDevice' : 'privacy.onDevice'
-
-  const visible = NAV.filter((item) => {
-    if (item.roles === null) {
-      // An administrator reaches no lab, lesson or classroom-content route at all
-      // (FR-055), so even the universally-visible items are hidden from her.
-      return account?.role !== 'administrator'
-    }
-    return account ? item.roles.includes(account.role) : false
-  })
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-ink">
@@ -75,7 +56,7 @@ export function AppShell() {
           <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <nav aria-label={t('nav.label')}>
               <ul className="flex list-none flex-wrap items-center gap-1 p-0">
-                {visible.map((item) => (
+                {NAV.map((item) => (
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
@@ -94,29 +75,9 @@ export function AppShell() {
               </ul>
             </nav>
 
-            {status === 'signed-in' && account ? (
-              // `shrink-0`: the identity and sign-out control is the one thing in
-              // this row that must never be the part that gets clipped.
-              <div className="flex shrink-0 items-center gap-2">
-                {/* Her alias, never her username (FR-025). The username is not even
-                    readable through `profiles`, so there is nothing else to show. */}
-                <span className="text-sm text-ink-muted">
-                  {account.displayName ?? account.alias}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void signOutSession()}
-                  className="flex min-h-touch items-center rounded px-3 text-sm font-medium text-blue-ink"
-                >
-                  {t('nav.logout')}
-                </button>
-              </div>
-            ) : null}
           </div>
         </div>
       </header>
-
-      <AnalyticsConsentNotice />
 
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {/* Lazy-loaded routes keep TensorFlow.js and the lesson content out of the

@@ -4,8 +4,6 @@ import { Button } from '@/components/Button'
 import { LAB_ACTION } from '@/features/lab/labStyles'
 import { ProgressBar } from '@/components/ProgressBar'
 import { useLab, trainReadiness, DEFAULT_SETTINGS } from '@/features/lab/labStore'
-import { useOwnerId } from '@/features/auth/session'
-import { recordTrainingRun } from './remoteRuns'
 import * as db from '@/lib/db'
 import { trainClassifier } from '@/ml/train'
 import { evaluate } from '@/ml/metrics'
@@ -45,7 +43,6 @@ export function TrainPanel() {
     resetProgress,
   } = useLab()
 
-  const ownerId = useOwnerId()
   const abortRef = useRef<AbortController | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -98,8 +95,6 @@ export function TrainPanel() {
     setProgress({ phase: 'preparing', epoch: 0, totalEpochs: settings.epochs, elapsedMs: null })
 
     const startedAt = performance.now()
-    // Generated up front so the local `models` record and the remote
-    // `training_runs` row share one id (data-model.md).
     const runId = crypto.randomUUID()
 
     try {
@@ -153,9 +148,7 @@ export function TrainPanel() {
 
       const result = evaluate(trained, embeddings, labels, classes.length, embeddingSize)
 
-      // T089 / FR-010. The figures are recorded LOCALLY and unconditionally, then
-      // remotely only if she has an account — in that order, because FR-023 gives
-      // an anonymous visitor the whole lab and run comparison is part of it.
+      // Run comparison uses figures stored locally.
       const metrics: db.RunMetrics = {
         perClass: result.perClass.map((entry) => ({
           classId: classes[entry.classIndex]?.id ?? String(entry.classIndex),
@@ -181,13 +174,6 @@ export function TrainPanel() {
 
       setModel(trained, runId)
       setEvaluation(result)
-
-      if (ownerId) {
-        // Not awaited into the training path, and a failure is not surfaced as one:
-        // the work is safe on her device either way, and a school connection that
-        // drops must not make a successful run look like a failed one.
-        void recordTrainingRun(projectId, runId, metrics)
-      }
 
       setProgress({
         phase: 'done',

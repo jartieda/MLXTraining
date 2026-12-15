@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Meter } from '@/components/Meter'
-import { useOwnerId, useSession } from '@/features/auth/session'
 import { LESSON_MODULES } from '@/content/lessons/modules'
 import { moduleKey } from '@/content/lessons/schema'
 import { fetchProgress, type ModuleProgress } from './progress'
@@ -25,24 +24,21 @@ import { fetchProgress, type ModuleProgress } from './progress'
 
 export function LearningPath() {
   const { t } = useTranslation(['lessons', 'common'])
-  const ownerId = useOwnerId()
-  const status = useSession((state) => state.status)
-
   const [progress, setProgress] = useState<readonly ModuleProgress[]>([])
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (status === 'loading' || ownerId === null) {
-      setProgress([])
-      return
-    }
     let live = true
-    void fetchProgress(ownerId).then((loaded) => {
+    void fetchProgress().then((loaded) => {
       if (live) setProgress(loaded)
+    }).catch((error: unknown) => {
+      console.error('Could not load lesson progress:', error)
+      if (live) setFailed(true)
     })
     return () => {
       live = false
     }
-  }, [ownerId, status])
+  }, [])
 
   const byModule = new Map(progress.map((entry) => [entry.moduleId, entry]))
   const finished = LESSON_MODULES.filter(
@@ -56,11 +52,7 @@ export function LearningPath() {
         <p className="max-w-prose text-ink-muted">{t('lessons:path.intro')}</p>
       </header>
 
-      {status !== 'loading' && ownerId === null ? (
-        <p className="rounded-lg border border-amber bg-surface p-4 text-sm" data-testid="path-anonymous">
-          {t('lessons:path.anonymous')}
-        </p>
-      ) : (
+      {failed ? <p role="alert">{t('lessons:path.storageFailed')}</p> : (
         <Meter
           label={t('lessons:path.overall')}
           value={finished / LESSON_MODULES.length}

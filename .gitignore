@@ -43,10 +43,6 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Supabase local dev
-supabase/.temp/
-supabase/.branches/
-
 # Model / dataset artifacts (must never be committed - see constitution: Privacy First)
 *.bin
 datasets/

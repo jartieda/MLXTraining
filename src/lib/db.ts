@@ -6,8 +6,7 @@ import Dexie, { type EntityTable } from 'dexie'
  * This module holds everything the constitution forbids from leaving the device:
  * samples, embeddings, trained weights and generated explanations. Its contract is as
  * much a privacy boundary as a persistence layer, so **D10** is absolute: nothing here
- * may send data anywhere. There is no `fetch`, no `XMLHttpRequest`, and no Supabase
- * import in this file, and the import-boundary lint rule fails the build if one appears.
+ * may send data anywhere. There is no `fetch` or `XMLHttpRequest` in this file.
  *
  * The second thing to know before changing anything: this is the **only copy** of a
  * learner's work. Nothing is backed up — that is the privacy design, not an omission — so
@@ -24,8 +23,6 @@ export type ExplanationParams = Readonly<Record<string, number | string>>
 export interface Project {
   id: string
   name: string
-  /** `null` for an anonymous session (FR-023). */
-  ownerId: string | null
   createdAt: string
   updatedAt: string
   activeRunId: string | null
@@ -78,8 +75,6 @@ export interface RunClassMetric {
  * from a skewed run and a rebalanced one would stop working for exactly the
  * learner most likely to be using a shared classroom machine with no account.
  *
- * The remote `training_runs` row for a signed-in learner is a copy of this, keyed
- * by the same `runId`, holding numbers and names and nothing else.
  */
 export interface RunMetrics {
   readonly perClass: readonly RunClassMetric[]
@@ -208,6 +203,20 @@ class LabDatabase extends Dexie {
             record.metrics ??= null
           })
       })
+
+    this.version(3)
+      .stores({
+        projects: 'id, updatedAt',
+        classes: 'id, projectId, [projectId+order]',
+        samples: 'id, projectId, classId, [projectId+classId], capturedAt',
+        models: 'runId, projectId, status',
+        explanations: 'id, runId, [runId+frameHash+classId+method], computedAt',
+      })
+      .upgrade(async (transaction) => {
+        await transaction.table('projects').toCollection().modify((project: { ownerId?: string | null }) => {
+          delete project.ownerId
+        })
+      })
   }
 }
 
@@ -230,7 +239,7 @@ function nameKey(name: string): string {
 
 // ───────────────────────────────────────────────────────────── projects
 
-export async function createProject(name: string, ownerId: string | null): Promise<Project> {
+export async function createProject(name: string): Promise<Project> {
   const trimmed = name.trim()
   if (trimmed.length < 1 || trimmed.length > 60) {
     throw new StorageError(
@@ -243,7 +252,6 @@ export async function createProject(name: string, ownerId: string | null): Promi
   const project: Project = {
     id: uuid(),
     name: trimmed,
-    ownerId,
     createdAt: timestamp,
     updatedAt: timestamp,
     activeRunId: null,
@@ -253,27 +261,15 @@ export async function createProject(name: string, ownerId: string | null): Promi
   return project
 }
 
-/**
- * D9: every read is scoped to the current session's owner.
- *
- * Shared devices are the norm in schools, so this is a real privacy requirement rather
- * than a theoretical one — without it, a learner signing in after her classmate on the
- * same Chromebook sees that classmate's projects. `null` means the anonymous session, and
- * an anonymous session sees only anonymous work.
- */
-export async function listProjects(ownerId: string | null): Promise<Project[]> {
+/** All projects in this browser profile are accessible without an account. */
+export async function listProjects(): Promise<Project[]> {
   const all = await db.projects.toArray()
   return all
-    .filter((project) => project.ownerId === ownerId)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
-export async function getProject(id: string, ownerId: string | null): Promise<Project | undefined> {
-  const project = await db.projects.get(id)
-  if (!project) return undefined
-  // D9 again, and deliberately at the single-record level too: a project id reaching the
-  // router from a stale bookmark must not open another account's work.
-  return project.ownerId === ownerId ? project : undefined
+export async function getProject(id: string): Promise<Project | undefined> {
+  return db.projects.get(id)
 }
 
 export async function renameProject(id: string, name: string): Promise<void> {

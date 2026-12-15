@@ -104,7 +104,6 @@ describe('challenge test predictions', () => {
       { classes: {} },
       { project: 'Reto', classes: { negative: 'Sin grieta', positive: 'Con grieta' } },
       {} as LoadedBackbone,
-      null,
       () => {},
     )
     const classes = await db.listClasses(loaded.projectId)

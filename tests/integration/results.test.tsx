@@ -443,7 +443,6 @@ describe('the figures survive a reload (Scenario 7.1)', () => {
       project: {
         id: 'p1',
         name: 'Shapes',
-        ownerId: null,
         createdAt: '2026-01-01T09:00:00.000Z',
         updatedAt: '2026-01-01T10:00:00.000Z',
         activeRunId: 'r1',
@@ -489,23 +488,13 @@ describe('export file naming (T088)', () => {
 })
 
 describe('the offline notice (T122, Edge Cases)', () => {
-  it('reassures a signed-in learner, and stays silent for an anonymous one', async () => {
+  it('reassures the learner when offline', async () => {
     const { OfflineNotice } = await import('@/components/OfflineNotice')
-    const { useSession } = await import('@/features/auth/session')
 
     // Driven by `navigator.onLine`, read on first render so a learner who opens the
     // lab already offline sees it on the first paint rather than after a transition.
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 
-    useSession.setState({ status: 'anonymous', account: null })
-    const anonymous = renderWithProviders(<OfflineNotice />)
-    expect(screen.queryByTestId('offline-notice')).toBeNull()
-    anonymous.unmount()
-
-    useSession.setState({
-      status: 'signed-in',
-      account: { id: 'l1', alias: 'Comet', role: 'learner', displayName: null, classroomId: 'c1' },
-    })
     renderWithProviders(<OfflineNotice />)
 
     const notice = screen.getByTestId('offline-notice')
