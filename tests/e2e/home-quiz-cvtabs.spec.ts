@@ -266,13 +266,10 @@ test.describe('learning questionnaire', () => {
     await result.getByRole('button', { name: /copiar código|copy code/i }).click()
     expect(await page.evaluate(() => sessionStorage.getItem('copiedQuizCode'))).toBe(await code.innerText())
     await expect(result.getByRole('heading', { name: /elige un laboratorio|choose a lab/i })).toBeVisible()
-    const resultSections = await result.locator(':scope > *').allTextContents()
-    const downloads = resultSections.findIndex((text) => /descargar respuestas|download answers/i.test(text))
-    const research = resultSections.findIndex((text) => /enviar a google cloud|send to google cloud/i.test(text))
-    const labs = resultSections.findIndex((text) => /elige un laboratorio|choose a lab/i.test(text))
-    expect(downloads).toBeGreaterThanOrEqual(0)
-    expect(research).toBeGreaterThan(downloads)
-    expect(labs).toBeGreaterThan(research)
+    await expect(result.getByText(/descargar respuestas|download answers/i)).toHaveCount(0)
+    await expect(result.getByRole('button', {
+      name: /descargar resultado|download result|descargar \(json\)|download \(json\)/i,
+    })).toHaveCount(0)
     const cvLab = result.locator('a[href="/lab"]')
     await expect(cvLab).toHaveAttribute('href', '/lab')
     await cvLab.click()
@@ -305,12 +302,11 @@ test.describe('learning questionnaire', () => {
     await expect(page.getByRole('status')).toContainText(/2 de 4|2 of 4/)
     await resultButton(page).click()
     await expect(page.getByTestId('quiz-done')).toBeVisible()
+    await expect(page.getByRole('button', {
+      name: /descargar resultado|download result|descargar \(json\)|download \(json\)/i,
+    })).toHaveCount(0)
     const llmLab = page.getByTestId('quiz-done').locator('a[href="/lab-llm"]')
     await expect(llmLab).toHaveAttribute('href', '/lab-llm')
-    await page.getByText(/descargar respuestas|download answers/i, { exact: true }).click()
-    const download = page.waitForEvent('download')
-    await page.getByRole('button', { name: /descargar resultado|download result/i }).click()
-    expect((await download).suggestedFilename()).toBe('cuestionario-AB12-pre.csv')
     await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()
     const year = page.getByRole('spinbutton', { name: /año de nacimiento|birth year/i })
     await expect(year).toBeVisible()
@@ -382,6 +378,9 @@ test.describe('learning questionnaire', () => {
       for (let step = 0; step < 2; step++) await nextQuestionBlock(page).click()
       await resultButton(page).click()
       await expect(page.getByTestId('quiz-score')).toHaveText(/1 de 10|1 of 10/)
+      await expect(page.getByRole('button', {
+        name: /descargar resultado|download result|descargar \(json\)|download \(json\)/i,
+      })).toHaveCount(0)
       await page.getByText(/revisar mis respuestas|review my answers/i).click()
       await expect(page.getByTestId('quiz-done').locator('ol li')).toHaveCount(10)
       await page.getByText(/enviar a google cloud \(opcional\)|send to google cloud \(optional\)/i).click()

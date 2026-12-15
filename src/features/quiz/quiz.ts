@@ -3,7 +3,7 @@
  * and gives feedback on the lesson questions.
  * The optional cloud submission includes the full attempt only after explicit consent.
  *
- * Bump QUIZ_VERSION whenever an item, an option or the correct answer changes, so files
+ * Bump QUIZ_VERSION whenever an item, an option or the correct answer changes, so attempts
  * from different versions are never pooled by mistake.
  */
 
@@ -44,8 +44,6 @@ const LEGACY_QUIZ_ITEMS: readonly QuizItem[] = [
 export const QUIZ_ITEMS: readonly QuizItem[] = LEGACY_QUIZ_ITEMS.slice(0, 10).map((item) =>
   item.id === 'q4' ? { ...item, topic: 'cv' } : item,
 )
-
-const CHECK_IN_ITEMS = LEGACY_QUIZ_ITEMS.filter(({ id }) => ['q2', 'q6', 'q9'].includes(id))
 
 /** Balance the visible position of correct answers without changing stored answer IDs. */
 export function orderedChoices(item: QuizItem, index: number): readonly Choice[] {
@@ -189,98 +187,6 @@ export function loadAttempts(): QuizAttempt[] {
 
 export function saveAttempt(attempt: QuizAttempt): void {
   localStorage.setItem(KEY, JSON.stringify([...loadAttempts(), attempt]))
-}
-
-// ── Export ─────────────────────────────────────────────────────────────────
-
-function csvCell(value: string | number | null): string {
-  if (value === null) return ''
-  const text = String(value)
-  return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-/**
- * One row per attempt, wide format: ready for a spreadsheet, R or SPSS. Each item has
- * the chosen option and a 0/1 correctness column (empty when blank; 0 for «No lo sé»).
- */
-export function attemptsToCsv(attempts: readonly QuizAttempt[]): string {
-  const hasLegacyConfidence = attempts.some((attempt) =>
-    Object.values(attempt.confidence ?? {}).some(
-      (value) => value === 1 || value === 2 || value === 3,
-    ),
-  )
-  const hasLegacyOpenAnswers = attempts.some((attempt) =>
-    Object.values(attempt.openAnswers ?? {}).some(
-      (value) => typeof value === 'string' && value.length > 0,
-    ),
-  )
-  const hasCheckIn = attempts.some((attempt) => attempt.checkIn !== undefined)
-  const header = [
-    'version',
-    'participant',
-    'group',
-    'phase',
-    'quiz_type',
-    'language',
-    'started_at',
-    'finished_at',
-    'duration_s',
-    ...LEGACY_QUIZ_ITEMS.flatMap((item) => [`${item.id}_answer`, `${item.id}_correct`]),
-    'score',
-    'idk_count',
-    'blank_count',
-    ...(hasLegacyConfidence ? LEGACY_QUIZ_ITEMS.map((item) => `${item.id}_confidence`) : []),
-    ...LIKERT_ITEMS.map((item) => `${item.id}${item.reversed ? '_reversed' : ''}`),
-    'open_answer',
-    ...(hasCheckIn ? CHECK_IN_ITEMS.map((item) => `pre_${item.id}_answer`) : []),
-    ...(hasLegacyOpenAnswers ? ['open_xai', 'open_bias'] : []),
-  ]
-  const rows = attempts.map((attempt) => {
-    const quizType = attempt.quizType ?? 'basic'
-    const score = attempt.phase === 'post' ? scoreAttempt(attempt.answers, quizType, attempt.version) : null
-    const duration = Math.round(
-      (Date.parse(attempt.finishedAt) - Date.parse(attempt.startedAt)) / 1000,
-    )
-    return [
-      attempt.version,
-      attempt.participant,
-      attempt.group,
-      attempt.phase,
-      quizType,
-      attempt.language,
-      attempt.startedAt,
-      attempt.finishedAt,
-      Number.isFinite(duration) ? duration : null,
-      ...(quizType === 'advanced' ? LEGACY_ADVANCED_QUIZ_ITEMS : LEGACY_QUIZ_ITEMS).flatMap((item) => {
-        const answer = attempt.answers[item.id] ?? null
-        return [answer, answer === null ? null : answer === item.correct ? 1 : 0]
-      }),
-      score?.correct ?? null,
-      score?.idk ?? null,
-      score?.blank ?? null,
-      ...(hasLegacyConfidence
-        ? LEGACY_QUIZ_ITEMS.map((item) => attempt.confidence?.[item.id] ?? null)
-        : []),
-      ...LIKERT_ITEMS.map((item) => attempt.likert[item.id] ?? null),
-      attempt.openAnswer,
-      ...(hasCheckIn ? CHECK_IN_ITEMS.map((item) => attempt.checkIn?.[item.id] ?? null) : []),
-      ...(hasLegacyOpenAnswers
-        ? [attempt.openAnswers?.xai ?? '', attempt.openAnswers?.bias ?? '']
-        : []),
-    ]
-  })
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
-}
-
-export function attemptFileName(
-  attempts: readonly QuizAttempt[],
-  extension: 'csv' | 'json',
-): string {
-  const first = attempts.length === 1 ? attempts[0] : undefined
-  const stem = first
-    ? `cuestionario-${first.participant || 'anonimo'}-${first.phase}`
-    : 'cuestionarios'
-  return `${stem}.${extension}`
 }
 
 export function downloadText(content: string, fileName: string, type: string): void {

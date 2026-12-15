@@ -5,6 +5,8 @@ import { stripControlTokens } from './models'
 import { cleanTurns, REPETITION_PENALTY, TOP_K } from './generation'
 
 const MAX_CACHED_POSITIONS = 64
+/** Alternatives kept per position; callers ask for fewer (`TOP_K` by default). */
+const STORED_ALTERNATIVES = 10
 
 type Tokenizer = Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>
 type CausalLm = Awaited<ReturnType<typeof AutoModelForCausalLM.from_pretrained>>
@@ -51,10 +53,10 @@ export function createRawEngine(
     for (let i = 0; i < vocabularySize; i++) {
       const value = data[offset + i] ?? -Infinity
       sum += Math.exp(value - max)
-      if (best.length < TOP_K || value > (best[best.length - 1]?.value ?? -Infinity)) {
+      if (best.length < STORED_ALTERNATIVES || value > (best[best.length - 1]?.value ?? -Infinity)) {
         best.push({ id: i, value })
         best.sort((a, b) => b.value - a.value)
-        if (best.length > TOP_K) best.pop()
+        if (best.length > STORED_ALTERNATIVES) best.pop()
       }
     }
     const logSum = Math.log(sum)
@@ -107,9 +109,9 @@ export function createRawEngine(
     return (encoded.input_ids.tolist()[0] ?? []).map(Number)
   }
 
-  async function alternativesFor(ids: readonly number[]) {
+  async function alternativesFor(ids: readonly number[], limit = TOP_K) {
     const { top } = await advanceTo(ids)
-    return top.map(({ id, logprob }) => ({
+    return top.slice(0, Math.min(limit, STORED_ALTERNATIVES)).map(({ id, logprob }) => ({
       id,
       token: tokenizer.decode([id], { clean_up_tokenization_spaces: false }),
       logprob,
@@ -134,8 +136,17 @@ export function createRawEngine(
       return alternativesFor(encode(`${prompt}${assistantPrefix}`, false))
     },
     // Special tokens on: Llama and Gemma expect their BOS token at the start; Qwen has none.
-    nextTokens(text, continuation) {
-      return alternativesFor([...encode(text, true), ...continuation])
+    nextTokens(text, continuation, limit) {
+      return alternativesFor([...encode(text, true), ...continuation], limit)
+    },
+    // Without special tokens: the learner sees their own text split up, not the BOS marker.
+    tokenize(text) {
+      return Promise.resolve(
+        encode(text, false).map(id => ({
+          id,
+          token: tokenizer.decode([id], { clean_up_tokenization_spaces: false }),
+        })),
+      )
     },
     async generate(messages, maxTokens, options) {
       const temperature = options?.temperature ?? 0

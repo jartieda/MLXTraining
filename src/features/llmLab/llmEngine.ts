@@ -4,6 +4,12 @@ import type { ModelTokenAlternative } from './wordCompletion'
 
 export type LlmBackend = 'gpu' | 'cpu'
 
+/** One token of a text: its vocabulary id and the text it stands for. */
+export interface TokenPiece {
+  readonly id: number
+  readonly token: string
+}
+
 export interface ChatTurn {
   readonly role: 'system' | 'user' | 'assistant'
   readonly content: string
@@ -29,7 +35,14 @@ export interface LlmEngine {
    * Next-token alternatives for raw text: no chat template, the text is continued exactly as
    * written, after the token ids in `continuation` (which previous calls returned).
    */
-  nextTokens(text: string, continuation: readonly number[], signal?: AbortSignal): Promise<readonly ModelTokenAlternative[]>
+  nextTokens(
+    text: string,
+    continuation: readonly number[],
+    signal?: AbortSignal,
+    limit?: number,
+  ): Promise<readonly ModelTokenAlternative[]>
+  /** The tokens the model's tokenizer splits `text` into, without special tokens. */
+  tokenize(text: string, signal?: AbortSignal): Promise<readonly TokenPiece[]>
   /**
    * Generate a reply (greedy, at most `maxTokens` new tokens) for a conversation. Aborting
    * `signal` drops the request if it is still queued, or stops it mid-generation and
@@ -56,7 +69,8 @@ export class LlmAbortedError extends Error {
 export interface RawLlmEngine {
   readonly backend: LlmBackend
   nextTokenAlternatives(userMessage: string, assistantPrefix?: string): Promise<readonly ModelTokenAlternative[]>
-  nextTokens(text: string, continuation: readonly number[]): Promise<readonly ModelTokenAlternative[]>
+  nextTokens(text: string, continuation: readonly number[], limit?: number): Promise<readonly ModelTokenAlternative[]>
+  tokenize(text: string): Promise<readonly TokenPiece[]>
   generate(messages: readonly ChatTurn[], maxTokens: number, options?: LlmGenerationOptions): Promise<string>
   /** Stop the generation in progress, if any; it then resolves early with partial text. */
   interrupt(): void
@@ -144,7 +158,9 @@ export function serialize(engine: RawLlmEngine): LlmEngine {
     backend: engine.backend,
     nextTokenAlternatives: (userMessage, assistantPrefix, signal) =>
       enqueue(() => engine.nextTokenAlternatives(userMessage, assistantPrefix), signal),
-    nextTokens: (text, continuation, signal) => enqueue(() => engine.nextTokens(text, continuation), signal),
+    nextTokens: (text, continuation, signal, limit) =>
+      enqueue(() => engine.nextTokens(text, continuation, limit), signal),
+    tokenize: (text, signal) => enqueue(() => engine.tokenize(text), signal),
     generate: (messages, maxTokens, signal, options) =>
       enqueue(() => engine.generate(messages, maxTokens, options), signal),
     unload: () => engine.unload(),

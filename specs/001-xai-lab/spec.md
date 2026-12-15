@@ -27,7 +27,7 @@
 - Q: How are the two labs organised, so the site reads as one product? → A: Both the Lab CV and the Lab LLM have the same three tabs: «Herramientas» (the instruments, used with the learner's own data), «Retos» (prepared cases with a hidden trap) and «Misiones» (a guided path with a task and a question for thinking each). Panels stay mounted, so switching tab never discards work.
 - Q: What are the Lab CV's challenges, and where do their photos come from? → A: Three prepared photo sets — «¿Husky o lobo?» (background shortcut), «Muchos perros, pocos gatos» (imbalance) and «¿Perro o pollo?» (appearance and context shortcuts). The photos are supplied by the project team under a licence suitable for class use, placed in `public/datasets/<challenge>/` and listed in its `manifest.json`; none are bundled or downloaded by the application. Until they are in place, the challenge says so.
 - Q: What does the home page contain? → A: How the site works (five steps: starting quiz, theory, labs, project, final quiz, plus what each tab is for), the XAI theory (how a model learns, what XAI is, what a bias is, how a decision is explained, the limits of explanations), the «Tu proyecto y la XAI» questions and the way into the learning questionnaire. It is not specific to any programme.
-- Q: How are learning outcomes measured for research? → A: With a questionnaire taken twice, before using the labs (pre) and at the end (post), with the same items in the same order. Results stay on the device and are collected as a downloaded file (CSV, also JSON) that the learner hands in; nothing is sent to a server and no account is needed. The learner is identified only by an anonymous code given by the teacher.
+- Q: How are learning outcomes measured for research? → A: With a questionnaire taken twice, before using the labs (pre) and at the end (post), with the same items in the same order. Results stay on the device and are not downloadable as files. A learner may optionally submit a result to the research service after giving consent; no account is needed. The learner is identified only by an anonymous code given by the teacher.
 - Q: When does a learner see the correct answers? → A: Only after the post attempt, so that the pre attempt does not teach the answers.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -215,21 +215,20 @@ A learner opens the Lab CV and sees three tabs, the same as in the Lab LLM: «He
 
 ### User Story 11 - Learn the theory, connect it to my project, and show what I learned (Priority: P11)
 
-A learner arrives at the home page. It tells her how the site works in five steps, and the first step sends her to the questionnaire «¿Qué he aprendido?». She enters the code her teacher gave her, chooses «Antes de usar los laboratorios», answers twelve multiple-choice questions — choosing «No lo sé» where she does not know rather than guessing — four agreement statements and one open question, and downloads her result to hand in. She reads the theory on the home page, works through the labs, and answers the six «Tu proyecto y la XAI» questions about the app she is building. At the end she takes the questionnaire again as «Después», sees her score and the correct answer to each question, and downloads the second file. Her teacher collects both files and compares them.
+A learner arrives at the home page. It tells her how the site works in five steps, and the first step sends her to the questionnaire «¿Qué he aprendido?». She enters the code her teacher gave her, chooses «Antes de usar los laboratorios», answers twelve multiple-choice questions — choosing «No lo sé» where she does not know rather than guessing — four agreement statements and one open question. She reads the theory on the home page, works through the labs, and answers the six «Tu proyecto y la XAI» questions about the app she is building. At the end she takes the questionnaire again as «Después» and sees her score and the correct answer to each question. Her questionnaire attempts remain on the device rather than being downloaded as files.
 
 **Why this priority**: It gives the site a front door that explains it, ties the labs to the learner's own project, and produces evidence of learning that a researcher can analyse. It depends on the labs existing but on nothing about accounts.
 
-**Independent Test**: Testable entirely without an account: read the home page, fill in and download the project questions, complete a pre and a post attempt with the same code, and open both CSV files in a spreadsheet.
+**Independent Test**: Testable entirely without an account: read the home page, fill in and download the project questions, complete a pre and a post attempt with the same code, and confirm the questionnaire results are not offered as downloads.
 
 **Acceptance Scenarios**:
 
 1. **Given** the home page, **When** a visitor reads it, **Then** it explains the five steps, what each lab tab is for, and the XAI theory (how a model learns, XAI, bias, ways of explaining, limits), without referring to any particular programme.
 2. **Given** the «Tu proyecto y la XAI» questions, **When** the learner writes answers and reloads, **Then** they are still there, and «Descargar mis respuestas» saves them as a text file.
 3. **Given** the questionnaire, **When** the learner types a code with spaces, accents or symbols, **Then** it is reduced to upper-case letters, digits and dashes, so no name slips in by accident.
-4. **Given** a pre attempt, **When** the learner finishes, **Then** she can download her result and is not shown the correct answers.
-5. **Given** a post attempt, **When** the learner finishes, **Then** she sees her score and the correct answer with a short explanation for each item, and can download her result.
-6. **Given** a downloaded CSV, **When** it is opened in a spreadsheet application, **Then** it holds one row with the questionnaire version, code, group, phase, language, start and finish times, duration, each item's chosen answer and a 0/1 correctness column, the score, the counts of «No lo sé» and blank items, the four agreement answers and the open answer, with accents intact.
-7. **Given** several learners on one shared device, **When** the teacher opens «Para el profesorado», **Then** she can download all attempts saved on that device in one CSV, and delete them after a confirmation.
+4. **Given** a pre attempt, **When** the learner finishes, **Then** she is not shown the correct answers and the result is not offered as a file download.
+5. **Given** a post attempt, **When** the learner finishes, **Then** she sees her score and the correct answer with a short explanation for each item, and the result is not offered as a file download.
+6. **Given** completed attempts, **When** they are stored on the device, **Then** they remain available to the questionnaire flow but no CSV or JSON download is offered.
 
 ---
 
@@ -256,7 +255,7 @@ A learner arrives at the home page. It tells her how the site works in five step
 
 - **Challenge photos missing or partly missing**: a challenge without its photos says so and cannot be loaded; a photo that fails to download or decode is skipped and counted, and the rest of the challenge still loads.
 - **Same participant code twice in one phase**: both attempts are kept and both carry their own timestamps; deduplication is the analysis's decision, not the application's.
-- **Questionnaire on a shared device**: attempts from several learners accumulate on the device until the teacher deletes them; each learner's own download contains only her attempt.
+- **Questionnaire on a shared device**: attempts from several learners accumulate on the device until the teacher deletes them; no attempt is offered as a file download.
 - **Learner closes the page mid-questionnaire**: nothing is saved; an attempt exists only once she presses «Terminar».
 
 ## Requirements *(mandatory)*
@@ -349,7 +348,7 @@ A learner arrives at the home page. It tells her how the site works in five step
 - **FR-065**: The application MUST offer a learning questionnaire with the same items in the same order for a pre and a post attempt, a «No lo sé» option on every multiple-choice item, agreement items on a 1–5 scale and one open question, all available without an account.
 - **FR-066**: The questionnaire MUST identify a learner only by an anonymous code restricted to letters, digits and dashes, and MUST NOT ask for a name or any other personal data.
 - **FR-067**: The questionnaire MUST NOT show correct answers after a pre attempt, and MUST show the score and the correct answers after a post attempt.
-- **FR-068**: Questionnaire results MUST stay on the device and leave it only as a file the learner or teacher downloads (CSV with one row per attempt, and JSON); every record MUST carry the questionnaire version, so that results from different versions are never pooled by mistake.
+- **FR-068**: Questionnaire results MUST stay on the device and MUST NOT be offered as downloadable CSV or JSON files. A result may be submitted to the research service only after explicit consent, and every record MUST carry the questionnaire version.
 
 **Cross-cutting**
 
@@ -382,7 +381,7 @@ A learner arrives at the home page. It tells her how the site works in five step
 - **Challenge**: A prepared photo set for the Lab CV with a hidden trap — its classes, training photos and test photos, listed in a manifest beside the photos. Loading it creates an ordinary project; which project came from which challenge is remembered on the device.
 - **Mission (Lab CV)**: A step of the guided path inside the Lab CV, with the learner's completion mark and written answer, kept on the device.
 - **Project Questions**: The learner's answers to the six «Tu proyecto y la XAI» questions, kept on the device and downloadable as text.
-- **Questionnaire Attempt**: One completed pass of the learning questionnaire — questionnaire version, anonymous participant code, optional group code, phase (pre or post), language, start and finish times, the chosen option per item, agreement answers and the open answer. Kept on the device; leaves it only as a downloaded file.
+- **Questionnaire Attempt**: One completed pass of the learning questionnaire — questionnaire version, anonymous participant code, optional group code, phase (pre or post), language, start and finish times, the chosen option per item, agreement answers and the open answer. Kept on the device; optionally submitted to the research service only after explicit consent, never downloaded as a file.
 
 ## Success Criteria *(mandatory)*
 

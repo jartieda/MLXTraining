@@ -9,8 +9,7 @@ import { LAB_ACTION, LAB_CARD, LAB_HEADING } from '@/features/lab/labStyles'
 import { getCountryOptions } from './countries'
 import { QuizSubmissionError, submitQuizToCloud, type QuizSubmissionFailure } from './remoteQuiz'
 import {
-  attemptFileName, attemptsToCsv, ADVANCED_QUIZ_ITEMS,
-  downloadText, IDK, LIKERT_ITEMS, LIKERT_SCALE, loadAttempts, MIN_BIRTH_YEAR, normalizeCode, orderedChoices,
+  ADVANCED_QUIZ_ITEMS, IDK, LIKERT_ITEMS, LIKERT_SCALE, loadAttempts, MIN_BIRTH_YEAR, normalizeCode, orderedChoices,
   QUIZ_ITEMS, QUIZ_VERSION, saveAttempt, scoreAttempt, toQuizCloudSubmission,
   type Choice, type QuizAttempt, type QuizPhase, type QuizType,
 } from './quiz'
@@ -361,17 +360,6 @@ function QuizDone({ attempt }: { readonly attempt: QuizAttempt }) {
           </details>
         </>
       ) : null}
-      <details className="rounded border border-border-subtle p-3 text-sm">
-        <summary className="cursor-pointer font-medium">{t('quiz.downloads')}</summary>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Button variant="secondary" onClick={() => {
-            downloadText(attemptsToCsv([attempt]), attemptFileName([attempt], 'csv'), 'text/csv;charset=utf-8')
-          }}>{t('quiz.downloadCsv')}</Button>
-          <Button variant="secondary" onClick={() => {
-            downloadText(JSON.stringify(attempt, null, 2), attemptFileName([attempt], 'json'), 'application/json')
-          }}>{t('quiz.downloadJson')}</Button>
-        </div>
-      </details>
       <ResearchSubmission attempt={attempt} />
       {!post ? (
         <section className="flex flex-col gap-2">

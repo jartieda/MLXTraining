@@ -505,6 +505,41 @@
     "stopped": "Stopped. Generated answers are kept.",
     "failed": "Not all answers could be generated. Any answers already generated are kept."
   },
+  "journey": {
+    "title": "How a model thinks: from text to the next token",
+    "intro": "Follow two steps of what the model does with your text. Every number comes from the model you loaded.",
+    "stepsLabel": "Walkthrough steps",
+    "steps": {
+      "tokens": {
+        "name": "Tokens",
+        "what": "The model does not read letters or words: it splits the text into pieces called tokens and works with their ID numbers. A word can be one token or several."
+      },
+      "predict": {
+        "name": "Prediction",
+        "what": "Given those tokens, the model scores every possible next token. Pick one and watch the probabilities change: this is how an answer is written, one token at a time."
+      }
+    },
+    "example": "The capital of France is",
+    "textLabel": "Starting text",
+    "realBadge": "Real data.",
+    "realNote": "Tokens and probabilities come from {{model}}, not from a prepared example.",
+    "tokenize": "Split into tokens",
+    "tokensLabel": "Text split into {{count}} tokens",
+    "tokenCount_one": "{{count}} token for {{chars}} characters. Dots (·) mark spaces and the number below is the token's ID.",
+    "tokenCount_other": "{{count}} tokens for {{chars}} characters. Dots (·) mark spaces and the number below is the token's ID.",
+    "predict": "Predict the next token",
+    "predictAgain": "Predict again",
+    "reset": "Start over",
+    "pickHint": "Press a token to add it to the text and ask the model again.",
+    "pick": "Add “{{token}}” ({{percent}})",
+    "rest": "All other tokens",
+    "truth": "Likely does not mean true: probability measures which continuation fits the model, not whether it is correct.",
+    "stale": "You changed the text or the model. Run the step again to update the result.",
+    "stopped": "Stopped.",
+    "failed": "The model could not complete this step. Try again.",
+    "back": "Back",
+    "next": "Next"
+  },
   "labTabs": {
     "challengesIntro": "Ready-made challenges: tricky questions to see how the model reasons, whether one word changes its mind, whether it has biases or makes things up."
   }

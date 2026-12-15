@@ -27,7 +27,9 @@ self.onmessage = async ({ data }: MessageEvent<OnnxRequest>) => {
       ? await engine.generate(...data.args)
       : data.type === 'rawTokens'
         ? await engine.nextTokens(...data.args)
-        : await engine.nextTokenAlternatives(...data.args)
+        : data.type === 'tokenize'
+          ? await engine.tokenize(...data.args)
+          : await engine.nextTokenAlternatives(...data.args)
     self.postMessage({ result })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

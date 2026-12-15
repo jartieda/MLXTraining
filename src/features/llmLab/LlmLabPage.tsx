@@ -13,6 +13,7 @@ import { ReasoningChat } from './ReasoningChat'
 import { ComparePanel } from './compare/ComparePanel'
 import { WordLens } from './compare/WordLens'
 import { RepeatPanel } from './compare/RepeatPanel'
+import { TokenJourney } from './journey/TokenJourney'
 import { LlmMissions } from './missions/LlmMissions'
 import type { MissionTarget } from './missions/missions'
 import { LAB_TABS, LLM_LAB_BASE, labTabPath, parseLabRoute, type LabTab } from '@/features/lab/labRoutes'
@@ -131,6 +132,7 @@ export function LlmLabPage() {
   const [compareRunning, setCompareRunning] = useState(false)
   const [lensRunning, setLensRunning] = useState(false)
   const [repeatRunning, setRepeatRunning] = useState(false)
+  const [journeyRunning, setJourneyRunning] = useState(false)
   const [presetRequest, setPresetRequest] = useState<{ id: string } | null>(null)
 
   useEffect(() => {
@@ -352,7 +354,7 @@ export function LlmLabPage() {
 
   const shownModel = (pendingDownload ?? attempt)?.model ?? request.model
   const modelName = LAB_MODELS[shownModel].displayName
-  const modelControlsLocked = isProcessingPrompt || compareRunning || lensRunning || repeatRunning
+  const modelControlsLocked = isProcessingPrompt || compareRunning || lensRunning || repeatRunning || journeyRunning
   function reload(model: ModelId) {
     setRequest((current) => ({ model, nonce: current.nonce + 1 }))
   }
@@ -639,6 +641,13 @@ export function LlmLabPage() {
           </section>
 
           <div className="flex flex-col gap-4">
+            <TokenJourney
+              engine={engine}
+              loadingModel={loadingModel}
+              modelName={modelName}
+              onRunningChange={setJourneyRunning}
+              actionStatus={actionStatus}
+            />
             <WordLens
               engine={engine}
               loadingModel={loadingModel}

@@ -505,6 +505,41 @@
     "stopped": "Proceso detenido. Se conservan las respuestas generadas.",
     "failed": "No se pudieron generar todas las respuestas. Se conservan las respuestas ya obtenidas."
   },
+  "journey": {
+    "title": "Cómo piensa un modelo: del texto al siguiente token",
+    "intro": "Sigue dos pasos de lo que hace el modelo con tu texto. Todos los números salen del modelo que has cargado.",
+    "stepsLabel": "Pasos del recorrido",
+    "steps": {
+      "tokens": {
+        "name": "Tokens",
+        "what": "El modelo no lee letras ni palabras: parte el texto en trozos llamados tokens y trabaja con su número de identificación. Una palabra puede ser un token o varios."
+      },
+      "predict": {
+        "name": "Predicción",
+        "what": "Con esos tokens, el modelo da una probabilidad a cada token posible como continuación. Elige uno y verás cómo cambian las probabilidades: así se escribe una respuesta, token a token."
+      }
+    },
+    "example": "La capital de Francia es",
+    "textLabel": "Texto de partida",
+    "realBadge": "Datos reales.",
+    "realNote": "Tokens y probabilidades vienen de {{model}}, no son un ejemplo preparado.",
+    "tokenize": "Dividir en tokens",
+    "tokensLabel": "Texto dividido en {{count}} tokens",
+    "tokenCount_one": "{{count}} token para {{chars}} caracteres. Los puntos (·) marcan los espacios y el número de debajo es el identificador del token.",
+    "tokenCount_other": "{{count}} tokens para {{chars}} caracteres. Los puntos (·) marcan los espacios y el número de debajo es el identificador del token.",
+    "predict": "Predecir el siguiente token",
+    "predictAgain": "Volver a predecir",
+    "reset": "Empezar de nuevo",
+    "pickHint": "Pulsa un token para añadirlo al texto y volver a preguntar al modelo.",
+    "pick": "Añadir «{{token}}» ({{percent}})",
+    "rest": "Todos los demás tokens",
+    "truth": "Probable no significa cierto: la probabilidad mide qué continuación encaja con el modelo, no si es verdad.",
+    "stale": "Has cambiado el texto o el modelo. Vuelve a ejecutar el paso para actualizar el resultado.",
+    "stopped": "Proceso detenido.",
+    "failed": "El modelo no pudo completar este paso. Inténtalo de nuevo.",
+    "back": "Anterior",
+    "next": "Siguiente"
+  },
   "labTabs": {
     "challengesIntro": "Retos preparados: preguntas con trampa para ver cómo razona el modelo, si cambia de opinión por una palabra, si tiene sesgos o si se inventa cosas."
   }

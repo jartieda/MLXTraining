@@ -70,11 +70,12 @@ variables at build time with `--build-arg VITE_SUPABASE_URL=...` and
 `--build-arg VITE_SUPABASE_ANON_KEY=...`. Vite embeds these values in the static bundle,
 so do not pass service-role credentials.
 
-The local labs and downloadable quiz results work with no account and no Supabase configuration —
-that is FR-023, not a degraded mode. Signed-in features require Supabase. Questionnaire submissions
-are sent to the same-origin `/api` route only after consent. In the production container, Nginx
-forwards those requests to the Node.js API; local Vite development does not start that API, so
-questionnaire submissions remain on the device unless the API is configured separately.
+The local labs and quiz results stored on the device work with no account and no Supabase
+configuration — that is FR-023, not a degraded mode. Signed-in features require Supabase.
+Questionnaire submissions are sent to the same-origin `/api` route only after consent. In the
+production container, Nginx forwards those requests to the Node.js API; local Vite development
+does not start that API, so questionnaire submissions remain on the device unless the API is
+configured separately.
 
 The initial questionnaire contains four optional self-assessment questions. The final
 questionnaire repeats them, followed by ten lesson questions at the selected basic or

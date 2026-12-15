@@ -393,14 +393,14 @@ from any administration screen.
 - [X] T144 [P] [US10] `src/features/cvLab/missions.ts` and `CvMissions.tsx` — six missions with task, question, completion mark and «Ir a…», kept in localStorage (FR-063)
 - [X] T145 [US11] `src/routes/Landing.tsx` — how the site works (five steps, the three tabs), questionnaire call-out, the two lab cards, XAI theory in five folded sections, then storage and privacy (FR-064)
 - [X] T146 [P] [US11] `src/features/quiz/ProjectQuestions.tsx` — the six «Tu proyecto y la XAI» questions, kept in localStorage, downloadable as Markdown (FR-064)
-- [X] T147 [US11] `src/features/quiz/quiz.ts` — `QUIZ_VERSION`, 12 multiple-choice items with «No lo sé», 4 agreement items (one reversed), scoring, anonymous code normalisation, local storage, wide CSV export with a BOM (FR-065, FR-066, FR-068)
-- [X] T148 [US11] `src/features/quiz/QuizPage.tsx` at `/quiz` — code, group and phase; items; answers hidden after pre, score and explanations after post; per-attempt CSV/JSON download; «Para el profesorado» with download-all and confirmed delete (FR-065–FR-068)
+- [X] T147 [US11] `src/features/quiz/quiz.ts` — `QUIZ_VERSION`, 12 multiple-choice items with «No lo sé», 4 agreement items (one reversed), scoring, anonymous code normalisation and local storage; questionnaire attempts are not exported (FR-065, FR-066, FR-068)
+- [X] T148 [US11] `src/features/quiz/QuizPage.tsx` at `/quiz` — code, group and phase; items; answers hidden after pre and score and explanations after post; no questionnaire file downloads; «Para el profesorado» with confirmed delete (FR-065–FR-068)
 - [X] T149 [P] `src/locales/{en,es}/cvlab.json` and `home.json`, registered in `src/lib/i18n.ts`; programme-neutral wording for ages 14+
 
 ### Tests
 
-- [X] T150 [P] `tests/unit/quiz.test.ts` — scoring with «No lo sé» and blanks, code normalisation, CSV columns and quoting, file names
-- [X] T151 [P] `tests/e2e/home-quiz-cvtabs.spec.ts` — home theory and project answers surviving a reload and downloading; pre attempt without answers and post attempt with score, both downloading; teacher count; Lab CV tabs, missing-photos state and mission persistence and navigation
+- [X] T150 [P] `tests/unit/quiz.test.ts` — scoring with «No lo sé» and blanks, code normalisation and submission validation
+- [X] T151 [P] `tests/e2e/home-quiz-cvtabs.spec.ts` — home theory and project answers surviving a reload and downloading; pre and post attempts without questionnaire file downloads; Lab CV tabs, missing-photos state and mission persistence and navigation
 
 ### Open
 

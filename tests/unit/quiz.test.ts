@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  attemptFileName,
-  attemptsToCsv,
   ADVANCED_QUIZ_ITEMS,
   IDK,
   normalizeCode,
@@ -61,34 +59,10 @@ describe('learning questionnaire', () => {
     expect(displayed.every((choices) => choices.at(-1) === IDK)).toBe(true)
   })
 
-  it('preserves legacy check-in answers in exports and submissions', () => {
+  it('preserves legacy check-in answers in submissions', () => {
     const initial = attempt({ checkIn: { q2: 'b', q6: 'b', q9: IDK } })
-    const csv = attemptsToCsv([initial])
-    expect(csv).toContain('pre_q2_answer,pre_q6_answer,pre_q9_answer')
-    expect(csv.trim()).toContain(',b,b,idk')
     expect(toQuizCloudSubmission(initial, 'ES', true, 2012).answers).toEqual({})
     expect(toQuizCloudSubmission(initial, 'ES', true, 2012)).toHaveProperty('checkIn', initial.checkIn)
-  })
-
-  it('preserves scores and answers from older twelve-question attempts in mixed exports', () => {
-    const old = attempt({
-      version: '2026-11-v5',
-      phase: 'post',
-      answers: { q1: 'b', q11: 'b', q12: 'b' },
-      openAnswer: '',
-    })
-    const current = attempt({ phase: 'post', answers: { q1: 'b' }, likert: { l1: 5 }, openAnswer: '' })
-    const [header, oldRow, currentRow] = attemptsToCsv([old, current]).trim().split('\r\n')
-    const columns = header!.split(',')
-    const oldValues = oldRow!.split(',')
-    const currentValues = currentRow!.split(',')
-    expect(oldValues[columns.indexOf('score')]).toBe('3')
-    expect(oldValues[columns.indexOf('blank_count')]).toBe('9')
-    expect(oldValues[columns.indexOf('q12_correct')]).toBe('1')
-    expect(currentValues[columns.indexOf('score')]).toBe('1')
-    expect(currentValues[columns.indexOf('blank_count')]).toBe('9')
-    expect(currentValues[columns.indexOf('q12_answer')]).toBe('')
-    expect(currentValues[columns.indexOf('l1')]).toBe('5')
   })
 
   it('keeps the previous ten-question version scored out of ten', () => {
@@ -152,57 +126,4 @@ describe('learning questionnaire', () => {
     )
   })
 
-  it('exports one wide CSV row per attempt, with correctness columns and quoted text', () => {
-    const csv = attemptsToCsv([
-      attempt({
-        quizType: 'advanced',
-        phase: 'post',
-        answers: { q1: 'b', q2: IDK },
-        confidence: { q1: 3, q2: 1 },
-        openAnswers: { xai: 'XAI explica decisiones', bias: 'Compararía grupos' },
-      }),
-    ])
-    const [header, row] = csv.trim().split('\r\n')
-    const columns = header!.split(',')
-    expect(columns.slice(0, 9)).toEqual([
-      'version',
-      'participant',
-      'group',
-      'phase',
-      'quiz_type',
-      'language',
-      'started_at',
-      'finished_at',
-      'duration_s',
-    ])
-    expect(columns).toContain('q12_correct')
-    expect(columns).toContain('q1_confidence')
-    expect(columns).toContain('l3_reversed')
-    expect(columns).toContain('open_xai')
-    expect(row).toContain('advanced')
-    expect(row).toContain(',XAI explica decisiones,Compararía grupos')
-    expect(row).toContain('"Sirve para ""entender"", creo"')
-  })
-
-  it('exports the initial open answer without assigning a multiple-choice score', () => {
-    const [header, row] = attemptsToCsv([
-      attempt({ openAnswer: 'Sé qué significa XAI', likert: { l1: 4 } }),
-    ])
-      .trim()
-      .split('\r\n')
-    const columns = header!.split(',')
-    const values = row!.split(',')
-
-    expect(values[columns.indexOf('score')]).toBe('')
-    expect(values[columns.indexOf('q1_correct')]).toBe('')
-    expect(values[columns.indexOf('l1')]).toBe('4')
-    expect(columns).not.toContain('q1_confidence')
-    expect(columns).not.toContain('open_xai')
-    expect(row).toContain('Sé qué significa XAI')
-  })
-
-  it('names a single attempt’s file after its code and phase', () => {
-    expect(attemptFileName([attempt({ phase: 'post' })], 'csv')).toBe('cuestionario-A-01-post.csv')
-    expect(attemptFileName([attempt(), attempt()], 'csv')).toBe('cuestionarios.csv')
-  })
 })

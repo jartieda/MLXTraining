@@ -85,7 +85,7 @@ export const router = createBrowserRouter([
       { path: 'bench-llm', element: <LlmBench /> },
       { path: 'questionnaires', element: <LearnerRoute>{<Questionnaires />}</LearnerRoute> },
       { path: 'project-xai', element: <LearnerRoute>{<ProjectQuestions />}</LearnerRoute> },
-      // Initial and final questionnaires. No account: the downloaded file is the result.
+      // Initial and final questionnaires. No account is needed to save results on device.
       { path: 'quiz', element: <LearnerRoute>{<Quiz />}</LearnerRoute> },
 
       { path: 'lessons', element: <LearnerRoute>{<Lessons />}</LearnerRoute> },
