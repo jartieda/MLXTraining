@@ -1,15 +1,47 @@
 # Feature Specification: Explainable AI Lab
 
-> Historical account, classroom and administration requirements in this document are superseded:
-> the application no longer has accounts or roles. Local projects and lessons are available to
-> everyone using the same browser profile; only consented questionnaire and project submissions
-> are sent to the Firestore API.
+## Current specification: anonymous local laboratory
+
+The application has no login, accounts, roles, classrooms, invitations, administration or account
+backend. The visible laboratory names are **Lab de imágenes / Image Lab** and **Lab de texto / Text
+Lab**. Both remain available without registration.
+
+### Scenarios and acceptance criteria
+
+1. A visitor creates, trains and tests an image project and returns in the same browser profile:
+   projects, images, models, run metrics and lesson progress remain available without signing in.
+   Anyone using that profile can access this local work; it is not isolated by person.
+2. Opening a database from the former account-based application preserves projects and image blobs
+   while removing their owner association. Previously remote lesson progress is not migrated.
+3. The learning questionnaire saves drafts and completed attempts locally. The initial questionnaire
+   contains four self-assessments; the final repeats them and adds ten basic or advanced questions.
+   Participant codes are anonymous identifiers, not accounts; an initial code may be generated.
+4. No questionnaire responses are downloadable as CSV or JSON. The project card can still be
+   downloaded as Markdown, including mission reflections and saved experiment summaries.
+5. Initial and final questionnaire attempts, and the project card with mission reflections and
+   experiment summaries, may be submitted to the Firestore write API only after explicit consent.
+   Quiz submissions require country and birth year. A failed submission is reported and does not
+   erase local work. No images, model weights or LLM prompt fields are submitted.
+6. Inference and experiment storage are local. The text lab may download model files from remote
+   model hosts; local inference does not imply the application makes no external connections.
+
+See [local storage](./contracts/storage.md), [data model](./data-model.md), and
+[Firestore questionnaires](../003-firestore-questionnaires/spec.md) for the corresponding contracts.
+Free-text answers can contain identifying information; anonymous access does not guarantee their
+anonymity.
+
+## Historical specification and educational requirements
+
+The remainder preserves the original educational specification as historical context. Its account,
+role, classroom, invitation, administration, remote progress and old questionnaire requirements
+are superseded by the current specification above; they are not current requirements or roadmap.
+Other educational goals remain applicable where they do not conflict with the current specification.
 
 **Feature Branch**: `001-xai-lab`
 
 **Created**: 2026-08-17
 
-**Status**: Draft — amended 2026-08-17 for constitution v3.1.0 (invitation-only accounts); amended 2026-11-12 for the shared lab structure, the home page theory and the learning questionnaire (US10, US11)
+**Status**: Current architecture amended above; historical requirements below.
 
 **Input**: User description: "A web app for the Technovation program where participants learn Explainable AI, in the spirit of Machine Learning for Kids and Teachable Machine. Learners capture images into several classes, fine-tune an image model on those captures, and test the model while seeing a heat map that explains the prediction. Accounts are created by invitation — an administrator invites educators, an educator invites her learners into a classroom — with a guided learning path and an educator dashboard. Training runs on the learner's own device."
 

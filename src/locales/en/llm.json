@@ -507,7 +507,7 @@
   },
   "journey": {
     "title": "How a model thinks: from text to the next token",
-    "intro": "Follow two steps of what the model does with your text. Every number comes from the model you loaded.",
+    "intro": "Follow three steps of what the model does with your text. Every number comes from the model you loaded.",
     "stepsLabel": "Walkthrough steps",
     "steps": {
       "tokens": {
@@ -517,9 +517,13 @@
       "predict": {
         "name": "Prediction",
         "what": "Given those tokens, the model scores every possible next token. Pick one and watch the probabilities change: this is how an answer is written, one token at a time."
+      },
+      "sample": {
+        "name": "Sampling",
+        "what": "The model does not have to pick the most likely token every time: it can draw one at random. These three settings change each token's odds. Move them and draw a few times."
       }
     },
-    "example": "The capital of France is",
+    "example": "One, two, three,",
     "textLabel": "Starting text",
     "realBadge": "Real data.",
     "realNote": "Tokens and probabilities come from {{model}}, not from a prepared example.",
@@ -538,7 +542,24 @@
     "stopped": "Stopped.",
     "failed": "The model could not complete this step. Try again.",
     "back": "Back",
-    "next": "Next"
+    "next": "Next",
+    "sliders": {
+      "temperature": {
+        "name": "Temperature",
+        "hint": "Low: the first one almost always wins. High: odds even out."
+      },
+      "topK": {
+        "name": "Top-K",
+        "hint": "Only the K most likely tokens enter the draw."
+      },
+      "topP": {
+        "name": "Top-P",
+        "hint": "Only the first ones, until they add up to P, enter."
+      }
+    },
+    "discarded": "out of the draw",
+    "draw": "Draw the next token",
+    "approximation": "Approximation: the draw is computed over these {{count}} tokens only, not the model's whole vocabulary."
   },
   "labTabs": {
     "challengesIntro": "Ready-made challenges: tricky questions to see how the model reasons, whether one word changes its mind, whether it has biases or makes things up."

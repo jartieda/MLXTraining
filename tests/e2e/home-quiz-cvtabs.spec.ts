@@ -40,19 +40,19 @@ test.describe('home page', () => {
   test('shows the next step and one language selector on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/')
-    const start = page.getByRole('link', { name: /empezar el recorrido|start the learning path/i })
+    const learningPath = page.getByRole('region', { name: /tu recorrido|your learning path/i })
+    const start = learningPath.getByRole('link', { name: /cuestionario inicial|initial quiz/i })
     await expect(start).toBeInViewport()
     await expect(start).toHaveAttribute('href', '/quiz?phase=pre')
     await expect(page.getByRole('combobox', { name: /idioma|language/i })).toHaveCount(1)
     const navigation = page.getByRole('navigation')
     await expect(navigation.getByRole('link', { name: /cuestionarios|questionnaires/i })).toBeInViewport()
-    const learningPath = page.getByRole('region', { name: /tu recorrido|your learning path/i })
     await expect(learningPath.getByRole('link')).toHaveCount(4)
-    const labs = page.getByRole('region', { name: /explorar laboratorios|explore labs/i })
-    await expect(labs.getByRole('heading', { name: /lab imágenes|image lab/i })).toBeVisible()
-    await expect(labs.getByRole('heading', { name: /lab texto|text lab/i })).toBeVisible()
-    await expect(labs.getByRole('link', { name: /ir al laboratorio de llms|go to the llm lab/i })).toHaveAttribute('href', '/lab-llm')
-    await labs.getByRole('link', { name: /ir al laboratorio de cv|go to the cv lab/i }).click()
+    const labs = page.getByRole('region', { name: /ver los labs|see the labs/i })
+    await expect(labs.getByRole('heading', { name: /lab de imágenes|image lab/i })).toBeVisible()
+    await expect(labs.getByRole('heading', { name: /lab de texto|text lab/i })).toBeVisible()
+    await expect(labs.getByRole('link', { name: /lab de texto|text lab/i })).toHaveAttribute('href', '/lab-llm')
+    await labs.getByRole('link', { name: /lab de imágenes|image lab/i }).click()
     await expect(page.getByRole('tab', { name: /herramientas|tools/i })).toHaveAttribute('aria-selected', 'true')
   })
 
@@ -400,10 +400,10 @@ test.describe('learning questionnaire', () => {
   }
 })
 
-test.describe('Lab CV tabs', () => {
+test.describe('Image Lab tabs', () => {
   test('tools, challenges and missions show the prepared challenge photos', async ({ page }) => {
     await page.goto('/lab')
-    await expect(page.getByRole('heading', { level: 1, name: 'Lab CV' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /lab de imágenes|image lab/i })).toBeVisible()
     await expect(page.locator('#main header').first().locator('img')).toHaveAttribute(
       'src',
       '/icons/lab-cv-search.png',
@@ -465,10 +465,10 @@ test.describe('Lab CV tabs', () => {
     await page.goto('/lab/challenges/pneumonia')
     const challenge = page.getByRole('tabpanel', { name: /retos|challenges/i })
     await expect(challenge.getByText(/qué zonas de la radiografía|which areas of the x-ray/i)).toBeVisible()
-    await expect(challenge.getByRole('button', { name: /^(prueba|test) \d+$/i })).toHaveCount(8)
-    await expect(challenge.getByRole('button', { name: /^(prueba|test) 4$/i }).locator('img'))
+    await expect(challenge.getByRole('button', { name: /^(prueba|test) \d+\b/i })).toHaveCount(8)
+    await expect(challenge.getByRole('button', { name: /^(prueba|test) 4\b/i }).locator('img'))
       .toHaveAttribute('src', /TEST_SANA_NORMAL2-IM-0110-0001\.jpg$/)
-    await expect(challenge.getByRole('navigation', { name: /ruta de navegación|breadcrumb/i })).toContainText('Lab CV')
+    await expect(challenge.getByRole('navigation', { name: /ruta de navegación|breadcrumb/i })).toContainText(/lab de imágenes|image lab/i)
     await challenge.getByRole('button', { name: /volver a los retos|back to the challenges/i }).click()
     await expect(page).toHaveURL(/\/lab\/challenges$/)
     await expect(page.getByTestId('cv-challenge-pneumonia')).toBeVisible()

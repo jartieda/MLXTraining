@@ -81,9 +81,10 @@ the possibility of charges beyond it without provisioning PostgreSQL.
 - **FR-001**: The system MUST accept explicitly consented initial, final and project submissions.
 - **FR-002**: The system MUST preserve local data independently of remote submission outcome.
 - **FR-003**: The system MUST store the quiz responses, participant/group codes, country,
-  optional birth year and consent version; project submissions MUST include card fields, mission
+  birth year and consent version; project submissions MUST include card fields, mission
   reflections and experiment summaries and metadata.
 - **FR-004**: The system MUST NOT accept images, models, inference inputs or LLM prompt fields.
+  The project card's `personalData` field stays local and is excluded from submissions.
 - **FR-005**: The system MUST validate incoming fields and enforce submission size limits.
 - **FR-006**: Public users MUST NOT be able to read, modify or delete stored responses.
 - **FR-007**: Submissions MUST remain until manually deleted by an authorised operator.
@@ -95,8 +96,8 @@ the possibility of charges beyond it without provisioning PostgreSQL.
 
 ### Key Entities *(include if feature involves data)*
 
-- **Quiz submission**: A uniquely identified initial or final attempt, responses, optional
-  participant metadata and consent version.
+- **Quiz submission**: A uniquely identified initial or final attempt, responses, participant and
+  optional group codes, country, birth year and consent version.
 - **Project submission**: A uniquely identified project card, reflections, experiment summaries
   and consent version.
 
@@ -116,5 +117,6 @@ the possibility of charges beyond it without provisioning PostgreSQL.
 - The existing billing-enabled Google Cloud project is used with the selected Firebase Blaze plan;
   free quota is not a spending cap.
 - No PostgreSQL questionnaire data has been deployed or requires migration.
-- The existing optional consent flow and local downloads remain unchanged.
+- Submission requires explicit consent. Questionnaire answers cannot be downloaded as CSV or JSON;
+  the project card remains downloadable as Markdown.
 - Any production resource creation or deployment requires a separately reviewed plan.

@@ -1,5 +1,9 @@
 # Contract: Database Schema and Row-Level Security
 
+> **Historical, superseded contract.** The Supabase account database, its RPCs and RLS policies
+> have been removed. Nothing below is a current requirement or deployment instruction. See the
+> [local storage contract](./storage.md) and [Firestore submission specification](../../003-firestore-questionnaires/spec.md).
+
 **Feature**: `001-xai-lab` | **Date**: 2026-08-17
 
 Because there is no first-party server (Principle II), **row-level security policies are the entire

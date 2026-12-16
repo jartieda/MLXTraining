@@ -28,17 +28,21 @@ db.version(1).stores({
 // the defaulting upgrade the rules below require.
 db.version(2).stores({ /* identical to version 1 */ })
   .upgrade(tx => tx.table('models').toCollection().modify(r => { r.metrics ??= null }))
+
+// Version 3 removes the old owner index and ownerId from existing projects.
+db.version(3).stores({
+  projects:     'id, updatedAt',
+  classes:      'id, projectId, [projectId+order]',
+  samples:      'id, projectId, classId, [projectId+classId], capturedAt',
+  models:       'runId, projectId, status',
+  explanations: 'id, runId, [runId+frameHash+classId+method], computedAt',
+}).upgrade(tx => tx.table('projects').toCollection().modify(project => { delete project.ownerId }))
 ```
 
 `models.metrics` holds the per-class counts and accuracies, the confusion matrix, the overall
 accuracy, the imbalance ratio, the backbone width and the epoch count for one finished run.
 
-It is stored **locally** and not only remotely, and that is a requirement rather than a convenience:
-FR-023 gives an unauthenticated visitor the complete lab, and FR-010's run comparison is part of it.
-Held only in `training_runs`, comparing two runs would silently become an account feature — and the
-fairness module (FR-036) that argues from a skewed run beside a rebalanced one would stop working for
-exactly the learner most likely to be on a shared classroom machine with no account. The remote row
-for a signed-in learner is a copy keyed by the same `runId`.
+Run metrics are stored locally for comparison; there is no remote training-run copy.
 
 A run recorded before version 2 keeps `metrics: null`. It is not backfilled and cannot be: the
 embeddings it was evaluated against are not retained, so the figures no longer exist. `null` says so,
@@ -52,6 +56,8 @@ everything wrong.
 - Adding a field is a version bump with a defaulting upgrade. Removing or retyping a field requires a
   migration that preserves the underlying image blobs even if the derived data is discarded.
 - Embeddings are derived data and **may** be discarded and recomputed. Image blobs may not.
+- Version 3 removes `ownerId` from existing projects without deleting projects or image blobs.
+  Projects formerly associated with any account become visible in the same browser profile.
 
 ---
 
@@ -59,8 +65,8 @@ everything wrong.
 
 ```ts
 // Projects
-createProject(name: string, ownerId: string | null): Promise<Project>
-listProjects(ownerId: string | null): Promise<Project[]>
+createProject(name: string): Promise<Project>
+listProjects(): Promise<Project[]>
 deleteProject(id: string): Promise<void>              // cascades; see D1
 
 // Classes
@@ -108,13 +114,12 @@ requestPersistence(): Promise<boolean>
 | **D6** | `estimateStorage` wraps `navigator.storage.estimate()`. Callers must warn at 80% of quota and refuse new captures at 95%, offering project deletion to reclaim room (FR-049). Where the API is unavailable, it reports `unknown` and the interface degrades to a generic warning rather than pretending to know. |
 | **D7** | A quota error during a capture burst must be caught, must stop the burst, must keep every sample already written, and must tell the learner exactly how many were saved. Losing captured samples silently is the worst failure mode this product has. |
 | **D8** | `findExplanation` keys on `(runId, frameHash, classId, method)` plus the method's parameters. A cached map computed with a different grid size or target layer is a miss, not a hit. |
-| **D9** | Every read returns data owned by the current session's `ownerId`, or `null`-owned anonymous data. A logged-in learner must never see another account's local projects on a shared classroom device. |
-| **D10** | No function in this module may send data anywhere. Enforced by the import-boundary lint rule that forbids `fetch`, `XMLHttpRequest`, and the Supabase client inside `src/lib/db.ts`. |
+| **D9** | Projects are accessible to anyone using the same browser profile; there is no owner or account-based isolation. |
+| **D10** | No function in this module may send data anywhere. |
 | **D11** | `listFinishedRuns` returns only records that are `ready` **and** carry `metrics`, newest first. A run that did not finish has no figures worth comparing, and offering one would be the same defect FR-050 forbids in the predictor, one screen over. |
 | **D12** | `listExplanationsForRun` returns the cached explanations for a run, so the lesson prerequisites (FR-037) can ask whether a learner has in fact explained a frame, and whether she ran **both** methods on the *same* frame. Records rather than a count, because the caller must group them by `frameHash` — both methods on one frame is the comparison the module asks for; one method on two frames is not. |
 
-D9 deserves emphasis: shared devices are the norm in schools, so scoping local reads by `ownerId` is
-a real privacy requirement, not a theoretical one.
+D9 is important on shared devices: a browser profile is not a private account.
 
 ---
 
@@ -131,6 +136,6 @@ a real privacy requirement, not a theoretical one.
 5. **D7** — inject a quota error mid-burst; samples already written survive and the reported count
    matches what was stored.
 6. **D8** — request an explanation with a changed grid size; the cache misses.
-7. **D9** — seed two owners' projects in one browser profile; each session sees only its own.
-8. **D10** — the import-boundary lint rule fails when a network call is added to the module.
-9. **Migration** — open a version-1 database with the version-2 schema; image blobs survive intact.
+7. **D9** — migrate projects from different former owners in one browser profile; all remain visible.
+8. **D10** — confirm storage operations do not make network calls.
+9. **Migration** — upgrade a version-1 or version-2 database to version 3; projects and image blobs survive and `ownerId` is removed.

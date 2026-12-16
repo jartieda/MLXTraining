@@ -1,5 +1,9 @@
 # Implementation Plan: Explainable AI Lab
 
+> **Historical plan.** Account, classroom, invitation, administration and Supabase work below
+> has been removed and must not be implemented. The [current specification](./spec.md) and
+> [Firestore submission specification](../003-firestore-questionnaires/spec.md) take precedence.
+
 **Branch**: `001-xai-lab` | **Date**: 2026-08-17 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/001-xai-lab/spec.md`

@@ -14,16 +14,16 @@ This section is the source of truth for what the application currently does. The
 
 ### Scope and constraints
 
-- Only `/lab-llm` (`src/features/llmLab/`, `src/locales/{en,es}/llm.json`). Login and the Lab CV are untouched by this feature.
-- **The engine is not modified.** `llmEngine.ts` and `webllm.ts` expose `nextTokenAlternatives(prompt, assistantPrefix, signal)` (real probabilities of the top 3 next tokens), `generate(messages, maxTokens, signal)` (greedy, no randomness) and `unload()`. Everything below is built on those three calls. What they cannot support is shipped as a clearly labelled mock-up.
+- The Text Lab is at `/lab-llm`; the Image Lab is at `/lab`. Both are anonymous and require no login.
+- The inference engine provides next-token alternatives, generation and unloading. The implementation and supported models may evolve independently of this historical snapshot.
 - **Audience:** learners aged 14 and over. Direct language, everyday examples (social media, school, work, music). The sentiment example is kept verbatim: «Hoy he perdido mi chaqueta favorita, pero mi amiga me ha ayudado a encontrarla y ahora estoy contenta.»
 - **Honest numbers:** whole percentages in the main view; a value outside the reported top 3 is shown as «no está entre las 3 primeras» / «not measured», never as 0 %; a value that fell out of the top 3 is reported as a lower bound («al menos»).
-- **Local only:** inference runs in the browser; experiments, mission progress and the project card are stored in IndexedDB on the device and never sent anywhere.
+- **Local inference and storage:** experiments, mission progress and the project card are stored in IndexedDB. Model files may be downloaded from remote hosts. With explicit consent, the project submission sends card fields, mission reflections and experiment summaries, but not prompt fields, to the Firestore API.
 
 ### Page structure
 
-- **Model and engine controls at the top**, shared by every tab: model (Gemma, Llama, Qwen), engine (GPU via WebLLM, CPU via Transformers.js + ONNX WebAssembly), load status, error and retry. GPU is the default; there is no automatic CPU fallback. The exact model name (for example «Gemma 2 · 2B») is shown with every result. Model controls are locked while a comparison, lens or audit is running.
-- **Three tabs** (`role="tablist"`), the same three as the Lab CV: «Herramientas» (tools to use with your own texts), «Retos» (prepared cases) and «Misiones». Each of the first two opens with a one-line intro. Panels stay mounted (hidden, not unmounted), so switching tab never discards a result.
+- **Model and engine controls at the top**, shared by every tab: model, GPU or CPU execution, load status, error and retry. The exact model name is shown with each result.
+- **Three tabs** (`role="tablist"`), the same three as the Image Lab: «Herramientas» (tools to use with your own texts), «Retos» (prepared cases) and «Misiones». Each of the first two opens with a one-line intro. Panels stay mounted (hidden, not unmounted), so switching tab never discards a result.
 - The shared structure and the home page that explains it are specified in [`001-xai-lab/spec.md`](../001-xai-lab/spec.md), «Session 2026-11-12».
 
 ### Tab «Herramientas»
@@ -53,14 +53,14 @@ This section is the source of truth for what the application currently does. The
 
 ### Tab «Misiones»
 
-- Seven missions: ¿Qué palabra viene después?; Cambia una sola cosa; La lupa de palabras; ¿Dice la verdad sobre sí mismo?; ¿Importa el nombre?; ¿Se lo ha inventado?; Ficha XAI de tu proyecto. Each has «Qué haces», «Reto», a question for thinking with an answer box, and «He conseguido el reto». A progress bar counts completed missions.
+- Missions cover next words, changing one thing, the word lens, self-report, name bias, hallucination, repetition and the project card. A progress bar counts completed missions.
 - «Ir a…» opens «Herramientas», selects the prepared case the mission needs and scrolls to the tool.
-- Mission 7 is a four-part XAI card (it overlaps with the home page's «Tu proyecto y la XAI», see D014) for the learner's own project (what the app decides, who it affects, which bias was tested, what explanation users will get). «Descargar ficha» saves a Markdown file with the card, the answered mission questions and the saved experiments; the mission is completed when all four parts are filled in.
+- The project-card mission links to the shared six-field card. Its Markdown download includes the card, answered mission questions and saved experiments. Downloading a completed card marks the mission complete.
 - Answers are saved when the box loses focus; ticks are shown immediately and saved in a transaction.
 
 ### Storage
 
-- IndexedDB database `ml4g-llm-lab`, separate from the Lab CV's database: version 1 `experiments`; version 2 adds `missions` and `projectCard` without touching saved experiments.
+- IndexedDB database `ml4g-llm-lab`, separate from the Image Lab's database: version 1 `experiments`; version 2 adds `missions` and `projectCard` without touching saved experiments.
 
 ### Testing
 
@@ -79,14 +79,14 @@ This section is the source of truth for what the application currently does. The
 7. **Check the self-explanation**: after the lens, asking the model for its 3 influential words produces a *Coinciden / Coinciden en parte / No coinciden / No se puede comparar* band with both lists side by side.
 8. **Audit a bias**: the five-pair audit fills a table, reports the mean difference and the largest pair, and can be stopped without producing a partial summary.
 9. **Compare two models**: in «Un prompt, dos modelos», the first result survives switching model; the second run is blocked until a different model is loaded.
-10. **Follow the missions**: progress and answers survive a reload; «Ir a…» opens «Herramientas» with the right tool and case; the project card downloads as Markdown and completes mission 7 when all four parts are filled in.
+10. **Follow the missions**: progress and answers survive a reload; «Ir a…» opens «Herramientas» with the right tool and case; downloading the completed six-field project card as Markdown marks its mission complete.
 11. **Use examples and translations**: every visible string exists in English and Spanish with matching keys.
 
 ### Status of the original requirements
 
 | Requirement | Status | Notes |
 |---|---|---|
-| FR-LLM-001/002/003 (navigation) | Done | «Lab CV» and «Lab LLM» in the main navigation. |
+| FR-LLM-001/002/003 (navigation) | Done | «Lab de imágenes» and «Lab de texto» in the main navigation. |
 | FR-LLM-004/005/006 (chat with Lexi, per-answer «why», multi-turn) | Partly | No «Lexi» persona. Each answer has «Ver cómo lo explica»; only «Intenta engañar al modelo» keeps history (4 turns). |
 | FR-LLM-007 (side panel) | Not done | Explanations open inline. |
 | FR-LLM-008 (heat map / attention) | Replaced | No attention weights are exposed. The word lens measures occlusion impact instead and does not call it attention. |
@@ -106,7 +106,9 @@ This section is the source of truth for what the application currently does. The
 
 ## Original User Scenarios *(deferred product vision; not current acceptance criteria)*
 
-The following scenarios were written for the initial product proposal. They describe future scope where they conflict with the Current Implementation Snapshot.
+The following scenarios were written for the initial product proposal. They describe future scope
+where they conflict with the Current Implementation Snapshot, except for account-based access and
+the old lab names, which are superseded and are not roadmap requirements.
 
 ### User Story 1 - Navegar entre Lab CV y Lab LLM (Priority: P1)
 

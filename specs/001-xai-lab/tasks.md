@@ -4,6 +4,9 @@ description: "Task list for feature implementation"
 
 # Tasks: Explainable AI Lab
 
+> **Historical task list.** Account, classroom, invitation, administration, Supabase and RLS tasks
+> below are superseded, not outstanding work. Follow the [current specification](./spec.md).
+
 **Input**: Design documents from `/specs/001-xai-lab/`
 
 **Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),

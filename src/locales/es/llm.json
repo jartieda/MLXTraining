@@ -507,7 +507,7 @@
   },
   "journey": {
     "title": "Cómo piensa un modelo: del texto al siguiente token",
-    "intro": "Sigue dos pasos de lo que hace el modelo con tu texto. Todos los números salen del modelo que has cargado.",
+    "intro": "Sigue tres pasos de lo que hace el modelo con tu texto. Todos los números salen del modelo que has cargado.",
     "stepsLabel": "Pasos del recorrido",
     "steps": {
       "tokens": {
@@ -517,9 +517,13 @@
       "predict": {
         "name": "Predicción",
         "what": "Con esos tokens, el modelo da una probabilidad a cada token posible como continuación. Elige uno y verás cómo cambian las probabilidades: así se escribe una respuesta, token a token."
+      },
+      "sample": {
+        "name": "Muestreo",
+        "what": "El modelo no tiene por qué elegir siempre el token más probable: puede sortearlo. Estos tres ajustes cambian las papeletas de cada uno. Muévelos y sortea varias veces."
       }
     },
-    "example": "La capital de Francia es",
+    "example": "Uno, dos, tres,",
     "textLabel": "Texto de partida",
     "realBadge": "Datos reales.",
     "realNote": "Tokens y probabilidades vienen de {{model}}, no son un ejemplo preparado.",
@@ -538,7 +542,24 @@
     "stopped": "Proceso detenido.",
     "failed": "El modelo no pudo completar este paso. Inténtalo de nuevo.",
     "back": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "sliders": {
+      "temperature": {
+        "name": "Temperatura",
+        "hint": "Baja: casi siempre gana el primero. Alta: se reparte más."
+      },
+      "topK": {
+        "name": "Top-K",
+        "hint": "Solo entran en el sorteo los K más probables."
+      },
+      "topP": {
+        "name": "Top-P",
+        "hint": "Solo entran los primeros hasta sumar P de probabilidad."
+      }
+    },
+    "discarded": "fuera del sorteo",
+    "draw": "Sortear el siguiente token",
+    "approximation": "Aproximación: el sorteo se calcula solo entre estos {{count}} tokens, no entre todo el vocabulario del modelo."
   },
   "labTabs": {
     "challengesIntro": "Retos preparados: preguntas con trampa para ver cómo razona el modelo, si cambia de opinión por una palabra, si tiene sesgos o si se inventa cosas."

@@ -1,5 +1,8 @@
 # Phase 0 Research: Explainable AI Lab
 
+> **Historical research.** Account, classroom, invitation, administration and Supabase decisions
+> below are superseded by the [current specification](./spec.md); they are not current architecture.
+
 **Feature**: `001-xai-lab` | **Date**: 2026-08-17 | **Plan**: [plan.md](./plan.md)
 
 Every unknown from the plan's Technical Context is resolved below. Figures marked *(verified)* were

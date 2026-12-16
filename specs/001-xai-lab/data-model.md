@@ -2,18 +2,14 @@
 
 **Feature**: `001-xai-lab` | **Date**: 2026-08-17 | **Plan**: [plan.md](./plan.md)
 
-The model is deliberately split across two stores, and the split *is* the privacy design rather
-than an optimisation:
+Projects, images, models, metrics, lesson progress and reflections are stored locally and are
+accessible to anyone using the same browser profile. Dexie version 3 removes the old project owner
+association while preserving projects and image blobs; former remote lesson progress is not migrated.
 
-- **Local (IndexedDB, on the learner's device)** — everything derived from a camera: samples,
-  embeddings, trained weights, and generated explanations. Never transmitted (FR-048).
-- **Remote (Postgres via Supabase)** — identity, invitations, classroom membership, and the *numbers
-  and words* a learner produces: metrics, progress, reflections. No table can hold an image or a
-  weight, and none can hold a learner's email address, date of birth, or real name.
-
-A `Project` therefore exists in both stores, joined by a shared UUID generated on the client. If the
-remote row exists and the local record does not — a learner logging in on a second device — that is
-a normal, expected state that the interface explains (FR-032), not an inconsistency to repair.
+Only explicitly consented learning questionnaires and project-card submissions go to the
+[Firestore write API](../003-firestore-questionnaires/spec.md). This is not an account backend and
+does not receive images, weights or LLM prompt fields. Quiz submissions include country and birth
+year; free text can contain identifying information.
 
 ---
 
@@ -23,9 +19,8 @@ a normal, expected state that the interface explains (FR-032), not an inconsiste
 
 | Field | Type | Rules |
 |---|---|---|
-| `id` | UUID (primary key) | Client-generated; matches the remote `projects.id` |
+| `id` | UUID (primary key) | Client-generated |
 | `name` | string | 1–60 chars, required |
-| `ownerId` | UUID \| `null` | `null` for an anonymous session (FR-023) |
 | `createdAt` / `updatedAt` | ISO 8601 | |
 | `activeRunId` | UUID \| `null` | The run whose model is currently loaded |
 | `backboneAlpha` | `0.25` \| `0.5` | Fixed at first training; changing it invalidates cached embeddings. Written `0.5`, not `0.50`, to match the `Alpha` type in [contracts/ml-core.md](./contracts/ml-core.md) — `0.50` is not a distinct TypeScript literal |
@@ -63,7 +58,7 @@ frozen frame being explained, which is the difference between ~2 KB and ~100 KB 
 
 | Field | Type | Rules |
 |---|---|---|
-| `runId` | UUID (primary key) | Matches remote `training_runs.id` |
+| `runId` | UUID (primary key) | Local run identifier |
 | `projectId` | UUID | Indexed |
 | `artifactKey` | string | Key under `indexeddb://` where TensorFlow.js stored the head |
 | `classOrder` | UUID[] | Ordered class ids; **maps output index → class**, required to read predictions |
@@ -100,7 +95,10 @@ frozen frame; recomputing occlusion each time would make that view feel broken.
 
 ---
 
-## Remote store (Postgres via Supabase)
+## Historical remote store (removed)
+
+Everything below describes the removed account-era design. It is retained for historical context,
+not as a current schema, contract, migration plan or requirement. There is no Supabase backend.
 
 Every table has row-level security enabled. Policy contracts are specified in
 [contracts/database.md](./contracts/database.md).

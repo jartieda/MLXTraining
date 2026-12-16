@@ -1,5 +1,28 @@
 # Quickstart & Validation Guide: Explainable AI Lab
 
+## Current setup and checks
+
+```bash
+npm install
+npm run fetch:backbone
+npm run dev
+```
+
+No account service or Supabase setup is needed. The Firestore submission API is optional and is
+configured separately; see the [README](../../README.md). Local work is shared by everyone using the
+same browser profile. Model files for the Text Lab may be downloaded from remote hosts.
+
+Run `npm run lint`, `npm run typecheck`, `npm run test:api`, and
+`npx playwright test tests/e2e/home-quiz-cvtabs.spec.ts` for relevant checks. Verify that learning
+questionnaire responses have no CSV/JSON download, that the project card can be downloaded as
+Markdown, and that submissions are sent only after explicit consent.
+
+## Historical walkthroughs
+
+> The remainder is the original account-era guide, retained as history only. Its setup commands,
+> account and classroom walkthroughs, RLS tests and remote progress assumptions are obsolete and
+> must not be followed. Use the current setup above and the [current specification](./spec.md).
+
 **Feature**: `001-xai-lab` | **Date**: 2026-08-17 | **Plan**: [plan.md](./plan.md)
 
 How to run the project and prove that each user story and success criterion actually holds. Every
